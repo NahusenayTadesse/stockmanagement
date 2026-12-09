@@ -1,7 +1,7 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import type { Component } from 'svelte';
 	import type { IconProps } from '@lucide/svelte';
-	import { enhance } from '$app/forms';
 	import { Button, type ButtonVariant } from '@nahu/admin-kit/components/ui/button/index.js';
 
 	/**
@@ -28,10 +28,9 @@
 	let busy = $state(false);
 </script>
 
-<form
-	method="POST"
+<ActionForm
 	{action}
-	use:enhance={() => {
+	submit={() => {
 		busy = true;
 		return async ({ update }) => {
 			await update();
@@ -43,4 +42,4 @@
 		{#if Icon}<Icon />{/if}
 		{busy ? (busyLabel ?? label) : label}
 	</Button>
-</form>
+</ActionForm>

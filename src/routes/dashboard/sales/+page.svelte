@@ -14,6 +14,8 @@
 	import DatePresets from '$lib/components/filters/DatePresets.svelte';
 	import { resolve } from '$app/paths';
 	import Calculator from '@lucide/svelte/icons/calculator';
+	import Plus from '@lucide/svelte/icons/plus';
+	import { useKit } from '@nahu/admin-kit/context';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
@@ -26,6 +28,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const kit = useKit();
 	type Row = (typeof data.sales)[number];
 	const f = $derived(data.filters);
 
@@ -109,10 +112,19 @@
 		description={m.sales_register_intro()}
 	>
 		{#snippet actions()}
-			<Button href={resolve('/dashboard/sales/quotes')} variant="outline"
-				><FileText /> {m.nav_proformas()}</Button
-			>
-			<Button href={resolve('/dashboard/pos')}><Calculator /> {m.sales_channel_till()}</Button>
+			{#if kit.canOpen('/dashboard/sales/quotes')}
+				<Button href={resolve('/dashboard/sales/quotes')} variant="outline"
+					><FileText /> {m.nav_proformas()}</Button
+				>
+			{/if}
+			{#if kit.canOpen('/dashboard/pos')}
+				<Button href={resolve('/dashboard/pos')} variant="outline"
+					><Calculator /> {m.sales_channel_till()}</Button
+				>
+			{/if}
+			{#if kit.canOpen('/dashboard/sales/new')}
+				<Button href={resolve('/dashboard/sales/new')}><Plus /> {m.sales_record_title()}</Button>
+			{/if}
 		{/snippet}
 	</PageHeader>
 

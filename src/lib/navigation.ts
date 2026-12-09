@@ -34,274 +34,12 @@ import ScanSearch from '@lucide/svelte/icons/scan-search';
 import MessageSquare from '@lucide/svelte/icons/message-square';
 import CreditCard from '@lucide/svelte/icons/credit-card';
 import LifeBuoy from '@lucide/svelte/icons/life-buoy';
+import ToggleRight from '@lucide/svelte/icons/toggle-right';
+import Plus from '@lucide/svelte/icons/plus';
 import type { Component } from 'svelte';
 import { m } from '$lib/paraglide/messages.js';
 import type { IconProps } from '@lucide/svelte';
-import type { NavItem } from '@nahu/admin-kit/navigation';
-
-/**
- * The sidebar and the search palette. Each entry is shown only if `access` lets the viewer in.
- * Titles are getters, so they are read in the viewer's language when the menu is drawn.
- */
-export const NAVIGATION: NavItem[] = [
-	{
-		get title() {
-			return m.nav_dashboard();
-		},
-		url: '/dashboard',
-		icon: LayoutDashboard
-	},
-	{
-		get title() {
-			return m.nav_items();
-		},
-		url: '/dashboard/items',
-		icon: Package,
-		items: [
-			{
-				get title() {
-					return m.nav_items();
-				},
-				url: '/dashboard/items',
-				icon: Package
-			},
-			{
-				get title() {
-					return m.nav_labels();
-				},
-				url: '/dashboard/items/labels',
-				icon: Barcode
-			}
-		]
-	},
-	{
-		get title() {
-			return m.nav_sales();
-		},
-		url: '/dashboard/sales',
-		icon: ShoppingBag,
-		items: [
-			{
-				get title() {
-					return m.nav_pos();
-				},
-				url: '/dashboard/pos',
-				icon: Calculator
-			},
-			{
-				get title() {
-					return m.nav_sales_invoices();
-				},
-				url: '/dashboard/sales',
-				icon: ShoppingBag
-			},
-			{
-				get title() {
-					return m.nav_proformas();
-				},
-				url: '/dashboard/sales/quotes',
-				icon: FileText
-			},
-			{
-				get title() {
-					return m.nav_shifts();
-				},
-				url: '/dashboard/pos/shifts',
-				icon: Clock
-			}
-		]
-	},
-	{
-		get title() {
-			return m.nav_stock();
-		},
-		url: '/dashboard/stock',
-		icon: Warehouse,
-		items: [
-			{
-				get title() {
-					return m.nav_on_hand();
-				},
-				url: '/dashboard/stock',
-				icon: Warehouse
-			},
-			{
-				get title() {
-					return m.nav_documents();
-				},
-				url: '/dashboard/stock/documents',
-				icon: FileText
-			},
-			{
-				get title() {
-					return m.nav_transfers();
-				},
-				url: '/dashboard/stock/transfers',
-				icon: Route
-			},
-			{
-				get title() {
-					return m.nav_requisitions();
-				},
-				url: '/dashboard/requisitions',
-				icon: ClipboardList
-			},
-			{
-				get title() {
-					return m.nav_counts();
-				},
-				url: '/dashboard/stock/counts',
-				icon: ClipboardCheck
-			},
-			{
-				get title() {
-					return m.nav_expiry();
-				},
-				url: '/dashboard/stock/expiry',
-				icon: TriangleAlert
-			},
-			{
-				get title() {
-					return m.nav_lots();
-				},
-				url: '/dashboard/lots',
-				icon: CalendarClock
-			}
-		]
-	},
-	{
-		get title() {
-			return m.nav_purchasing();
-		},
-		url: '/dashboard/purchasing',
-		icon: ShoppingCart,
-		items: [
-			{
-				get title() {
-					return m.nav_purchase_orders();
-				},
-				url: '/dashboard/purchasing',
-				icon: ShoppingCart
-			},
-			{
-				get title() {
-					return m.nav_reorder();
-				},
-				url: '/dashboard/purchasing/reorder',
-				icon: RefreshCw
-			}
-		]
-	},
-	{
-		get title() {
-			return m.nav_suppliers();
-		},
-		url: '/dashboard/suppliers',
-		icon: Truck
-	},
-	{
-		get title() {
-			return m.nav_customers();
-		},
-		url: '/dashboard/customers',
-		icon: Contact,
-		items: [
-			{
-				get title() {
-					return m.nav_customers();
-				},
-				url: '/dashboard/customers',
-				icon: Contact
-			},
-			{
-				get title() {
-					return m.nav_credit();
-				},
-				url: '/dashboard/customers/credit',
-				icon: Clock
-			}
-		]
-	},
-	{
-		get title() {
-			return m.nav_approvals();
-		},
-		url: '/dashboard/approvals',
-		icon: ShieldCheck
-	},
-	{
-		get title() {
-			return m.nav_transactions();
-		},
-		url: '/dashboard/transactions',
-		icon: Banknote
-	},
-	{
-		get title() {
-			return m.nav_reports();
-		},
-		url: '/dashboard/reports',
-		icon: ChartColumn,
-		items: [
-			{
-				get title() {
-					return m.nav_reports_overview();
-				},
-				url: '/dashboard/reports',
-				icon: ChartColumn
-			},
-			{
-				get title() {
-					return m.nav_slow_moving();
-				},
-				url: '/dashboard/reports/slow-moving',
-				icon: Snail
-			},
-			{
-				get title() {
-					return m.nav_abc();
-				},
-				url: '/dashboard/reports/abc',
-				icon: ChartPie
-			},
-			{
-				get title() {
-					return m.nav_stock_outs();
-				},
-				url: '/dashboard/reports/stock-outs',
-				icon: PackageX
-			},
-			{
-				get title() {
-					return m.nav_trend();
-				},
-				url: '/dashboard/reports/trend',
-				icon: ChartLine
-			},
-			{
-				get title() {
-					return m.nav_serials();
-				},
-				url: '/dashboard/reports/serials',
-				icon: ScanSearch
-			}
-		]
-	},
-	{
-		get title() {
-			return m.nav_admin();
-		},
-		url: '/dashboard/admin-panel',
-		icon: Settings
-	},
-	{
-		get title() {
-			return m.nav_help();
-		},
-		url: '/dashboard/help',
-		icon: LifeBuoy
-	}
-];
+import type { KitApp, NavItem } from '@nahu/admin-kit/navigation';
 
 /** The admin panel's index cards. */
 export const SETTINGS_SECTIONS: {
@@ -325,6 +63,13 @@ export const SETTINGS_SECTIONS: {
 				},
 				url: '/dashboard/admin-panel/business',
 				icon: Store
+			},
+			{
+				get title() {
+					return m.features_title();
+				},
+				url: '/dashboard/admin-panel/features',
+				icon: ToggleRight
 			},
 			{
 				get title() {
@@ -468,6 +213,291 @@ export const SETTINGS_SECTIONS: {
 		]
 	}
 ];
+
+/** A screen of an app. Its words are read when drawn, so they follow the viewer's language. */
+function screen(
+	url: string,
+	icon: Component<IconProps>,
+	title: () => string,
+	description?: () => string
+): NavItem {
+	return {
+		url,
+		icon,
+		get title() {
+			return title();
+		},
+		get description() {
+			return description?.();
+		}
+	};
+}
+
+/** A screen kept out of the sidebar but still the app's, its title still read when drawn. */
+function hiddenScreen(item: NavItem): NavItem {
+	return {
+		url: item.url,
+		icon: item.icon,
+		hidden: true,
+		get title() {
+			return item.title;
+		}
+	};
+}
+
+/** An app, with its words read when drawn, as `screen` does. */
+function app(
+	config: Omit<KitApp, 'title' | 'description'> & {
+		title: () => string;
+		description: () => string;
+	}
+): KitApp {
+	const { title, description, ...rest } = config;
+	return {
+		...rest,
+		get title() {
+			return title();
+		},
+		get description() {
+			return description();
+		}
+	};
+}
+
+/**
+ * The dashboard as apps, as Odoo has it: the home page is a tile per app, and inside an app the
+ * sidebar holds only that app's screens. Every screen is in exactly one app. Each screen is shown
+ * only if `access` lets the viewer in, and an app with nothing left is not shown at all.
+ *
+ * Apps are also the unit a business will later switch off when it has no use for one.
+ */
+export const APPS: KitApp[] = [
+	app({
+		id: 'sales',
+		title: () => m.nav_sales(),
+		description: () => m.nav_app_sales_desc(),
+		icon: ShoppingBag,
+		color: '#16a34a',
+		url: '/dashboard/apps/sales',
+		navigation: [
+			screen(
+				'/dashboard/sales/new',
+				Plus,
+				() => m.sales_record_title(),
+				() => m.nav_desc_record_sale()
+			),
+			screen(
+				'/dashboard/pos',
+				Calculator,
+				() => m.nav_pos(),
+				() => m.nav_desc_pos()
+			),
+			screen(
+				'/dashboard/sales',
+				ShoppingBag,
+				() => m.nav_sales_invoices(),
+				() => m.nav_desc_sales_invoices()
+			),
+			screen(
+				'/dashboard/sales/quotes',
+				FileText,
+				() => m.nav_proformas(),
+				() => m.nav_desc_proformas()
+			),
+			screen(
+				'/dashboard/pos/shifts',
+				Clock,
+				() => m.nav_shifts(),
+				() => m.nav_desc_shifts()
+			),
+			screen(
+				'/dashboard/customers',
+				Contact,
+				() => m.nav_customers(),
+				() => m.nav_desc_customers()
+			)
+		]
+	}),
+	app({
+		id: 'inventory',
+		title: () => m.nav_app_inventory(),
+		description: () => m.nav_app_inventory_desc(),
+		icon: Package,
+		color: '#2563eb',
+		url: '/dashboard/apps/inventory',
+		navigation: [
+			screen(
+				'/dashboard/items',
+				Package,
+				() => m.nav_items(),
+				() => m.nav_desc_items()
+			),
+			screen(
+				'/dashboard/stock',
+				Warehouse,
+				() => m.nav_on_hand(),
+				() => m.nav_desc_on_hand()
+			),
+			screen(
+				'/dashboard/stock/documents',
+				FileText,
+				() => m.nav_documents(),
+				() => m.nav_desc_documents()
+			),
+			screen(
+				'/dashboard/stock/transfers',
+				Route,
+				() => m.nav_transfers(),
+				() => m.nav_desc_transfers()
+			),
+			screen(
+				'/dashboard/requisitions',
+				ClipboardList,
+				() => m.nav_requisitions(),
+				() => m.nav_desc_requisitions()
+			),
+			screen(
+				'/dashboard/stock/counts',
+				ClipboardCheck,
+				() => m.nav_counts(),
+				() => m.nav_desc_counts()
+			),
+			screen(
+				'/dashboard/stock/expiry',
+				TriangleAlert,
+				() => m.nav_expiry(),
+				() => m.nav_desc_expiry()
+			),
+			screen(
+				'/dashboard/lots',
+				CalendarClock,
+				() => m.nav_lots(),
+				() => m.nav_desc_lots()
+			),
+			screen(
+				'/dashboard/items/labels',
+				Barcode,
+				() => m.nav_labels(),
+				() => m.nav_desc_labels()
+			)
+		]
+	}),
+	app({
+		id: 'purchasing',
+		title: () => m.nav_purchasing(),
+		description: () => m.nav_app_purchasing_desc(),
+		icon: Truck,
+		color: '#ea580c',
+		url: '/dashboard/apps/purchasing',
+		navigation: [
+			screen(
+				'/dashboard/purchasing',
+				ShoppingCart,
+				() => m.nav_purchase_orders(),
+				() => m.nav_desc_purchase_orders()
+			),
+			screen(
+				'/dashboard/purchasing/reorder',
+				RefreshCw,
+				() => m.nav_reorder(),
+				() => m.nav_desc_reorder()
+			),
+			screen(
+				'/dashboard/suppliers',
+				Truck,
+				() => m.nav_suppliers(),
+				() => m.nav_desc_suppliers()
+			)
+		]
+	}),
+	app({
+		id: 'money',
+		title: () => m.nav_section_money(),
+		description: () => m.nav_app_money_desc(),
+		icon: Wallet,
+		color: '#0d9488',
+		url: '/dashboard/apps/money',
+		navigation: [
+			screen(
+				'/dashboard/transactions',
+				Banknote,
+				() => m.nav_transactions(),
+				() => m.nav_desc_transactions()
+			),
+			screen(
+				'/dashboard/customers/credit',
+				Clock,
+				() => m.nav_credit(),
+				() => m.nav_desc_credit()
+			)
+		]
+	}),
+	app({
+		id: 'approvals',
+		title: () => m.nav_approvals(),
+		description: () => m.nav_app_approvals_desc(),
+		icon: ShieldCheck,
+		color: '#dc2626',
+		navigation: [screen('/dashboard/approvals', ShieldCheck, () => m.nav_approvals())]
+	}),
+	app({
+		id: 'reports',
+		title: () => m.nav_reports(),
+		description: () => m.nav_app_reports_desc(),
+		icon: ChartColumn,
+		color: '#7c3aed',
+		navigation: [
+			screen('/dashboard/overview', LayoutDashboard, () => m.nav_business_overview()),
+			screen('/dashboard/reports', ChartColumn, () => m.nav_reports_overview()),
+			screen('/dashboard/reports/slow-moving', Snail, () => m.nav_slow_moving()),
+			screen('/dashboard/reports/abc', ChartPie, () => m.nav_abc()),
+			screen('/dashboard/reports/stock-outs', PackageX, () => m.nav_stock_outs()),
+			screen('/dashboard/reports/trend', ChartLine, () => m.nav_trend()),
+			screen('/dashboard/reports/serials', ScanSearch, () => m.nav_serials())
+		]
+	}),
+	app({
+		id: 'settings',
+		title: () => m.nav_app_settings(),
+		description: () => m.nav_app_settings_desc(),
+		icon: Settings,
+		color: '#475569',
+		url: '/dashboard/admin-panel',
+		navigation: SETTINGS_SECTIONS.map((section) => ({
+			get title() {
+				return section.title;
+			},
+			url: section.items[0].url,
+			icon: section.icon,
+			// Subscription is open to everyone and in the account menu: listed here, it put a
+			// Settings tile on every cashier's launcher. Still found by search.
+			items: section.items.map((item) =>
+				item.url === '/dashboard/subscription' ? hiddenScreen(item) : item
+			)
+		}))
+	}),
+	app({
+		id: 'help',
+		title: () => m.nav_help(),
+		description: () => m.nav_app_help_desc(),
+		icon: LifeBuoy,
+		color: '#0891b2',
+		navigation: [screen('/dashboard/help', LifeBuoy, () => m.nav_help())]
+	})
+];
+
+/**
+ * Every app as one group of its screens: for the breadcrumbs, which read "Sales / Proformas".
+ * Built from `APPS`, so there is one list of screens to keep.
+ */
+export const NAVIGATION: NavItem[] = APPS.map((entry) => ({
+	get title() {
+		return entry.title;
+	},
+	url: entry.url ?? entry.navigation[0].url,
+	icon: entry.icon,
+	items: entry.navigation.flatMap((item) => item.items ?? [item])
+}));
 
 /** The site admin's menu (`/admin`): Digital Construct's view over every business. */
 export const ADMIN_NAVIGATION: NavItem[] = [

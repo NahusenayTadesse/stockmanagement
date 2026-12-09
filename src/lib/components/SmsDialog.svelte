@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import MessageSquare from '@lucide/svelte/icons/message-square';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
 	import { Label } from '@nahu/admin-kit/components/ui/label/index.js';
+	import { Textarea } from '@nahu/admin-kit/components/ui/textarea/index.js';
 	import DialogComp from '@nahu/admin-kit/formComponents/DialogComp.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 
@@ -34,11 +35,10 @@
 </script>
 
 <DialogComp bind:open {title} variant="outline" IconComp={MessageSquare}>
-	<form
-		method="POST"
+	<ActionForm
 		{action}
 		class="flex flex-col gap-4"
-		use:enhance={() => {
+		submit={() => {
 			sending = true;
 			return async ({ result, update }) => {
 				await update({ reset: false });
@@ -64,14 +64,7 @@
 		{#if withText}
 			<div class="flex flex-col gap-2">
 				<Label for="{id}-text">{m.sales_sms_what_message()}</Label>
-				<textarea
-					id="{id}-text"
-					name="text"
-					rows="4"
-					maxlength="300"
-					required
-					bind:value={text}
-					class="rounded-md border bg-background px-3 py-2 text-sm"></textarea>
+				<Textarea id="{id}-text" name="text" rows={4} maxlength={300} required bind:value={text} />
 				<p class="text-xs text-muted-foreground">{text.length} / 300</p>
 			</div>
 		{:else if preview}
@@ -80,5 +73,5 @@
 		<Button type="submit" disabled={sending}
 			>{sending ? m.common_sending() : m.common_send()}</Button
 		>
-	</form>
+	</ActionForm>
 </DialogComp>

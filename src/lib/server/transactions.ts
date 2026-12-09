@@ -420,9 +420,8 @@ export async function addAttachment(
 }
 
 /**
- * Whether a stored file belongs to this business: a transaction attachment, its logo, or a
- * receipt for its subscription. The file
- * route asks before serving anything.
+ * Whether a stored file belongs to this business: a transaction attachment, its logo, an item's
+ * photo, or a receipt for its subscription. The file route asks before serving anything.
  */
 export async function ownsFile(orgId: number, fileName: string, reader: Writer = db) {
 	const [logo] = await reader
@@ -430,6 +429,13 @@ export async function ownsFile(orgId: number, fileName: string, reader: Writer =
 		.from(organization)
 		.where(and(eq(organization.id, orgId), eq(organization.logo, fileName)));
 	if (logo) return true;
+	// A deleted item's photo too: the row is still there to be restored.
+	const [photo] = await reader
+		.select({ id: item.id })
+		.from(item)
+		.where(and(eq(item.orgId, orgId), eq(item.image, fileName)))
+		.limit(1);
+	if (photo) return true;
 	// The transfer receipt it uploaded when paying for its subscription.
 	if (await ownsReceipt(orgId, fileName, reader)) return true;
 

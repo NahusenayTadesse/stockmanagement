@@ -1,6 +1,6 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import BigText from '@nahu/admin-kit/components/Table/bigText.svelte';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Ban from '@lucide/svelte/icons/ban';
 	import Check from '@lucide/svelte/icons/check';
@@ -215,11 +215,11 @@
 			{/if}
 
 			{#if req.status !== 'issued' && req.status !== 'cancelled' && req.status !== 'rejected' && (data.canRequest || data.canApprove)}
-				<form method="POST" action="?/cancel" use:enhance={submit}>
+				<ActionForm action="?/cancel" {submit}>
 					<Button type="submit" variant="outline" disabled={busy}
 						><Ban /> {m.common_cancel()}</Button
 					>
-				</form>
+				</ActionForm>
 			{/if}
 
 			{#if !isDraft}
@@ -231,12 +231,12 @@
 			{/if}
 
 			{#if isDraft && data.canRequest}
-				<form method="POST" action="?/submit" use:enhance={submit}>
+				<ActionForm action="?/submit" {submit}>
 					<Button type="submit" disabled={busy || !data.lines.rows.length}>
 						{#if busy}<LoadingBtn name={m.purchasing_submitting()} />{:else}<Send />
 							{m.purchasing_submit_for_approval()}{/if}
 					</Button>
-				</form>
+				</ActionForm>
 			{/if}
 
 			{#if req.status === 'approved' && data.canIssue}
@@ -245,11 +245,11 @@
 						><PackageMinus /> {m.purchasing_open_issue()}</Button
 					>
 				{:else}
-					<form method="POST" action="?/issue" use:enhance={submit}>
+					<ActionForm action="?/issue" {submit}>
 						<Button type="submit" disabled={busy}
 							><PackageMinus /> {m.purchasing_issue_from_store()}</Button
 						>
-					</form>
+					</ActionForm>
 				{/if}
 			{/if}
 		{/snippet}
@@ -305,7 +305,7 @@
 				readonly={!data.canRequest}
 			/>
 		{:else if canDecide}
-			<form method="POST" action="?/approve" use:enhance={submit} class="flex flex-col gap-3">
+			<ActionForm action="?/approve" {submit} class="flex flex-col gap-3">
 				<p class="text-sm text-muted-foreground">
 					{m.purchasing_approve_hint()}
 				</p>
@@ -324,7 +324,7 @@
 						{m.purchasing_reject()}
 					</Button>
 				</div>
-			</form>
+			</ActionForm>
 		{:else}
 			<DataTable
 				variant="compact"

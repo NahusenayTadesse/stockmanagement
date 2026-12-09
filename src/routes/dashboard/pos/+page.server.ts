@@ -1,30 +1,29 @@
-import { availabilityAt } from '$lib/server/stock/availability';
 import { createHash } from 'node:crypto';
 import { requireBranch, locationBranches } from '$lib/server/scope';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { hasPermission, requirePermission } from '@nahu/admin-kit/server/permissions';
 import { localToday } from '@nahu/admin-kit/time';
 import { db } from '$lib/server/db';
-import { qualified } from '$lib/server/db/sql';
-import {
-	barcode,
-	category,
-	customer,
-	item,
-	itemUnit,
-	organization,
-	paymentMethod,
-	priceList,
-	stockBalance,
-	uom
-} from '$lib/server/db/schema';
+import { customer, organization, paymentMethod, priceList } from '$lib/server/db/schema';
 import { orgIdOf } from '$lib/server/tenant';
 import { locationOptions } from '$lib/server/options';
 import { branchScope } from '$lib/server/scope';
-import { kitsAvailable } from '$lib/server/items';
+import { sellingCatalogue } from '$lib/server/catalogue';
 import { sellsToCustomers } from '$lib/server/customers';
 import { priceTable } from '$lib/server/pricing';
-import { checkout, checkoutOnce, checkoutResult, currentShift, heldCarts, holdCart, openShift, takeCart } from '$lib/server/pos';
+import {
+	checkout,
+	checkoutOnce,
+	checkoutResult,
+	closeShift,
+	currentShift,
+	heldCarts,
+	holdCart,
+	openShift,
+	shiftSummary,
+	takeCart
+} from '$lib/server/pos';
+import { hasFeature } from '$lib/server/features';
 import { afterSale } from '$lib/server/afterSale';
 import { attempt, refusal } from '$lib/server/actions';
 import { checkoutPayload } from '$lib/schemas/pos';
@@ -32,113 +31,38 @@ import { smsSettings } from '$lib/server/sms';
 import { m } from '$lib/paraglide/messages.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/**
- * Everything the till sells from this location, with its units, codes and what is on the shelf.
- * Services and kits sell too: a service has no stock to run out of, a kit as many as its
- * components on this shelf make.
- */
-async function catalogue(orgId: number, locationId: number) {
-	const onHand = sql<number>`COALESCE((
-		SELECT SUM(${qualified(stockBalance, stockBalance.quantity)}) FROM ${stockBalance}
-		WHERE ${qualified(stockBalance, stockBalance.itemId)} = ${qualified(item, item.id)}
-			AND ${qualified(stockBalance, stockBalance.locationId)} = ${locationId}
-	), 0)`;
-	const items = await db
-		.select({
-			id: item.id,
-			sku: item.sku,
-			name: sql<string>`IF(${item.variantLabel} IS NULL, ${item.name}, CONCAT(${item.name}, ' — ', ${item.variantLabel}))`,
-			nameAm: item.nameAm,
-			stockTracked: item.stockTracked,
-			isKit: item.isKit,
-			category: category.name,
-			baseUomId: item.baseUomId,
-			unit: uom.symbol,
-			taxCode: item.taxCode,
-			totRate: item.totRate,
-			trackSerials: item.trackSerials,
-			onHand
-		})
-		.from(item)
-		.innerJoin(uom, eq(uom.id, item.baseUomId))
-		.leftJoin(category, eq(category.id, item.categoryId))
-		.where(
-			and(
-				eq(item.orgId, orgId),
-				eq(item.sellable, true),
-				eq(item.isActive, true),
-				isNull(item.deletedAt)
-			)
-		)
-		.orderBy(asc(item.name));
-	const ids = items.map((i) => i.id);
-	const [units, codes] = ids.length
-		? await Promise.all([
-				db
-					.select({
-						itemId: itemUnit.itemId,
-						uomId: itemUnit.uomId,
-						factor: itemUnit.factor,
-						unit: uom.symbol
-					})
-					.from(itemUnit)
-					.innerJoin(uom, eq(uom.id, itemUnit.uomId))
-					.where(and(inArray(itemUnit.itemId, ids), isNull(itemUnit.deletedAt))),
-				db
-					.select({ itemId: barcode.itemId, code: barcode.code, uomId: barcode.uomId })
-					.from(barcode)
-					.where(and(eq(barcode.orgId, orgId), isNull(barcode.deletedAt)))
-			])
-		: [[], []];
-	const availability = await availabilityAt(orgId, locationId, localToday());
-	const kits = await kitsAvailable(
-		orgId,
-		items.filter((i) => i.isKit).map((i) => i.id),
-		locationId,
-		new Map([...availability].map(([id, value]) => [id, value.sellable]))
-	);
-	return items.map((i) => ({
-		...i,
-		kind: i.isKit ? ('kit' as const) : i.stockTracked ? ('stock' as const) : ('service' as const),
-		/** Null: nothing to run out of (a service, or a kit made only of services). */
-		onHand: i.isKit
-			? (kits.get(i.id) ?? 0) < 0
-				? null
-				: (kits.get(i.id) ?? 0)
-			: i.stockTracked
-				? (availability.get(i.id)?.sellable ?? 0)
-				: null,
-		physical: availability.get(i.id)?.onHand ?? 0,
-		reserved: availability.get(i.id)?.reserved ?? 0,
-		units: [
-			{ uomId: i.baseUomId, unit: i.unit, factor: 1 },
-			...units
-				.filter((u) => u.itemId === i.id && u.uomId !== i.baseUomId)
-				.map(({ uomId, unit, factor }) => ({ uomId, unit, factor }))
-		],
-		barcodes: codes.filter((c) => c.itemId === i.id).map(({ code, uomId }) => ({ code, uomId }))
-	}));
-}
-
 export const load: PageServerLoad = async ({ locals }) => {
 	const orgId = orgIdOf(locals);
 	const userId = locals.user!.id;
-	const shift = await currentShift(orgId, userId);
+	// Without till shifts, the till still sells inside one — opened for the seller with no float
+	// and never counted — so a sale is recorded the same way either way.
+	const shifts = hasFeature(locals, 'shifts');
+	let shift = await currentShift(orgId, userId);
 
 	if (!shift) {
-		const locations = await locationOptions(orgId, await branchScope(locals));
-		return {
-			shift: null,
-			// Sales floors first: that is where a till usually sells from.
-			locations: [...locations].sort(
+		const locations = (await locationOptions(orgId, await branchScope(locals)))
+			// Nothing is sold out of quarantine.
+			.filter((l) => l.kind !== 'quarantine')
+			.sort(
+				// Sales floors first: that is where a till usually sells from.
 				(a, b) => Number(b.kind === 'sales') - Number(a.kind === 'sales')
-			)
-		};
+			);
+		// One place to sell from and nothing to count: nothing to ask either.
+		if (!shifts && locations.length === 1) {
+			await db
+				.transaction((tx) =>
+					openShift(tx, { orgId, userId, locationId: Number(locations[0].value), openingFloat: 0 })
+				)
+				// Opened by a request that came in at the same moment: that one is the till's.
+				.catch(() => undefined);
+			shift = await currentShift(orgId, userId);
+		}
+		if (!shift) return { shift: null, shifts, locations };
 	}
 
 	await requireBranch(locals, shift.branchId);
 	const [items, [org], methods, lists, sells, held] = await Promise.all([
-		catalogue(orgId, shift.locationId),
+		sellingCatalogue(orgId, shift.locationId),
 		db
 			.select({
 				vatRegistered: organization.vatRegistered,
@@ -175,9 +99,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const priceTables: Record<string, Record<string, number | null>> = {
 		list: Object.fromEntries(await priceTable(orgId, ids, null))
 	};
-	await Promise.all(lists.map(async (l) => {
-		priceTables[l.id] = Object.fromEntries(await priceTable(orgId, ids, l.id));
-	}));
+	await Promise.all(
+		lists.map(async (l) => {
+			priceTables[l.id] = Object.fromEntries(await priceTable(orgId, ids, l.id));
+		})
+	);
 
 	const customers = sells
 		? await db
@@ -191,11 +117,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 					and(eq(customer.orgId, orgId), eq(customer.isActive, true), isNull(customer.deletedAt))
 				)
 				.orderBy(asc(customer.name))
+				// Without price lists, everyone pays the list price.
+				.then((rows) =>
+					hasFeature(locals, 'priceLists') ? rows : rows.map((c) => ({ ...c, priceListId: null }))
+				)
 		: null;
 
 	return {
 		orgId,
 		shift,
+		shifts,
 		items,
 		priceTables,
 		customers,
@@ -219,12 +150,16 @@ export const actions: Actions = {
 		requirePermission(event.locals, 'pos.use');
 		const key = String((await event.request.formData()).get('requestKey') ?? '');
 		const sale = await checkoutResult(orgIdOf(event.locals), event.locals.user!.id, key);
-		return sale ? { sale: { ...sale, notes: [m.sales_checkout_recovered()], notesFailed: false } } : { notFound: true };
+		return sale
+			? { sale: { ...sale, notes: [m.sales_checkout_recovered()], notesFailed: false } }
+			: { notFound: true };
 	},
 	openShift: async (event) => {
 		requirePermission(event.locals, 'pos.use');
 		const data = await event.request.formData();
-		const branches = await locationBranches(orgIdOf(event.locals), [Number(data.get('locationId'))]);
+		const branches = await locationBranches(orgIdOf(event.locals), [
+			Number(data.get('locationId'))
+		]);
 		await requireBranch(event.locals, branches.get(Number(data.get('locationId'))));
 		const opened = await attempt(
 			event,
@@ -270,30 +205,55 @@ export const actions: Actions = {
 		let replayed = false;
 		const posted = await attempt(event, async () => {
 			const answer = await db.transaction((tx) =>
-				checkoutOnce(tx, {
-					orgId,
-					userId,
-					shiftId: shift.id,
-					customerId: payload.customerId,
-					note: payload.note,
-					lines: payload.lines,
-					payments: payload.payments,
-					today: localToday(),
-					allowOverLimit: hasPermission(event.locals, 'customers.credit'),
-					allowDiscount: hasPermission(event.locals, 'sales.discount'),
-					maxDiscountPercent: org.maxDiscountPercent
-				}, payload.requestKey, createHash('sha256').update(JSON.stringify(payload)).digest('hex'))
+				checkoutOnce(
+					tx,
+					{
+						orgId,
+						userId,
+						shiftId: shift.id,
+						customerId: payload.customerId,
+						note: payload.note,
+						lines: payload.lines,
+						payments: payload.payments,
+						today: localToday(),
+						allowOverLimit: hasPermission(event.locals, 'customers.credit'),
+						allowDiscount: hasPermission(event.locals, 'sales.discount'),
+						maxDiscountPercent: org.maxDiscountPercent
+					},
+					payload.requestKey,
+					createHash('sha256').update(JSON.stringify(payload)).digest('hex')
+				)
 			);
 			sale = answer.sale;
 			replayed = answer.replayed;
 			return null;
 		});
 		if (!('done' in posted)) return posted;
-		const { notes, failed } = replayed ? { notes: [m.sales_checkout_recovered()], failed: false } : await afterSale(orgId, sale.documentId, {
-			smsTo: payload.smsTo,
-			userId
-		});
+		const { notes, failed } = replayed
+			? { notes: [m.sales_checkout_recovered()], failed: false }
+			: await afterSale(orgId, sale.documentId, {
+					smsTo: payload.smsTo,
+					userId
+				});
 		return { sale: { ...sale, notes, notesFailed: failed } };
+	},
+
+	/**
+	 * Without till shifts: stops selling from this place, to choose another. The shift underneath
+	 * closes as it stands — there is no drawer to count.
+	 */
+	leavePlace: async (event) => {
+		requirePermission(event.locals, 'pos.use');
+		if (hasFeature(event.locals, 'shifts')) return refusal(m.sales_err_open_shift_first(), 409);
+		const orgId = orgIdOf(event.locals);
+		const userId = event.locals.user!.id;
+		const shift = await currentShift(orgId, userId);
+		if (!shift) return { left: true };
+		await db.transaction(async (tx) => {
+			const summary = await shiftSummary(orgId, shift.id, tx);
+			await closeShift(tx, { orgId, shiftId: shift.id, userId, countedCash: summary.expectedCash });
+		});
+		return { left: true };
 	},
 
 	/** Puts the cart aside, to be taken up again. */

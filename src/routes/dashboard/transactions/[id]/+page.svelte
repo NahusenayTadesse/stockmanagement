@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import { resolve } from '$app/paths';
 	import BadgeCheck from '@lucide/svelte/icons/badge-check';
 	import Ban from '@lucide/svelte/icons/ban';
@@ -177,9 +178,9 @@
 			{/if}
 
 			{#if data.canVerify && open}
-				<form method="POST" action="?/verify" use:enhance>
+				<ActionForm action="?/verify">
 					<Button type="submit"><BadgeCheck /> {m.sales_verify()}</Button>
-				</form>
+				</ActionForm>
 			{:else if open && data.isRecorder}
 				<p class="self-center text-sm text-muted-foreground">
 					{m.sales_someone_else_verifies()}
@@ -288,8 +289,8 @@
 										{kb(file.sizeBytes)} · {file.uploadedBy ?? ''}
 									</p>
 									{#if data.canManage && open}
-										<form method="POST" action="?/removeFile" use:enhance>
-											<input type="hidden" name="fileId" value={file.id} />
+										<ActionForm action="?/removeFile">
+											<HiddenField name="fileId" value={file.id} />
 											<Button
 												type="submit"
 												size="sm"
@@ -299,7 +300,7 @@
 												<Trash class="size-3" />
 												{m.sales_remove()}
 											</Button>
-										</form>
+										</ActionForm>
 									{/if}
 								</div>
 							{/each}

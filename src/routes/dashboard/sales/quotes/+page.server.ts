@@ -39,7 +39,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 		customers: customers ?? [],
 		locations,
 		form,
-		canManage: hasPermission(locals, 'sales.manage')
+		canManage: hasPermission(locals, 'sales.manage'),
+		// The customer picker offers "+ Create" to whoever may add customers.
+		canAddCustomer: hasPermission(locals, 'customers.manage')
 	};
 };
 

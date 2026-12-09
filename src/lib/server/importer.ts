@@ -14,6 +14,7 @@
  */
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { readSheet } from 'read-excel-file/node';
+import { orgFeatures } from '$lib/server/features';
 import { db } from '$lib/server/db';
 import {
 	barcode,
@@ -23,7 +24,6 @@ import {
 	item,
 	itemUnit,
 	location,
-	organization,
 	stockBalance,
 	stockDocument,
 	stockDocumentLine,
@@ -458,10 +458,7 @@ async function lookups(reader: Reader, orgId: number) {
 			.select({ itemId: itemUnit.itemId, uomId: itemUnit.uomId, factor: itemUnit.factor })
 			.from(itemUnit)
 			.where(and(eq(itemUnit.orgId, orgId), isNull(itemUnit.deletedAt))),
-		reader
-			.select({ sellsToCustomers: organization.sellsToCustomers })
-			.from(organization)
-			.where(eq(organization.id, orgId))
+		orgFeatures(orgId, reader)
 	]);
 	return {
 		unitByName: (name: string) =>
@@ -472,7 +469,7 @@ async function lookups(reader: Reader, orgId: number) {
 		locations,
 		barcodes,
 		packs,
-		sellsToCustomers: org[0]?.sellsToCustomers ?? true
+		sellsToCustomers: org.includes('customers')
 	};
 }
 type Lookups = Awaited<ReturnType<typeof lookups>>;

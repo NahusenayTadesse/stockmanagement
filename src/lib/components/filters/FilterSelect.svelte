@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FilterField from './FilterField.svelte';
+	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 
 	/**
@@ -22,20 +23,20 @@
 		anyLabel?: string | null;
 		anyValue?: string | number;
 	} = $props();
+
+	const items = $derived([
+		...(anyLabel !== null ? [{ value: anyValue, name: anyLabel ?? m.common_any() }] : []),
+		...options
+	]);
+	/*
+	 * What the form will send: the page's value until the reader picks another. With no "any" and
+	 * no value, the first option, as a native select would have sent.
+	 */
+	let picked = $derived<string | number>(
+		value ?? (anyLabel === null ? (options[0]?.value ?? '') : anyValue)
+	);
 </script>
 
 <FilterField {label} for={name}>
-	<select
-		id={name}
-		{name}
-		class="h-9 rounded-md border bg-background px-2 text-sm"
-		value={String(value ?? anyValue)}
-	>
-		{#if anyLabel !== null}
-			<option value={String(anyValue)}>{anyLabel ?? m.common_any()}</option>
-		{/if}
-		{#each options as option (option.value)}
-			<option value={String(option.value)}>{option.name}</option>
-		{/each}
-	</select>
+	<SelectComp id={name} {name} {label} {items} bind:value={picked} />
 </FilterField>

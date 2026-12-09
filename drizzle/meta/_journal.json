@@ -120,6 +120,27 @@
       "when": 1791017862829,
       "tag": "0016_checkout_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "5",
+      "when": 1796824199243,
+      "tag": "0017_item_image",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1796841759826,
+      "tag": "0018_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1796841770399,
+      "tag": "0019_drop_sells_to_customers",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { enhance as formEnhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CreditCard from '@lucide/svelte/icons/credit-card';
@@ -8,6 +9,7 @@
 	import Upload from '@lucide/svelte/icons/upload';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import * as Card from '@nahu/admin-kit/components/ui/card/index.js';
+	import * as RadioGroup from '@nahu/admin-kit/components/ui/radio-group/index.js';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import PageSection from '@nahu/admin-kit/components/PageSection.svelte';
 	import Notice from '@nahu/admin-kit/components/Notice.svelte';
@@ -101,6 +103,11 @@
 	);
 
 	const chosen = $derived(manage?.packages.find((p) => p.id === Number($form.packageId)));
+	/** The account radios work in strings; the form keeps the numeric id. */
+	const bankAccount = {
+		get: () => ($form.bankAccountId == null ? '' : String($form.bankAccountId)),
+		set: (next: string) => ($form.bankAccountId = Number(next))
+	};
 	const canPay = $derived(sub.status !== 'complimentary' && sub.status !== 'suspended');
 
 	/** Asks Chapa again about the checkout that was opened and not confirmed. */
@@ -302,11 +309,10 @@
 
 							<div class="flex flex-wrap gap-2">
 								{#if manage.chapa}
-									<form
-										method="POST"
+									<ActionForm
 										action="?/pay"
 										class="contents"
-										use:formEnhance={() => {
+										submit={() => {
 											paying = true;
 											return async ({ update }) => {
 												await update();
@@ -314,14 +320,14 @@
 											};
 										}}
 									>
-										<input type="hidden" name="packageId" value={$form.packageId} />
+										<HiddenField name="packageId" value={$form.packageId} />
 										<Button type="submit" size="lg" disabled={paying || !chosen}>
 											<CreditCard />
 											{paying
 												? m.billing_opening_chapa()
 												: m.billing_pay_chapa({ amount: chosen ? priceText(chosen.price) : '' })}
 										</Button>
-									</form>
+									</ActionForm>
 								{/if}
 								{#if manage.accounts.length && !showTransfer}
 									<Button
@@ -362,27 +368,30 @@
 										class="flex flex-col gap-4"
 									>
 										<Errors allErrors={$allErrors} />
-										<input type="hidden" name="packageId" value={$form.packageId} />
+										<HiddenField name="packageId" value={$form.packageId} />
 
 										<fieldset class="grid gap-2">
 											<legend class="mb-2 text-sm font-medium">{m.billing_transfer_to()}</legend>
-											{#each manage.accounts as account (account.id)}
-												<label class="account">
-													<input
-														type="radio"
-														name="bankAccountId"
-														value={account.id}
-														bind:group={$form.bankAccountId}
-													/>
-													<span class="flex min-w-0 flex-col">
-														<span class="font-medium">{account.bankName}</span>
-														<span class="text-sm text-muted-foreground">{account.accountName}</span>
-													</span>
-													<span class="font-medium tabular-nums">
-														<Copy data={account.accountNumber} />
-													</span>
-												</label>
-											{/each}
+											<RadioGroup.Root
+												class="grid gap-2"
+												name="bankAccountId"
+												bind:value={bankAccount.get, bankAccount.set}
+											>
+												{#each manage.accounts as account (account.id)}
+													<label class="account">
+														<RadioGroup.Item value={String(account.id)} class="size-[1.1rem]" />
+														<span class="flex min-w-0 flex-col">
+															<span class="font-medium">{account.bankName}</span>
+															<span class="text-sm text-muted-foreground"
+																>{account.accountName}</span
+															>
+														</span>
+														<span class="font-medium tabular-nums">
+															<Copy data={account.accountNumber} />
+														</span>
+													</label>
+												{/each}
+											</RadioGroup.Root>
 											{#if $errors.bankAccountId}
 												<span class="text-sm text-destructive">{$errors.bankAccountId}</span>
 											{/if}
@@ -453,14 +462,9 @@
 		border-radius: 4px;
 		cursor: pointer;
 	}
-	.account:has(input:checked) {
+	.account:has(:global([data-state='checked'])) {
 		border-color: var(--foreground);
 		box-shadow: inset 0.4rem 0 0 0 var(--brand-green);
 		background: var(--accent);
-	}
-	.account input {
-		width: 1.1rem;
-		height: 1.1rem;
-		accent-color: var(--primary);
 	}
 </style>

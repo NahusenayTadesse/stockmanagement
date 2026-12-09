@@ -274,6 +274,57 @@ describe('transfers between branches', () => {
 	});
 });
 
+describe('features turned off', () => {
+	it('lets a large adjustment through when the business does not use approvals', async () => {
+		const r = await inRollback(async (tx) => {
+			const b = await business(tx);
+			await b.setOrg({ approveAdjustmentsOver: 1000, features: { approvals: false } });
+			const cup = await b.newItem();
+			await b.receive(cup, 100, 40);
+			const big = await b.doc({ type: 'adjustment', fromLocationId: b.store, reason: 'damage' }, [
+				{ itemId: cup, quantity: -30 }
+			]);
+			return b.post(big);
+		});
+		expect(r.status).toBe('posted');
+	});
+
+	it('frees the stock an accepted proforma holds while proformas are off', async () => {
+		const r = await inRollback(async (tx) => {
+			const b = await business(tx);
+			await b.setOrg({ reserveStock: true });
+			const cup = await b.newItem();
+			await b.receive(cup, 10, 40);
+			const [q] = await tx
+				.insert(quote)
+				.values({
+					orgId: b.orgId,
+					branchId: b.branchId,
+					quoteDate: TODAY,
+					status: 'accepted',
+					locationId: b.store
+				})
+				.$returningId();
+			await tx.insert(quoteLine).values({
+				orgId: b.orgId,
+				quoteId: q.id,
+				itemId: cup,
+				uomId: b.unit('Piece'),
+				quantity: 7,
+				unitPrice: 100
+			});
+			await reserveQuote(tx, { orgId: b.orgId, quoteId: q.id });
+			await b.setOrg({ features: { quotes: false } });
+			return b.post(
+				await b.doc({ type: 'issue', fromLocationId: b.store }, [
+					{ itemId: cup, quantity: 8, unitPrice: 100 }
+				])
+			);
+		});
+		expect(r.status).toBe('posted');
+	});
+});
+
 describe('reservations', () => {
 	it('keep stock held for an accepted proforma from other sales, and release it on its sale', async () => {
 		const r = await inRollback(async (tx) => {

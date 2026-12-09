@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { hasFeature } from '$lib/server/features';
 import { message, setError, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { hasPermission, requirePermission } from '@nahu/admin-kit/server/permissions';
@@ -81,6 +82,12 @@ export const actions: Actions = {
 
 		const before = await orgCustomer(orgId, Number(event.params.id));
 		const after = { ...customerValues(form.data), isActive: form.data.status };
+		// The fields of features turned off were not on the form: they stay as they were.
+		if (!hasFeature(event.locals, 'credit')) {
+			after.creditLimit = before.creditLimit;
+			after.creditDays = before.creditDays;
+		}
+		if (!hasFeature(event.locals, 'priceLists')) after.priceListId = before.priceListId;
 		if (await duplicateCustomer(orgId, after.name, after.phone, before.id)) {
 			setError(form, 'name', m.sales_another_same_name());
 			return message(form, { type: 'error', text: m.sales_already_on_list() }, { status: 409 });

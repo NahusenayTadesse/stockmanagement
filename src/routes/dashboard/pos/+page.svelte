@@ -1,8 +1,9 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import { onMount } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { readPosDraft, draftKey, type PosDraft } from '$lib/posDraft';
-	import { enhance } from '$app/forms';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import { resolve } from '$app/paths';
 	import Banknote from '@lucide/svelte/icons/banknote';
@@ -17,7 +18,11 @@
 	import * as Dialog from '@nahu/admin-kit/components/ui/dialog/index.js';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
+	import { Label } from '@nahu/admin-kit/components/ui/label/index.js';
+	import { Textarea } from '@nahu/admin-kit/components/ui/textarea/index.js';
+	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import { formatETB } from '@nahu/admin-kit/global';
+	import { fileUrl } from '@nahu/admin-kit/files';
 	import { ethiopianDateTime } from '@nahu/admin-kit/tableCells';
 	import { lineAmounts, saleTotRate, saleVatRate, type TaxCode } from '$lib/taxRules';
 	import { m } from '$lib/paraglide/messages.js';
@@ -38,6 +43,8 @@
 	};
 	type Payment = { methodId: number; amount: number; reference: string };
 
+	/** The shift opens at the first location unless the seller picks another. */
+	let shiftLocation = $derived(data.locations?.[0]?.value);
 	const items = $derived(data.items ?? []);
 	/** The Amharic name in the Amharic interface, where the item has one. */
 	const amharic = getLocale() === 'am';
@@ -60,12 +67,17 @@
 	let notice = $state('');
 	let mobileCart = $state(false);
 	let visibleCount = $state(60);
-	const storageKey = $derived(data.shift && data.orgId ? draftKey(data.orgId, data.user.id, data.shift.id) : null);
+	const storageKey = $derived(
+		data.shift && data.orgId ? draftKey(data.orgId, data.user.id, data.shift.id) : null
+	);
 
 	onMount(() => {
 		requestKey = crypto.randomUUID();
-		try { recovery = storageKey ? readPosDraft(sessionStorage.getItem(storageKey)) : null; }
-		catch { storageFailed = true; }
+		try {
+			recovery = storageKey ? readPosDraft(sessionStorage.getItem(storageKey)) : null;
+		} catch {
+			storageFailed = true;
+		}
 		ready = true;
 	});
 
@@ -73,12 +85,33 @@
 		if (!ready || !storageKey || recovery) return;
 		try {
 			if (result || (!cart.length && !pendingPayload)) sessionStorage.removeItem(storageKey);
-			else sessionStorage.setItem(storageKey, JSON.stringify({ version: 1, savedAt: Date.now(), requestKey, pendingPayload, cart, customerId, note, smsTo, payments }));
-		} catch { storageFailed = true; }
+			else
+				sessionStorage.setItem(
+					storageKey,
+					JSON.stringify({
+						version: 1,
+						savedAt: Date.now(),
+						requestKey,
+						pendingPayload,
+						cart,
+						customerId,
+						note,
+						smsTo,
+						payments
+					})
+				);
+		} catch {
+			storageFailed = true;
+		}
 	});
 
 	beforeNavigate(({ cancel }) => {
-		if ((pendingPayload || (cart.length && storageFailed)) && !result && !confirm(m.sales_leave_cart())) cancel();
+		if (
+			(pendingPayload || (cart.length && storageFailed)) &&
+			!result &&
+			!confirm(m.sales_leave_cart())
+		)
+			cancel();
 	});
 
 	function restoreCart() {
@@ -86,7 +119,9 @@
 		const saved = recovery;
 		requestKey = saved.requestKey;
 		pendingPayload = saved.pendingPayload;
-		cart = saved.cart.filter((l) => byId.get(l.itemId)?.units.some((u) => u.uomId === l.uomId)).map((l) => ({ ...l, key: nextKey++ }));
+		cart = saved.cart
+			.filter((l) => byId.get(l.itemId)?.units.some((u) => u.uomId === l.uomId))
+			.map((l) => ({ ...l, key: nextKey++ }));
 		customerId = data.customers?.some((c) => c.value === saved.customerId) ? saved.customerId : 0;
 		note = saved.note;
 		smsTo = saved.smsTo;
@@ -97,8 +132,14 @@
 	}
 
 	function discardCart() {
-		if (recovery?.pendingPayload || pendingPayload) { restoreCart(); return; }
-		if (confirm(m.sales_confirm_clear())) { recovery = null; newSale(); }
+		if (recovery?.pendingPayload || pendingPayload) {
+			restoreCart();
+			return;
+		}
+		if (confirm(m.sales_confirm_clear())) {
+			recovery = null;
+			newSale();
+		}
 	}
 
 	const customer = $derived(data.customers?.find((c) => c.value === customerId) ?? null);
@@ -179,14 +220,27 @@
 		tot: sum('tot'),
 		gross: sum('gross')
 	});
-	const stockProblems = $derived([...new Set(cart.map((l) => l.itemId))].flatMap((id) => {
-		const it = byId.get(id);
-		if (!it || it.onHand === null) return [];
-		const needed = cart.filter((l) => l.itemId === id).reduce((sum, l) => sum + (it.trackSerials ? serialList(l).length : l.quantity) * (it.units.find((u) => u.uomId === l.uomId)?.factor ?? 1), 0);
-		return needed > it.onHand + 0.00001 ? [m.sales_cart_stock({ name: nameOf(it), quantity: it.onHand })] : [];
-	}));
-	const problems = $derived(
-		[...stockProblems, ...rows.flatMap((r) => [
+	const stockProblems = $derived(
+		[...new Set(cart.map((l) => l.itemId))].flatMap((id) => {
+			const it = byId.get(id);
+			if (!it || it.onHand === null) return [];
+			const needed = cart
+				.filter((l) => l.itemId === id)
+				.reduce(
+					(sum, l) =>
+						sum +
+						(it.trackSerials ? serialList(l).length : l.quantity) *
+							(it.units.find((u) => u.uomId === l.uomId)?.factor ?? 1),
+					0
+				);
+			return needed > it.onHand + 0.00001
+				? [m.sales_cart_stock({ name: nameOf(it), quantity: it.onHand })]
+				: [];
+		})
+	);
+	const problems = $derived([
+		...stockProblems,
+		...rows.flatMap((r) => [
 			...(r.it.trackSerials && r.qty === 0
 				? [m.sales_pos_problem_serials({ name: nameOf(r.it) })]
 				: []),
@@ -202,13 +256,13 @@
 			...(r.line.unitPrice === 0 && !data.canDiscount
 				? [m.sales_pos_problem_no_price({ name: nameOf(r.it) })]
 				: [])
-		])]
-	);
+		])
+	]);
 
 	// ── Finding items ───────────────────────────────────────────────────────────────────────
 	let search = $state('');
 	let category = $state('');
-	let searchBox = $state<HTMLInputElement>();
+	let searchBox = $state<HTMLInputElement | null>(null);
 	const categories = $derived(
 		[...new Set(items.map((i) => i.category).filter(Boolean))].sort() as string[]
 	);
@@ -225,7 +279,11 @@
 	});
 
 	const shown = $derived(matches.slice(0, visibleCount));
-	$effect(() => { void search; void category; visibleCount = 60; });
+	$effect(() => {
+		void search;
+		void category;
+		visibleCount = 60;
+	});
 
 	/** Enter in the search box: a scanned barcode or typed code adds at once. */
 	function onSearchKey(e: KeyboardEvent) {
@@ -263,11 +321,19 @@
 	const paid = $derived(Math.round(payments.reduce((s, p) => s + (p.amount || 0), 0) * 100) / 100);
 	const change = $derived(Math.max(0, Math.round((paid - totals.gross) * 100) / 100));
 	const remaining = $derived(Math.max(0, Math.round((totals.gross - paid) * 100) / 100));
-	const cashChangeValid = $derived(change === 0 || payments.some((p) => methodKind(p.methodId) === 'cash' && p.amount >= change));
+	const cashChangeValid = $derived(
+		change === 0 || payments.some((p) => methodKind(p.methodId) === 'cash' && p.amount >= change)
+	);
 	const methodKind = (id: number) => data.methods?.find((m) => m.id === id)?.kind;
+	const methodItems = $derived(
+		(data.methods ?? []).map((method) => ({ value: method.id, name: method.name }))
+	);
 
 	function openPay() {
-		if (pendingPayload) { payOpen = true; return; }
+		if (pendingPayload) {
+			payOpen = true;
+			return;
+		}
 		if (!cart.length || problems.length || recovery) return;
 		payments = [{ methodId: cashMethod?.id ?? 0, amount: totals.gross, reference: '' }];
 		payOpen = true;
@@ -306,7 +372,7 @@
 
 	function newSale() {
 		requestKey = crypto.randomUUID();
-		 pendingPayload = null;
+		pendingPayload = null;
 		payments = [];
 		notice = '';
 		cart = [];
@@ -341,68 +407,92 @@
 {#if !data.shift}
 	<div class="mx-auto flex max-w-md flex-col gap-4 py-10">
 		<PageHeader
-			title={m.sales_pos_open_heading()}
+			title={data.shifts ? m.sales_pos_open_heading() : m.sales_pos_start_heading()}
 			tabTitle={m.sales_pos_title()}
-			description={m.sales_pos_open_intro()}
+			description={data.shifts ? m.sales_pos_open_intro() : m.sales_pos_start_intro()}
 		/>
 		{#if form?.refused}<p role="alert" class="text-sm text-destructive">{form.refused}</p>{/if}
-		<form
-			method="POST"
-			action="?/openShift"
-			use:enhance
-			class="flex flex-col gap-3"
-			data-tour="pos-open"
-		>
+		<ActionForm action="?/openShift" class="flex flex-col gap-3" data-tour="pos-open">
 			<label class="flex flex-col gap-1 text-sm">
 				{m.sales_pos_sells_from()}
-				<select name="locationId" class="h-10 rounded-md border bg-background px-2" required>
-					{#each data.locations ?? [] as l (l.value)}
-						<option value={l.value}>{l.name}</option>
-					{/each}
-				</select>
+				<SelectComp
+					name="locationId"
+					items={data.locations ?? []}
+					bind:value={shiftLocation}
+					label={m.sales_pos_sells_from()}
+					required
+				/>
 			</label>
-			<label class="flex flex-col gap-1 text-sm">
-				{m.sales_pos_opening_float()}
-				<Input name="openingFloat" type="number" min="0" step="0.01" value="0" />
-			</label>
-			<Button type="submit"><Play /> {m.sales_pos_open_shift()}</Button>
-		</form>
+			{#if data.shifts}
+				<label class="flex flex-col gap-1 text-sm">
+					{m.sales_pos_opening_float()}
+					<Input name="openingFloat" type="number" min="0" step="0.01" value="0" />
+				</label>
+			{/if}
+			<Button type="submit"
+				><Play />
+				{data.shifts ? m.sales_pos_open_shift() : m.sales_pos_start()}</Button
+			>
+		</ActionForm>
 	</div>
 {:else}
 	<div class="flex flex-col gap-3">
 		{#if recovery}
 			<div class="rounded-lg border bg-card p-4" role="status">
 				<p>{m.sales_draft_notice()}</p>
-				<div class="mt-2 flex flex-wrap gap-2"><Button onclick={restoreCart}>{m.sales_restore_cart()}</Button>{#if !recovery.pendingPayload}<Button variant="outline" onclick={discardCart}>{m.sales_discard_cart()}</Button>{/if}</div>
+				<div class="mt-2 flex flex-wrap gap-2">
+					<Button onclick={restoreCart}>{m.sales_restore_cart()}</Button
+					>{#if !recovery.pendingPayload}<Button variant="outline" onclick={discardCart}
+							>{m.sales_discard_cart()}</Button
+						>{/if}
+				</div>
 			</div>
 		{/if}
 		{#if storageFailed}<p role="status">{m.sales_draft_unavailable()}</p>{/if}
 		<p role="status" aria-live="polite" class="text-sm text-muted-foreground">{notice}</p>
 		<div class="sticky top-16 z-30 flex gap-2 rounded-lg border bg-background p-2 lg:hidden">
-			<Button variant={mobileCart ? 'outline' : 'default'} onclick={() => mobileCart = false}>{m.sales_catalog()}</Button>
-			<Button variant={mobileCart ? 'default' : 'outline'} onclick={() => mobileCart = true}>{m.sales_cart({ count: cart.length })} · {formatETB(totals.gross)}</Button>
+			<Button variant={mobileCart ? 'outline' : 'default'} onclick={() => (mobileCart = false)}
+				>{m.sales_catalog()}</Button
+			>
+			<Button variant={mobileCart ? 'default' : 'outline'} onclick={() => (mobileCart = true)}
+				>{m.sales_cart({ count: cart.length })} · {formatETB(totals.gross)}</Button
+			>
 		</div>
 		<div class="flex flex-wrap items-center justify-between gap-2 text-sm" data-tour="pos-shift">
 			<p class="text-muted-foreground">
-				{m.sales_pos_till_at()} <strong class="text-foreground">{data.shift.location}</strong> · {m.sales_pos_shift_opened(
-					{ when: ethiopianDateTime(data.shift.openedAt) }
-				)}
+				{#if data.shifts}
+					{m.sales_pos_till_at()} <strong class="text-foreground">{data.shift.location}</strong> · {m.sales_pos_shift_opened(
+						{ when: ethiopianDateTime(data.shift.openedAt) }
+					)}
+				{:else}
+					{m.sales_pos_selling_from()}
+					<strong class="text-foreground">{data.shift.location}</strong>
+				{/if}
 			</p>
 			<div class="flex gap-2">
 				<Button variant="outline" size="sm" onclick={() => (heldOpen = true)}>
 					<Play />
 					{m.sales_pos_held_carts_count({ count: data.held?.length ?? 0 })}
 				</Button>
-				<Button
-					variant="outline"
-					size="sm"
-					href={resolve('/dashboard/pos/shifts/[id]', { id: String(data.shift.id) })}
-					>{m.sales_pos_close_shift()}</Button
-				>
+				{#if data.shifts}
+					<Button
+						variant="outline"
+						size="sm"
+						href={resolve('/dashboard/pos/shifts/[id]', { id: String(data.shift.id) })}
+						>{m.sales_pos_close_shift()}</Button
+					>
+				{:else}
+					<ActionForm action="?/leavePlace">
+						<Button type="submit" variant="outline" size="sm">{m.sales_pos_change_place()}</Button>
+					</ActionForm>
+				{/if}
 			</div>
 		</div>
 
-		<div inert={Boolean(pendingPayload) || Boolean(recovery)} class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+		<div
+			inert={Boolean(pendingPayload) || Boolean(recovery)}
+			class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]"
+		>
 			<!-- Items -->
 			<section class="min-w-0 flex-col gap-3 {mobileCart ? 'hidden lg:flex' : 'flex'}">
 				<div class="relative">
@@ -411,7 +501,8 @@
 						bind:ref={searchBox}
 						bind:value={search}
 						onkeydown={onSearchKey}
-						aria-label={m.sales_pos_search_placeholder()} placeholder={m.sales_pos_search_placeholder()}
+						aria-label={m.sales_pos_search_placeholder()}
+						placeholder={m.sales_pos_search_placeholder()}
 						class="h-10 pl-10 text-base"
 						autofocus
 					/>
@@ -438,10 +529,22 @@
 						<button
 							type="button"
 							onclick={() => add(it)}
-							title={m.sales_stock_breakdown({ physical: it.physical, reserved: it.reserved, available: it.onHand ?? 0 })}
+							title={m.sales_stock_breakdown({
+								physical: it.physical,
+								reserved: it.reserved,
+								available: it.onHand ?? 0
+							})}
 							disabled={it.onHand !== null && it.onHand <= 0}
 							class="flex flex-col items-start gap-1 rounded-lg border p-3 text-left text-sm transition hover:border-primary hover:shadow-sm disabled:opacity-40"
 						>
+							{#if it.image}
+								<img
+									src={fileUrl(it.image)}
+									alt=""
+									loading="lazy"
+									class="h-20 w-full rounded-md bg-muted object-contain"
+								/>
+							{/if}
 							<span class="line-clamp-2 font-medium">{nameOf(it)}</span>
 							<span class="text-xs text-muted-foreground">{it.sku}</span>
 							<span class="mt-auto flex w-full items-end justify-between gap-1">
@@ -464,21 +567,30 @@
 						</p>
 					{/each}
 				</div>
-				<p class="text-sm text-muted-foreground">{m.admin_home_preview_count({ shown: shown.length, total: matches.length })}</p>
-				{#if shown.length < matches.length}<Button variant="outline" onclick={() => visibleCount += 60}>{m.sales_show_more()}</Button>{/if}
+				<p class="text-sm text-muted-foreground">
+					{m.admin_home_preview_count({ shown: shown.length, total: matches.length })}
+				</p>
+				{#if shown.length < matches.length}<Button
+						variant="outline"
+						onclick={() => (visibleCount += 60)}>{m.sales_show_more()}</Button
+					>{/if}
 			</section>
 
 			<!-- Cart -->
-			<section class="flex-col gap-3 rounded-lg border p-3 lg:sticky lg:top-20 lg:self-start {mobileCart ? 'flex' : 'hidden lg:flex'}">
+			<section
+				class="flex-col gap-3 rounded-lg border p-3 lg:sticky lg:top-20 lg:self-start {mobileCart
+					? 'flex'
+					: 'hidden lg:flex'}"
+			>
 				{#if data.customers}
 					<label class="flex flex-col gap-1 text-sm">
 						{m.sales_pos_customer_optional()}
-						<select bind:value={customerId} class="h-9 rounded-md border bg-background px-2">
-							<option value={0}>{m.sales_pos_walk_in()}</option>
-							{#each data.customers as c (c.value)}
-								<option value={c.value}>{c.name}</option>
-							{/each}
-						</select>
+						<SelectComp
+							name=""
+							items={[{ value: 0, name: m.sales_pos_walk_in() }, ...data.customers]}
+							bind:value={customerId}
+							label={m.sales_pos_customer_optional()}
+						/>
 					</label>
 				{/if}
 
@@ -487,23 +599,24 @@
 						<li class="flex flex-col gap-1 py-2">
 							<div class="flex items-start justify-between gap-2">
 								<span class="text-sm font-medium">{nameOf(r.it)}</span>
-								<button
-									type="button"
+								<Button
+									variant="ghost"
+									size="icon"
 									aria-label={m.sales_pos_remove_item({ name: nameOf(r.it) })}
-									class="text-muted-foreground hover:text-destructive"
+									class="size-6 text-muted-foreground hover:text-destructive"
 									onclick={() => (cart = cart.filter((l) => l.key !== r.line.key))}
-									><Trash2 class="size-4" /></button
+									><Trash2 class="size-4" /></Button
 								>
 							</div>
 							<div class="flex flex-wrap items-center gap-2">
 								{#if r.it.trackSerials}
-									<textarea
+									<Textarea
 										bind:value={r.line.serials}
-										rows="2"
+										rows={2}
 										placeholder={m.sales_pos_serials_placeholder()}
 										aria-label={m.sales_pos_serials_of({ name: nameOf(r.it) })}
-										class="w-44 rounded-md border bg-background px-2 py-1 font-mono text-xs"
-									></textarea>
+										class="min-h-0 w-44 px-2 py-1 font-mono text-xs md:text-xs"
+									/>
 								{:else}
 									<div class="flex items-center">
 										<Button
@@ -514,13 +627,13 @@
 											onclick={() => (r.line.quantity = Math.max(0.001, r.line.quantity - 1))}
 											><Minus /></Button
 										>
-										<input
+										<Input
 											type="number"
 											min="0"
 											step="any"
 											bind:value={r.line.quantity}
 											aria-label={m.sales_pos_quantity_of({ name: nameOf(r.it) })}
-											class="h-8 w-16 border-y bg-background text-center"
+											class="h-8 w-16 rounded-none border-x-0 px-1 text-center shadow-none"
 										/>
 										<Button
 											size="icon"
@@ -532,21 +645,22 @@
 									</div>
 								{/if}
 								{#if r.it.units.length > 1}
-									<select
-										value={r.line.uomId}
-										onchange={(e) => setUnit(r.line, Number(e.currentTarget.value))}
-										aria-label={m.common_unit()}
-										class="h-8 rounded-md border bg-background px-1 text-sm"
-									>
-										{#each r.it.units as u (u.uomId)}
-											<option value={u.uomId}>{u.unit}</option>
-										{/each}
-									</select>
+									<div class="w-24">
+										<Label for="unit-{r.line.key}" class="sr-only">{m.common_unit()}</Label>
+										<SelectComp
+											id="unit-{r.line.key}"
+											name=""
+											items={r.it.units.map((u) => ({ value: u.uomId, name: u.unit }))}
+											value={r.line.uomId}
+											onValueChange={(next: string) => setUnit(r.line, Number(next))}
+											label={m.common_unit()}
+										/>
+									</div>
 								{:else}
 									<span class="text-xs text-muted-foreground">{r.it.unit}</span>
 								{/if}
 								<span class="text-xs text-muted-foreground">×</span>
-								<input
+								<Input
 									type="number"
 									min="0"
 									step="0.01"
@@ -556,9 +670,8 @@
 										r.line.manual = true;
 									}}
 									aria-label={m.sales_pos_price_of({ name: nameOf(r.it) })}
-									class="h-8 w-24 rounded-md border bg-background px-2 text-right {r.tooMuch
-										? 'border-destructive'
-										: ''}"
+									aria-invalid={r.tooMuch || undefined}
+									class="h-8 w-24 px-2 text-right"
 								/>
 								<span class="ml-auto text-sm font-medium">{formatETB(r.gross)}</span>
 							</div>
@@ -599,19 +712,17 @@
 						disabled={!cart.length}
 						aria-label={m.sales_pos_clear_cart()}><X /></Button
 					>
-					<form
-						method="POST"
+					<ActionForm
 						action="?/hold"
-						use:enhance={() =>
+						submit={() =>
 							async ({ result: r, update }) => {
 								if (r.type === 'success') newSale();
 								await update({ reset: false });
 							}}
 					>
-						<input type="hidden" name="cart" value={JSON.stringify({ cart, customerId, note })} />
-						<input type="hidden" name="customerId" value={customerId} />
-						<input
-							type="hidden"
+						<HiddenField name="cart" value={JSON.stringify({ cart, customerId, note })} />
+						<HiddenField name="customerId" value={customerId} />
+						<HiddenField
 							name="label"
 							value={holdLabel ||
 								m.sales_pos_hold_label({
@@ -622,7 +733,7 @@
 						<Button type="submit" variant="outline" disabled={!cart.length}
 							><Pause /> {m.sales_pos_hold()}</Button
 						>
-					</form>
+					</ActionForm>
 					<Button
 						size="lg"
 						onclick={openPay}
@@ -633,7 +744,12 @@
 						{m.sales_pos_pay({ amount: formatETB(totals.gross) })}
 					</Button>
 				</div>
-				<Input bind:value={note} aria-label={m.sales_pos_note_placeholder()} placeholder={m.sales_pos_note_placeholder()} class="h-8 text-sm" />
+				<Input
+					bind:value={note}
+					aria-label={m.sales_pos_note_placeholder()}
+					placeholder={m.sales_pos_note_placeholder()}
+					class="h-8 text-sm"
+				/>
 			</section>
 		</div>
 	</div>
@@ -681,11 +797,10 @@
 					</div>
 				</div>
 			{:else}
-				<form
-					method="POST"
+				<ActionForm
 					action="?/checkout"
 					class="flex flex-col gap-3"
-					use:enhance={({ formData }) => {
+					submit={({ formData }) => {
 						pendingPayload ??= payload;
 						formData.set('payload', pendingPayload);
 						paying = true;
@@ -695,80 +810,93 @@
 							if (r.type === 'success' && r.data?.sale) {
 								result = r.data.sale as typeof result;
 								pendingPayload = null;
-							} else if (r.type === 'failure' && r.status < 500) { pendingPayload = null; requestKey = crypto.randomUUID(); }
-							else { notice = m.sales_checkout_uncertain(); return; }
+							} else if (r.type === 'failure' && r.status < 500) {
+								pendingPayload = null;
+								requestKey = crypto.randomUUID();
+							} else {
+								notice = m.sales_checkout_uncertain();
+								return;
+							}
 							await update({ reset: false });
 						};
 					}}
 				>
-					<input type="hidden" name="payload" value={payload} />
+					<HiddenField name="payload" value={payload} />
 					<fieldset disabled={paying || Boolean(pendingPayload)} class="contents">
-					{#each payments as p, i (i)}
-						<div class="grid grid-cols-[1fr_120px_auto] items-center gap-2">
-							<select aria-label={m.common_method()} bind:value={p.methodId} class="h-10 rounded-md border bg-background px-2">
-								{#each data.methods ?? [] as method (method.id)}
-									<option value={method.id}>{method.name}</option>
-								{/each}
-							</select>
-							<Input
-								type="number"
-								min="0"
-								step="0.01"
-								aria-label={m.common_amount()} bind:value={p.amount}
-								class="h-10 text-right"
-							/>
-							<Button
-								variant="ghost"
-								size="icon"
-								aria-label={m.sales_pos_remove_payment()}
-								disabled={payments.length === 1}
-								onclick={() => (payments = payments.filter((_, j) => j !== i))}><X /></Button
-							>
-							{#if methodKind(p.methodId) !== 'cash'}
+						{#each payments as p, i (i)}
+							<div class="grid grid-cols-[1fr_120px_auto] items-center gap-2">
+								<div>
+									<Label for="method-{i}" class="sr-only">{m.common_method()}</Label>
+									<SelectComp
+										id="method-{i}"
+										name=""
+										items={methodItems}
+										bind:value={p.methodId}
+										label={m.common_method()}
+										disabled={paying || Boolean(pendingPayload)}
+									/>
+								</div>
 								<Input
-									bind:value={p.reference}
-									aria-label={m.sales_reference_placeholder()} placeholder={m.sales_reference_placeholder()}
-									class="col-span-3 h-9"
+									type="number"
+									min="0"
+									step="0.01"
+									aria-label={m.common_amount()}
+									bind:value={p.amount}
+									class="h-10 text-right"
 								/>
-							{/if}
-						</div>
-					{/each}
-					<div class="flex flex-wrap gap-2">
-						{#each quickCash as v (v)}
+								<Button
+									variant="ghost"
+									size="icon"
+									aria-label={m.sales_pos_remove_payment()}
+									disabled={payments.length === 1}
+									onclick={() => (payments = payments.filter((_, j) => j !== i))}><X /></Button
+								>
+								{#if methodKind(p.methodId) !== 'cash'}
+									<Input
+										bind:value={p.reference}
+										aria-label={m.sales_reference_placeholder()}
+										placeholder={m.sales_reference_placeholder()}
+										class="col-span-3 h-9"
+									/>
+								{/if}
+							</div>
+						{/each}
+						<div class="flex flex-wrap gap-2">
+							{#each quickCash as v (v)}
+								<Button
+									size="sm"
+									variant="outline"
+									onclick={() => {
+										const cash = payments.find((p) => methodKind(p.methodId) === 'cash');
+										if (cash) cash.amount = v;
+										else payments.push({ methodId: cashMethod?.id ?? 0, amount: v, reference: '' });
+									}}>{formatETB(v)}</Button
+								>
+							{/each}
 							<Button
 								size="sm"
-								variant="outline"
-								onclick={() => {
-									const cash = payments.find((p) => methodKind(p.methodId) === 'cash');
-									if (cash) cash.amount = v;
-									else payments.push({ methodId: cashMethod?.id ?? 0, amount: v, reference: '' });
-								}}>{formatETB(v)}</Button
+								variant="ghost"
+								onclick={() =>
+									payments.push({
+										methodId:
+											data.methods?.find((method) => method.kind !== 'cash')?.id ??
+											cashMethod?.id ??
+											0,
+										amount: remaining,
+										reference: ''
+									})}><Plus /> {m.sales_pos_split()}</Button
 							>
-						{/each}
-						<Button
-							size="sm"
-							variant="ghost"
-							onclick={() =>
-								payments.push({
-									methodId:
-										data.methods?.find((method) => method.kind !== 'cash')?.id ??
-										cashMethod?.id ??
-										0,
-									amount: remaining,
-									reference: ''
-								})}><Plus /> {m.sales_pos_split()}</Button
-						>
-					</div>
+						</div>
 
-					{#if data.smsReceipts}
-						<Input
-							bind:value={smsTo}
-							type="tel"
-							aria-label={m.sales_pos_sms_placeholder()} placeholder={m.sales_pos_sms_placeholder()}
-							class="h-9"
-						/>
-					{/if}
-
+						{#if data.smsReceipts}
+							<Input
+								bind:value={smsTo}
+								type="tel"
+								aria-label={m.sales_pos_sms_placeholder()}
+								placeholder={m.sales_pos_sms_placeholder()}
+								class="h-9"
+							/>
+						{/if}
 					</fieldset>
 					<p class="text-sm text-muted-foreground">{m.sales_cash_change_hint()}</p>
 					<dl class="grid grid-cols-2 gap-1 text-sm">
@@ -790,20 +918,34 @@
 							{m.sales_pos_collect_rest()}
 						</p>
 					{/if}
-					{#if form?.refused}<p role="alert" class="text-sm text-destructive">{form.refused}</p>{/if}
+					{#if form?.refused}<p role="alert" class="text-sm text-destructive">
+							{form.refused}
+						</p>{/if}
 					<Button
 						type="submit"
 						size="lg"
-						disabled={paying || !ready || (!pendingPayload && (!cashChangeValid || (remaining > 0 && !customerId)))}
+						disabled={paying ||
+							!ready ||
+							(!pendingPayload && (!cashChangeValid || (remaining > 0 && !customerId)))}
 						class="text-base">{paying ? m.sales_pos_completing() : m.sales_pos_complete()}</Button
 					>
-				</form>
+				</ActionForm>
 				{#if pendingPayload}
 					<p role="alert" class="mt-3 text-sm">{m.sales_checkout_uncertain()}</p>
-					<form method="POST" action="?/status" use:enhance={() => async ({ result: r }) => {
-						if (r.type === 'success' && r.data?.sale) { result = r.data.sale as typeof result; pendingPayload = null; }
-						else notice = m.sales_checkout_not_found();
-					}}><input type="hidden" name="requestKey" value={requestKey} /><Button type="submit" variant="outline">{m.sales_check_status()}</Button></form>
+					<ActionForm
+						action="?/status"
+						submit={() =>
+							async ({ result: r }) => {
+								if (r.type === 'success' && r.data?.sale) {
+									result = r.data.sale as typeof result;
+									pendingPayload = null;
+								} else notice = m.sales_checkout_not_found();
+							}}
+						><HiddenField name="requestKey" value={requestKey} /><Button
+							type="submit"
+							variant="outline">{m.sales_check_status()}</Button
+						></ActionForm
+					>
 				{/if}
 			{/if}
 		</Dialog.Content>
@@ -813,7 +955,11 @@
 	<Dialog.Root bind:open={heldOpen}>
 		<Dialog.Content class="sm:max-w-md">
 			<Dialog.Header><Dialog.Title>{m.sales_pos_held_carts()}</Dialog.Title></Dialog.Header>
-			<Input bind:value={holdLabel} aria-label={m.sales_pos_hold_name_placeholder()} placeholder={m.sales_pos_hold_name_placeholder()} />
+			<Input
+				bind:value={holdLabel}
+				aria-label={m.sales_pos_hold_name_placeholder()}
+				placeholder={m.sales_pos_hold_name_placeholder()}
+			/>
 			<ul class="flex flex-col divide-y">
 				{#each data.held ?? [] as h (h.id)}
 					<li class="flex items-center justify-between gap-2 py-2 text-sm">
@@ -823,10 +969,9 @@
 								>{h.by ?? '—'} · {ethiopianDateTime(h.createdAt)}</span
 							>
 						</span>
-						<form
-							method="POST"
+						<ActionForm
 							action="?/take"
-							use:enhance={() =>
+							submit={() =>
 								async ({ result: r, update }) => {
 									if (r.type === 'success' && r.data?.taken) {
 										const taken = r.data.taken as {
@@ -842,11 +987,11 @@
 									await update({ reset: false });
 								}}
 						>
-							<input type="hidden" name="id" value={h.id} />
+							<HiddenField name="id" value={h.id} />
 							<Button type="submit" size="sm" disabled={cart.length > 0}
 								>{m.sales_pos_take_cart()}</Button
 							>
-						</form>
+						</ActionForm>
 					</li>
 				{:else}
 					<li class="py-4 text-center text-sm text-muted-foreground">{m.sales_pos_no_held()}</li>

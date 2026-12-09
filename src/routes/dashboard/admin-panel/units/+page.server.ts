@@ -1,6 +1,6 @@
 import { uom } from '$lib/server/db/schema';
 import { orgCrud } from '$lib/server/tenant';
-import { add, edit } from './schema';
+import { add, edit } from '$lib/schemas/units';
 import { m } from '$lib/paraglide/messages.js';
 
 const crud = orgCrud({

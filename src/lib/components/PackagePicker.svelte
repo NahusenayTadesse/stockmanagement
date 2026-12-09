@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { branchesText, periodText, priceText, usersText } from '$lib/billing';
+	import * as RadioGroup from '@nahu/admin-kit/components/ui/radio-group/index.js';
 	import { m } from '$lib/paraglide/messages.js';
 
 	/** A package as `packagesOnSale` returns it; only what the row shows. */
@@ -30,12 +31,18 @@
 		current?: number;
 		name?: string;
 	} = $props();
+
+	/** The group works in strings; the caller keeps its numeric id. */
+	const chosen = {
+		get: () => (value == null ? '' : String(value)),
+		set: (next: string) => (value = next === '' ? undefined : Number(next))
+	};
 </script>
 
-<div class="grid gap-2">
+<RadioGroup.Root class="grid gap-2" {name} bind:value={chosen.get, chosen.set}>
 	{#each packages as pkg (pkg.id)}
 		<label class="package">
-			<input type="radio" {name} value={pkg.id} bind:group={value} />
+			<RadioGroup.Item value={String(pkg.id)} class="size-[1.1rem]" />
 			<span class="package-body">
 				<span class="package-name">
 					{pkg.name}
@@ -55,7 +62,7 @@
 			</span>
 		</label>
 	{/each}
-</div>
+</RadioGroup.Root>
 
 <style>
 	.package {
@@ -72,19 +79,14 @@
 		border-color: var(--foreground);
 	}
 	/* The chosen package takes the mark's green edge. */
-	.package:has(input:checked) {
+	.package:has(:global([data-state='checked'])) {
 		border-color: var(--foreground);
 		box-shadow: inset 0.4rem 0 0 0 var(--brand-green);
 		background: var(--accent);
 	}
-	.package:has(input:focus-visible) {
+	.package:has(:global(:focus-visible)) {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
-	}
-	.package input {
-		width: 1.1rem;
-		height: 1.1rem;
-		accent-color: var(--primary);
 	}
 	.package-body,
 	.package-price {

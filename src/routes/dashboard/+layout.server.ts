@@ -11,8 +11,7 @@ export const load = async ({ locals, url }) => {
 	const [org] = await db
 		.select({
 			name: organization.name,
-			logo: organization.logo,
-			sellsToCustomers: organization.sellsToCustomers
+			logo: organization.logo
 		})
 		.from(organization)
 		.where(eq(organization.id, locals.orgId));
@@ -24,6 +23,8 @@ export const load = async ({ locals, url }) => {
 		organization: org,
 		// For the banner: a trial running out, a payment due. Set by the gate in `hooks.server.ts`.
 		subscription: locals.subscription,
-		siteAdmin: locals.siteAdmin
+		siteAdmin: locals.siteAdmin,
+		// What the business uses: closes the screens of the rest, and `kit.has` reads it.
+		features: locals.features ?? []
 	};
 };

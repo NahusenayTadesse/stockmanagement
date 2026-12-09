@@ -1,9 +1,11 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { enhance } from '$app/forms';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
+	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import { qty } from '$lib/format';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
@@ -32,6 +34,9 @@
 		unit: string | undefined;
 		readonly?: boolean;
 	} = $props();
+
+	/** The first location to start with, as the plain select it replaced did. */
+	let locationId = $derived<number | undefined>(locations[0]?.value);
 
 	const columns = $derived<ColumnDef<Rule>[]>([
 		{
@@ -67,15 +72,15 @@
 </script>
 
 {#snippet removeCell(r: Rule)}
-	<form method="POST" action="?/deleteRule" use:enhance>
-		<input type="hidden" name="id" value={r.id} />
+	<ActionForm action="?/deleteRule">
+		<HiddenField name="id" value={r.id} />
 		<Button
 			type="submit"
 			variant="ghost"
 			size="icon"
 			aria-label={m.stock_remove_levels_at({ location: r.location })}><Trash2 /></Button
 		>
-	</form>
+	</ActionForm>
 {/snippet}
 
 {#if rules.length}
@@ -87,19 +92,16 @@
 {/if}
 
 {#if !readonly && locations.length}
-	<form
-		method="POST"
-		action="?/saveRule"
-		use:enhance
-		class="flex flex-wrap items-end gap-2 rounded-md border p-3"
-	>
+	<ActionForm action="?/saveRule" class="flex flex-wrap items-end gap-2 rounded-md border p-3">
 		<label class="flex flex-col gap-1 text-sm">
 			{m.common_location()}
-			<select name="locationId" class="h-9 rounded-md border bg-background px-2" required>
-				{#each locations as l (l.value)}
-					<option value={l.value}>{l.name}</option>
-				{/each}
-			</select>
+			<SelectComp
+				name="locationId"
+				items={locations}
+				bind:value={locationId}
+				label={m.common_location()}
+				required
+			/>
 		</label>
 		<label class="flex flex-col gap-1 text-sm">
 			{m.stock_minimum_unit({ unit: unit ?? m.stock_base_units() })}
@@ -110,5 +112,5 @@
 			<Input name="maxQuantity" type="number" min="0" step="any" class="w-32" />
 		</label>
 		<Button type="submit" variant="outline">{m.stock_save_levels()}</Button>
-	</form>
+	</ActionForm>
 {/if}

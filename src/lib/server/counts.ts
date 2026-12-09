@@ -6,6 +6,7 @@
  * Serial-tracked items are left out: counting them means checking serial numbers, not a number of
  * units, and a quantity difference could not say which unit is missing.
  */
+import { orgHas } from '$lib/server/features';
 import { m } from '$lib/paraglide/messages.js';
 
 import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
@@ -301,7 +302,7 @@ export async function postCount(
 	const differences = lines.filter((l) => l.variance !== 0);
 
 	// Maker-checker: differences worth more than the business lets one person post.
-	if (!input.approved && differences.length) {
+	if (!input.approved && differences.length && (await orgHas(orgId, 'approvals', tx))) {
 		const [org] = await tx
 			.select({ limit: organization.approveCountsOver })
 			.from(organization)

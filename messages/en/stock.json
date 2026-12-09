@@ -140,7 +140,7 @@
 	"stock_fiscal_printed": "printed",
 	"stock_fiscal_failed": "failed",
 	"stock_fiscal_waiting": "waiting for the FS No.",
-	"stock_fiscal_no_device": "No fiscal device is set up for this branch (Admin panel → Fiscal devices).",
+	"stock_fiscal_no_device": "No fiscal device is set up for this branch (Settings → Fiscal devices).",
 	"stock_fiscal_try_again": "Try again",
 	"stock_fiscal_print_on": "Print on",
 	"stock_fiscal_record": "Record",
@@ -344,7 +344,7 @@
 	"stock_err_tick_lot": "Tick at least one lot.",
 	"stock_err_no_stock_left": "None of those lots has stock left there any more.",
 	"stock_err_expiry_serial": "{item} is tracked by serial number; draft its document by hand so the right units are named.",
-	"stock_err_no_quarantine": "There is no quarantine location. Add one (kind: Quarantine) under Admin panel → Locations first.",
+	"stock_err_no_quarantine": "There is no quarantine location. Add one (kind: Quarantine) under Settings → Locations first.",
 	"stock_note_moved_out": "Expired or expiring stock moved out of sale.",
 	"stock_note_written_off": "Expired stock written off.",
 	"stock_err_already_quarantine": "Those lots are already in quarantine.",
@@ -677,5 +677,9 @@
 	"stock_einvoice_st_rejected": "rejected",
 	"stock_einvoice_st_failed": "failed",
 	"stock_einvoice_st_cancelled": "cancelled",
-	"stock_counted_of": "of {total}"
+	"stock_counted_of": "of {total}",
+	"stock_f_image": "Photo (optional)",
+	"stock_v_image_size": "The photo must be 5MB or smaller.",
+	"stock_v_image_type": "Choose a PNG, JPEG or WebP picture.",
+	"stock_item_photo_alt": "Photo of {name}"
 }

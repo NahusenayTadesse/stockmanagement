@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import { renderSnippet } from '@nahu/admin-kit/components/ui/data-table/index.js';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
+	import { Textarea } from '@nahu/admin-kit/components/ui/textarea/index.js';
 	import { round4 } from '$lib/money';
 	import { m } from '$lib/paraglide/messages.js';
 
@@ -51,14 +52,15 @@
 
 {#snippet arrivedCell(l: Line)}
 	{#if canReceive && l.trackSerials}
-		<textarea
+		<Textarea
 			name="serials_{l.id}"
 			rows={Math.min(6, (l.serials ?? '').split('\n').length)}
+			value={l.serials}
 			aria-label={m.stock_serials_arrived_aria({ item: l.item })}
-			class="w-48 rounded-md border bg-background px-2 py-1 font-mono text-xs">{l.serials}</textarea
-		>
+			class="w-48 px-2 py-1 font-mono text-xs md:text-xs"
+		/>
 	{:else if canReceive}
-		<input
+		<Input
 			name="qty_{l.id}"
 			type="number"
 			min="0"
@@ -67,7 +69,7 @@
 			value={l.sent}
 			oninput={(e) => (arrived[l.id] = Number(e.currentTarget.value))}
 			aria-label={m.stock_qty_arrived_aria({ item: l.item })}
-			class="h-9 w-24 rounded-md border bg-background px-2 text-right"
+			class="inline-flex w-24 px-2 text-right"
 		/>
 		<span class="ml-1 text-xs text-muted-foreground">{l.unit}</span>
 	{:else}
@@ -89,10 +91,9 @@
 	{/if}
 {/snippet}
 
-<form
-	method="POST"
+<ActionForm
 	action="?/receive"
-	use:enhance={() =>
+	submit={() =>
 		async ({ update }) =>
 			update({ reset: false })}
 	class="flex flex-col gap-3"
@@ -102,4 +103,4 @@
 		<Input name="note" placeholder={m.stock_delivery_note_placeholder()} class="max-w-xl" />
 		<Button type="submit" class="self-start"><Check /> {m.stock_receive()}</Button>
 	{/if}
-</form>
+</ActionForm>

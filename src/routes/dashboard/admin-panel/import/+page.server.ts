@@ -1,10 +1,9 @@
 import { fail } from '@sveltejs/kit';
-import { eq } from 'drizzle-orm';
 import { requirePermission } from '@nahu/admin-kit/server/permissions';
 import { localToday } from '@nahu/admin-kit/time';
 import { setFlash } from 'sveltekit-flash-message/server';
+import { orgHas } from '$lib/server/features';
 import { db } from '$lib/server/db';
-import { organization } from '$lib/server/db/schema';
 import { orgIdOf } from '$lib/server/tenant';
 import {
 	COLUMNS,
@@ -31,12 +30,9 @@ const KIND_NAMES: Record<ImportKind, string> = labels({
 });
 
 async function kindsFor(orgId: number) {
-	const [org] = await db
-		.select({ sells: organization.sellsToCustomers })
-		.from(organization)
-		.where(eq(organization.id, orgId));
-	// An internal store has no customers to import.
-	return IMPORT_KINDS.filter((k) => k !== 'customers' || org?.sells);
+	// A business without customers has none to import.
+	const sells = await orgHas(orgId, 'customers');
+	return IMPORT_KINDS.filter((k) => k !== 'customers' || sells);
 }
 
 function kindOf(value: FormDataEntryValue | null): ImportKind | null {

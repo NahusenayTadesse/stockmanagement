@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { useKit } from '@nahu/admin-kit/context';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Unlink from '@lucide/svelte/icons/unlink';
@@ -13,6 +14,7 @@
 	import { ethiopianDay, signedAmount } from '$lib/format';
 
 	let { pay, canManage }: { pay: PageData['pay']; canManage: boolean } = $props();
+	const kit = useKit();
 
 	const p = $derived(pay.payment);
 </script>
@@ -30,7 +32,9 @@
 						class="text-lg font-semibold hover:underline {p.status === 'void'
 							? 'text-muted-foreground line-through'
 							: ''}"
-						href={resolve('/dashboard/transactions/[id]', { id: String(p.id) })}
+						href={kit.canOpen('/dashboard/transactions')
+							? resolve('/dashboard/transactions/[id]', { id: String(p.id) })
+							: undefined}
 					>
 						{signedAmount(p.direction, p.amount)}
 					</a>
@@ -61,9 +65,9 @@
 					</div>
 				</div>
 				{#if canManage}
-					<form method="POST" action="?/unlinkTransaction" use:enhance>
+					<ActionForm action="?/unlinkTransaction">
 						<Button type="submit" variant="ghost" size="sm"><Unlink /> {m.stock_unlink()}</Button>
-					</form>
+					</ActionForm>
 				{/if}
 			</div>
 			{#if pay.otherPayments.length}
@@ -74,8 +78,9 @@
 								class="font-medium hover:underline {o.status === 'void'
 									? 'text-muted-foreground line-through'
 									: ''}"
-								href={resolve('/dashboard/transactions/[id]', { id: String(o.id) })}
-								>{signedAmount(o.direction, o.amount)}</a
+								href={kit.canOpen('/dashboard/transactions')
+									? resolve('/dashboard/transactions/[id]', { id: String(o.id) })
+									: undefined}>{signedAmount(o.direction, o.amount)}</a
 							>
 							<span class="text-muted-foreground"
 								>{o.method ? ` · ${o.method}` : ''}{o.reference ? ` · ${o.reference}` : ''}</span

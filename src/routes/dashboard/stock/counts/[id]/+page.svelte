@@ -1,7 +1,7 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { ethiopianDay } from '$lib/format';
 	import { m } from '$lib/paraglide/messages.js';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Check from '@lucide/svelte/icons/check';
 	import PackagePlus from '@lucide/svelte/icons/package-plus';
@@ -121,9 +121,9 @@
 				variant="outline"><Printer /> {m.stock_count_sheet()}</Button
 			>
 			{#if isOpen && data.canPost}
-				<form method="POST" action="?/cancel" use:enhance>
+				<ActionForm action="?/cancel">
 					<Button type="submit" variant="outline"><X /> {m.stock_cancel_count()}</Button>
-				</form>
+				</ActionForm>
 				<ConfirmAction
 					action="?/post"
 					label={m.stock_post_count()}

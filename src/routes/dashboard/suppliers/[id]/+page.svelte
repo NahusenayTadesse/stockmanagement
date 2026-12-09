@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useKit } from '@nahu/admin-kit/context';
 	import { resolve } from '$app/paths';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import StatCard from '$lib/components/StatCard.svelte';
@@ -21,6 +22,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const kit = useKit();
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -212,7 +214,9 @@
 								class="hover:underline {p.status === 'void'
 									? 'text-muted-foreground line-through'
 									: ''}"
-								href={resolve('/dashboard/transactions/[id]', { id: String(p.id) })}
+								href={kit.canOpen('/dashboard/transactions')
+									? resolve('/dashboard/transactions/[id]', { id: String(p.id) })
+									: undefined}
 							>
 								{signedAmount(p.direction, p.amount)}
 							</a>

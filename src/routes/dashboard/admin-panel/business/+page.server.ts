@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { hasFeature } from '$lib/server/features';
 import { eq } from 'drizzle-orm';
 import { message, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
@@ -25,7 +26,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 				tin: org.tin ?? '',
 				phone: org.phone ?? '',
 				address: org.address ?? '',
-				sellsToCustomers: org.sellsToCustomers,
 				vatRegistered: org.vatRegistered,
 				vatRate: org.vatRate,
 				withholdingAgent: org.withholdingAgent,
@@ -77,7 +77,6 @@ export const actions: Actions = {
 			tin: form.data.tin || null,
 			phone: form.data.phone || null,
 			address: form.data.address || null,
-			sellsToCustomers: form.data.sellsToCustomers,
 			vatRegistered: form.data.vatRegistered,
 			vatRate: form.data.vatRate,
 			withholdingAgent: form.data.withholdingAgent,
@@ -99,6 +98,21 @@ export const actions: Actions = {
 			approveCountsOver: form.data.approveCountsOver,
 			approveOrdersOver: form.data.approveOrdersOver
 		};
+		// The settings of features turned off were not on the form: they stay as they were.
+		const has = (feature: string) => hasFeature(event.locals, feature);
+		if (!has('sales')) after.maxDiscountPercent = before.maxDiscountPercent;
+		if (!has('fiscal')) {
+			after.einvoiceMode = before.einvoiceMode;
+			after.einvoiceEndpoint = before.einvoiceEndpoint;
+			after.einvoiceTokenUrl = before.einvoiceTokenUrl;
+			after.einvoiceClientId = before.einvoiceClientId;
+		}
+		if (!has('approvals')) {
+			after.approveAdjustmentsOver = before.approveAdjustmentsOver;
+			after.approveWriteOffs = before.approveWriteOffs;
+			after.approveCountsOver = before.approveCountsOver;
+			after.approveOrdersOver = before.approveOrdersOver;
+		}
 		const wasFifo = before.costingMethod === 'fifo';
 		const isFifo = after.costingMethod === 'fifo';
 		await updateOrganization(event, before, after, {

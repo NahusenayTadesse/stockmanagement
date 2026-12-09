@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { SuperForm } from 'sveltekit-superforms';
 	import InputComp from '@nahu/admin-kit/formComponents/InputComp.svelte';
+	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { m } from '$lib/paraglide/messages.js';
 
 	/** A requisition's header, shared by "new requisition" and the draft's edit dialog. */
@@ -30,10 +31,11 @@
 	{#if departments.length}
 		<div class="flex flex-wrap gap-1">
 			{#each departments as d (d)}
-				<button
-					type="button"
-					class="rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
-					onclick={() => ($form.department = d)}>{d}</button
+				<Button
+					variant="outline"
+					size="sm"
+					class="h-auto rounded-full px-2 py-0.5 text-xs font-normal text-muted-foreground shadow-none"
+					onclick={() => ($form.department = d)}>{d}</Button
 				>
 			{/each}
 		</div>

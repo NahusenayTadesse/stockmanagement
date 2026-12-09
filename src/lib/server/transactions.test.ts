@@ -5,7 +5,13 @@ import { inRollback, type TestTx } from '@nahu/admin-kit/server/testing/rollback
 import { WriteRefused } from '@nahu/admin-kit/server/childCrud';
 
 import { db } from '$lib/server/db';
-import { paymentMethod, transactionAttachment, transactions } from '$lib/server/db/schema';
+import {
+	item,
+	paymentMethod,
+	transactionAttachment,
+	transactions,
+	uom
+} from '$lib/server/db/schema';
 import { createOrganization } from '$lib/server/seedPermissions';
 import {
 	checkTransaction,
@@ -171,5 +177,25 @@ describe('ownsFile', () => {
 			};
 		});
 		expect(result).toEqual({ owner: true, other: false, unknown: false });
+	});
+
+	it("serves an item's photo only to the business the item belongs to", async () => {
+		const result = await inRollback(async (tx) => {
+			const one = await business(tx);
+			const other = await business(tx);
+			const [unit] = await tx.select({ id: uom.id }).from(uom).where(eq(uom.orgId, one.orgId));
+			await tx.insert(item).values({
+				orgId: one.orgId,
+				sku: 'PHOTO-1',
+				name: 'Photographed item',
+				baseUomId: unit.id,
+				image: 'test-item-photo.webp'
+			});
+			return {
+				owner: await ownsFile(one.orgId, 'test-item-photo.webp', tx),
+				other: await ownsFile(other.orgId, 'test-item-photo.webp', tx)
+			};
+		});
+		expect(result).toEqual({ owner: true, other: false });
 	});
 });

@@ -15,8 +15,6 @@ export const businessSchema = z.object({
 		.default(''),
 	phone: z.string().trim().max(30).default(''),
 	address: z.string().trim().max(255).default(''),
-	/** Off for an internal store: hides customers everywhere. */
-	sellsToCustomers: z.boolean().default(true),
 	vatRegistered: z.boolean().default(false),
 	vatRate: z.coerce.number().min(0).max(100).default(15),
 	withholdingAgent: z.boolean().default(false),

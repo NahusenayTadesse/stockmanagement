@@ -18,6 +18,7 @@ import { access, adminAccess } from '$lib/access';
 import { kitServerLabels } from '$lib/kitLabels';
 import { m } from '$lib/paraglide/messages.js';
 import { loadGrant } from '$lib/server/permissions';
+import { orgFeatures } from '$lib/server/features';
 import { seedPaymentMethods, seedPermissions } from '$lib/server/seedPermissions';
 import { syncPlatform } from '$lib/server/billing/platform';
 import { ensureSubscription, summaryOf } from '$lib/server/billing/subscriptions';
@@ -95,11 +96,15 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	return svelteKitHandler({ event, resolve, auth, building });
 };
 
-/** Permissions from the user's role (or their own grants), then the kit's route gate. */
+/**
+ * Permissions from the user's role (or their own grants), the business's features, then the
+ * kit's route gate: a page of a feature the business turned off is closed to everyone in it.
+ */
 const handleKit = kitHandle({
 	access,
 	permissions: (event) =>
-		event.locals.user ? loadGrant(event.locals.user.id) : { permList: [], isSuperAdmin: false }
+		event.locals.user ? loadGrant(event.locals.user.id) : { permList: [], isSuperAdmin: false },
+	features: (event) => (event.locals.orgId ? orgFeatures(event.locals.orgId) : undefined)
 });
 
 /**
@@ -169,16 +174,36 @@ const handleObservability: Handle = async ({ event, resolve }) => {
 	event.locals.requestId = randomUUID();
 	const response = await resolve(event);
 	response.headers.set('x-request-id', event.locals.requestId);
-	if (event.url.pathname.startsWith('/dashboard') || event.url.pathname.startsWith('/admin')) response.headers.set('x-robots-tag', 'noindex, nofollow');
+	if (event.url.pathname.startsWith('/dashboard') || event.url.pathname.startsWith('/admin'))
+		response.headers.set('x-robots-tag', 'noindex, nofollow');
 	if (env.APP_METRICS === 'true' || response.status >= 500) {
-		const action = [...event.url.searchParams.keys()].find((key) => /^\/[a-zA-Z]+$/.test(key)) ?? null;
-		console.log(JSON.stringify(requestMetric({ requestId: event.locals.requestId, route: event.route.id, method: event.request.method, status: response.status, durationMs: performance.now() - started, action })));
+		const action =
+			[...event.url.searchParams.keys()].find((key) => /^\/[a-zA-Z]+$/.test(key)) ?? null;
+		console.log(
+			JSON.stringify(
+				requestMetric({
+					requestId: event.locals.requestId,
+					route: event.route.id,
+					method: event.request.method,
+					status: response.status,
+					durationMs: performance.now() - started,
+					action
+				})
+			)
+		);
 	}
 	return response;
 };
 
 export const handleError: HandleServerError = ({ event, status }) => {
-	console.error(JSON.stringify({ event: 'server_error', requestId: event.locals.requestId, route: event.route.id, status }));
+	console.error(
+		JSON.stringify({
+			event: 'server_error',
+			requestId: event.locals.requestId,
+			route: event.route.id,
+			status
+		})
+	);
 	return { message: m.common_request_failed(), requestId: event.locals.requestId };
 };
 

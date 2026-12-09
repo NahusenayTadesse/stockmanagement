@@ -193,6 +193,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		expired: Boolean(editable && q.validUntil && q.validUntil < localToday()),
 		editable,
 		canManage: hasPermission(locals, 'sales.manage'),
+		// The customer picker offers "+ Create" to whoever may add customers.
+		canAddCustomer: hasPermission(locals, 'customers.manage'),
 		canSell: hasPermission(locals, 'stock.draft')
 	};
 };

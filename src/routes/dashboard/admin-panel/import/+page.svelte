@@ -1,14 +1,17 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import { m } from '$lib/paraglide/messages.js';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Download from '@lucide/svelte/icons/download';
 	import Upload from '@lucide/svelte/icons/upload';
 	import { Badge } from '@nahu/admin-kit/components/ui/badge/index.js';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import * as Card from '@nahu/admin-kit/components/ui/card/index.js';
+	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
 	import { Label } from '@nahu/admin-kit/components/ui/label/index.js';
+	import * as RadioGroup from '@nahu/admin-kit/components/ui/radio-group/index.js';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import { renderSnippet } from '@nahu/admin-kit/components/ui/data-table/index.js';
 	import Notice from '@nahu/admin-kit/components/Notice.svelte';
@@ -107,29 +110,28 @@
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
-			<form
-				method="POST"
+			<ActionForm
 				action="?/preview"
 				enctype="multipart/form-data"
 				class="flex flex-col gap-4"
-				use:enhance={submitting}
+				submit={submitting}
 			>
-				<fieldset class="flex flex-wrap gap-2">
+				<fieldset>
 					<legend class="mb-2 text-sm font-medium">{m.admin_imp_what_holds()}</legend>
-					{#each data.kinds as k (k.value)}
-						<label
-							class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-primary/5"
-						>
-							<input
-								type="radio"
-								name="kind"
-								value={k.value}
-								checked={k.value === kind}
-								onchange={() => (chosen = k.value)}
-							/>
-							{k.name}
-						</label>
-					{/each}
+					<RadioGroup.Root
+						class="flex flex-wrap gap-2"
+						name="kind"
+						bind:value={() => kind, (next) => (chosen = next)}
+					>
+						{#each data.kinds as k (k.value)}
+							<label
+								class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
+							>
+								<RadioGroup.Item value={k.value} />
+								{k.name}
+							</label>
+						{/each}
+					</RadioGroup.Root>
 				</fieldset>
 
 				{#if current}
@@ -160,13 +162,12 @@
 
 				<div class="flex flex-col gap-2">
 					<Label for="import-file">{m.admin_imp_file()}</Label>
-					<input
+					<Input
 						id="import-file"
 						name="file"
 						type="file"
 						accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 						required
-						class="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5"
 					/>
 				</div>
 				<div>
@@ -175,7 +176,7 @@
 						{busy ? m.admin_imp_reading() : m.admin_imp_preview()}
 					</Button>
 				</div>
-			</form>
+			</ActionForm>
 		</Card.Content>
 	</Card.Root>
 
@@ -233,15 +234,15 @@
 						{m.admin_imp_fix_rows()}
 					</p>
 				{:else}
-					<form method="POST" action="?/import" use:enhance={submitting}>
-						<input type="hidden" name="kind" value={preview.kind} />
-						<input type="hidden" name="rows" value={JSON.stringify(preview.rows)} />
+					<ActionForm action="?/import" submit={submitting}>
+						<HiddenField name="kind" value={preview.kind} />
+						<HiddenField name="rows" value={JSON.stringify(preview.rows)} />
 						<Button type="submit" disabled={busy}>
 							{busy
 								? m.admin_imp_importing()
 								: m.admin_imp_import_n({ count: counts.create + counts.update })}
 						</Button>
-					</form>
+					</ActionForm>
 				{/if}
 			</Card.Content>
 		</Card.Root>

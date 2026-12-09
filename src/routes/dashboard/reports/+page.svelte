@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { useKit } from '@nahu/admin-kit/context';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import PageSection from '@nahu/admin-kit/components/PageSection.svelte';
 	import DatePresets from '$lib/components/filters/DatePresets.svelte';
 	import { resolve } from '$app/paths';
@@ -29,6 +31,7 @@
 	} from './columns';
 
 	let { data } = $props();
+	const kit = useKit();
 
 	const ANALYSIS = [
 		{ href: '/dashboard/reports/slow-moving', label: m.nav_slow_moving },
@@ -355,7 +358,7 @@
 	</Card.Root>
 
 	<ReportFilterBar branches={data.branches} branchId={f.branchId} from={f.from} to={f.to}>
-		<input type="hidden" name="tab" value={tab} />
+		<HiddenField name="tab" value={tab} />
 		{#snippet after()}
 			<DatePresets presets={data.presets} from={f.from} to={f.to} {href} />
 		{/snippet}
@@ -510,8 +513,11 @@
 				/>
 				<p class="text-sm text-muted-foreground">
 					{m.reports_money_note_before()}
-					<a class="underline underline-offset-4" href={resolve('/dashboard/transactions')}
-						>{m.nav_transactions()}</a
+					<a
+						class="underline underline-offset-4"
+						href={kit.canOpen('/dashboard/transactions')
+							? resolve('/dashboard/transactions')
+							: undefined}>{m.nav_transactions()}</a
 					>
 					{m.reports_money_note_after()}
 				</p>

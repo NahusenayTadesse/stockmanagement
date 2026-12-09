@@ -86,6 +86,7 @@
 							{errors}
 							customers={data.customers}
 							locations={data.locations}
+							canAddCustomer={data.canAddCustomer}
 						/>
 						<Button type="submit" form="new-quote">
 							{#if $delayed}<LoadingBtn

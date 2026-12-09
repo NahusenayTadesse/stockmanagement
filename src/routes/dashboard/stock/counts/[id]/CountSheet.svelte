@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import Save from '@lucide/svelte/icons/save';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import { renderSnippet } from '@nahu/admin-kit/components/ui/data-table/index.js';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
+	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
 	import { formatETB } from '@nahu/admin-kit/global';
 	import { qty } from '$lib/format';
 	import { m } from '$lib/paraglide/messages.js';
@@ -93,7 +94,7 @@
 
 {#snippet countedCell(line: Line)}
 	{#if editable}
-		<input
+		<Input
 			name="counted_{line.id}"
 			type="number"
 			min="0"
@@ -101,7 +102,7 @@
 			inputmode="decimal"
 			value={line.counted ?? ''}
 			aria-label={m.stock_counted_aria({ item: line.item, lot: line.lotNumber ?? '' })}
-			class="h-9 w-28 rounded-md border bg-background px-2 text-right"
+			class="inline-flex w-28 px-2 text-right"
 		/>
 		<span class="ml-1 text-xs text-muted-foreground">{line.unit}</span>
 	{:else}
@@ -119,10 +120,9 @@
 	</span>
 {/snippet}
 
-<form
-	method="POST"
+<ActionForm
 	action="?/save"
-	use:enhance={() => {
+	submit={() => {
 		saving = true;
 		return async ({ update }) => {
 			await update({ reset: false });
@@ -148,4 +148,4 @@
 			><Save /> {saving ? `${m.common_saving()}…` : m.stock_save_counts()}</Button
 		>
 	{/if}
-</form>
+</ActionForm>

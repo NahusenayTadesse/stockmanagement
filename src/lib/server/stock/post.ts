@@ -21,6 +21,7 @@
  *   - services are sold without touching stock; a kit or recipe takes its components
  *   - a delivery with less shelf life left than its category allows is flagged, or refused
  */
+import { orgFeatures } from '$lib/server/features';
 import { m } from '$lib/paraglide/messages.js';
 import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { localToday } from '@nahu/admin-kit/time';
@@ -167,6 +168,8 @@ export async function postDocument(
 		})
 		.from(organization)
 		.where(eq(organization.id, orgId));
+	/** What the business uses: approvals and credit limits apply only while they are on. */
+	const features = await orgFeatures(orgId, tx);
 	/** A transfer to another branch: out now, in when that branch says it arrived. */
 	let transitId: number | null = null;
 
@@ -261,7 +264,7 @@ export async function postDocument(
 	}
 
 	// Maker-checker: an adjustment over the limit, or a write-off when the business says so.
-	if (doc.type === 'adjustment' && !options.approved) {
+	if (doc.type === 'adjustment' && !options.approved && features.includes('approvals')) {
 		let value = 0;
 		for (const line of lines) {
 			const it = itemById.get(line.itemId);
@@ -326,7 +329,8 @@ export async function postDocument(
 			orgId,
 			documentId: doc.id,
 			customerId: doc.customerId,
-			allowOverLimit: options.allowOverLimit ?? false
+			// Without credit sales there are no limits to keep to.
+			allowOverLimit: (options.allowOverLimit ?? false) || !features.includes('credit')
 		});
 		if (refused) throw new StockError(refused);
 	}

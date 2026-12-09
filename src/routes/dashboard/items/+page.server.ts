@@ -6,7 +6,7 @@ import { categoryOptions, supplierOptions, unitOptions } from '$lib/server/optio
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { supplierSchema } from '$lib/schemas/suppliers';
-import { checkItem } from '$lib/server/items';
+import { checkItem, keepHiddenFields } from '$lib/server/items';
 import { db } from '$lib/server/db';
 import { stockBalance, uom } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
@@ -22,7 +22,13 @@ const crud = orgCrud({
 	editSchema: itemEdit,
 	permission: 'items.manage',
 	audit: 'item',
-	transform: (values, event, before) => checkItem(values, orgIdOf(event.locals), before)
+	fileFields: ['image'],
+	transform: (values, event, before) =>
+		checkItem(
+			keepHiddenFields(values, event.locals.features, before),
+			orgIdOf(event.locals),
+			before
+		)
 });
 
 export const load: PageServerLoad = async (event) => {
@@ -67,7 +73,10 @@ export const load: PageServerLoad = async (event) => {
 			onHand: onHand.get(row.id) ?? 0,
 			parentItemId: row.parentItemId ?? 0,
 			parent: row.parentItemId ? (itemName.get(row.parentItemId) ?? '—') : '',
-			variantLabel: row.variantLabel ?? ''
+			variantLabel: row.variantLabel ?? '',
+			// Empty text columns are NULL; the edit form's schema wants strings.
+			nameAm: row.nameAm ?? '',
+			description: row.description ?? ''
 		})),
 		parentList: [{ value: 0, name: '— Not a variant —' }, ...parentList],
 		categoryList: [{ value: 0, name: '— None —' }, ...categoryList],

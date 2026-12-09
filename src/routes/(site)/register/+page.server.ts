@@ -88,9 +88,10 @@ export const actions: Actions = {
 			return message(form, { type: 'error', text: m.admin_register_failed() }, { status: 500 });
 		}
 
-		// Straight into the welcome tour: the menu, the help button and the getting-started guide.
+		// First the setup questions, so the app opens with only what the business uses; they lead
+		// on to the welcome tour (the menu, the help button and the getting-started guide).
 		redirect(
-			'/dashboard?tour=welcome',
+			'/dashboard/setup',
 			{
 				type: 'success',
 				message: m.billing_register_welcome({ business, days: pkg.trialDays, package: pkg.name })

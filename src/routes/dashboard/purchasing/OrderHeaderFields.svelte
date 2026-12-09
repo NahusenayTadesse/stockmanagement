@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SuperForm, SuperValidated } from 'sveltekit-superforms';
 	import InputComp from '@nahu/admin-kit/formComponents/InputComp.svelte';
-	import QuickSupplier from '$lib/components/QuickSupplier.svelte';
+	import NewSupplier from '$lib/components/quick/NewSupplier.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 
 	/** A purchase order's header, shared by "new order" and the draft's edit dialog. */
@@ -16,36 +16,25 @@
 		errors: SuperForm<Record<string, unknown>>['errors'];
 		suppliers: { value: number; name: string }[];
 		locations: { value: number; name: string }[];
+		/** Present when the viewer may add suppliers: the picker offers "+ Create". */
 		supplierForm?: SuperValidated<Record<string, unknown>>;
 	} = $props();
 
-	let added = $state<{ value: number; name: string }[]>([]);
-	const supplierItems = $derived([
-		...suppliers,
-		...added.filter((a) => !suppliers.some((s) => s.value === a.value))
-	]);
+	let newSupplier = $state<NewSupplier>();
 </script>
 
-<div class="flex flex-col gap-2">
-	<InputComp
-		{form}
-		{errors}
-		name="supplierId"
-		type="combo"
-		label={m.purchasing_f_supplier()}
-		items={supplierItems}
-		required
-	/>
-	{#if supplierForm}
-		<QuickSupplier
-			form={supplierForm}
-			onCreated={(s) => {
-				added = [...added, s];
-				$form.supplierId = s.value;
-			}}
-		/>
-	{/if}
-</div>
+{#if supplierForm}<NewSupplier bind:this={newSupplier} />{/if}
+
+<InputComp
+	{form}
+	{errors}
+	name="supplierId"
+	type="combo"
+	label={m.purchasing_f_supplier()}
+	items={suppliers}
+	required
+	create={supplierForm ? async (typed) => newSupplier?.open(typed) : undefined}
+/>
 <InputComp
 	{form}
 	{errors}

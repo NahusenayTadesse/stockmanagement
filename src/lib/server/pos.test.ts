@@ -212,6 +212,49 @@ describe('selling', () => {
 		expect(r.closed).toMatchObject({ expectedCash: 680, countedCash: 675 });
 	});
 
+	it('records a sale without the till, from a location, in no shift', async () => {
+		const r = await inRollback(async (tx) => {
+			const s = await shop(tx);
+			const sale = await s.sell({
+				shiftId: null,
+				locationId: s.store,
+				payments: [{ methodId: s.cash, amount: 230 }]
+			});
+			const [doc] = await tx
+				.select()
+				.from(stockDocument)
+				.where(eq(stockDocument.id, sale.documentId));
+			const nowhere = await refusal(
+				tx.transaction(() => s.sell({ shiftId: null, locationId: null }))
+			);
+			return { s, sale, doc, nowhere };
+		});
+		expect(r.sale).toMatchObject({ total: 230, paid: 230, onCredit: 0 });
+		expect(r.doc).toMatchObject({
+			status: 'posted',
+			shiftId: null,
+			fromLocationId: r.s.store,
+			branchId: r.s.branchId
+		});
+		expect(r.nowhere).toBeTruthy();
+	});
+
+	it('lets a customer over their limit buy when the business does not sell on credit', async () => {
+		const r = await inRollback(async (tx) => {
+			const s = await shop(tx);
+			await tx
+				.update(organization)
+				.set({ features: { credit: false } })
+				.where(eq(organization.id, s.orgId));
+			// 20 cups = 2,300 with VAT, unpaid, against a limit of 1,000.
+			return s.sell({
+				customerId: s.buyer,
+				lines: [{ itemId: s.cup, uomId: s.pcs, quantity: 20, unitPrice: 100 }]
+			});
+		});
+		expect(r).toMatchObject({ total: 2300, onCredit: 2300 });
+	});
+
 	it('puts an unpaid remainder on a named customer, never on a walk-in', async () => {
 		const r = await inRollback(async (tx) => {
 			const s = await shop(tx);

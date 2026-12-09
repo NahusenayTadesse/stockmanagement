@@ -1,7 +1,7 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import BigText from '@nahu/admin-kit/components/Table/bigText.svelte';
 	import SmsDialog from '$lib/components/SmsDialog.svelte';
-	import { enhance } from '$app/forms';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import PageSection from '@nahu/admin-kit/components/PageSection.svelte';
 	import Notice from '@nahu/admin-kit/components/Notice.svelte';
@@ -20,6 +20,7 @@
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import DialogComp from '@nahu/admin-kit/formComponents/DialogComp.svelte';
 	import Errors from '@nahu/admin-kit/formComponents/Errors.svelte';
+	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import { createForm } from '@nahu/admin-kit/forms/createForm';
 	import { formatETB } from '@nahu/admin-kit/global';
 	import {
@@ -122,6 +123,7 @@
 							errors={headerErrors}
 							customers={data.customers}
 							locations={data.locations}
+							canAddCustomer={data.canAddCustomer}
 						/>
 						<Button type="submit" form="quote-header">{m.common_save()}</Button>
 					</form>
@@ -191,32 +193,25 @@
 			({DOCUMENT_STATUS_LABELS[data.sale.status]}).
 		</Notice>
 	{:else if data.editable && data.canManage && data.canSell && data.lines.rows.length}
-		<form
-			method="POST"
-			action="?/convert"
-			use:enhance
-			class="flex flex-wrap items-end gap-2 rounded-md border p-3"
-		>
+		<ActionForm action="?/convert" class="flex flex-wrap items-end gap-2 rounded-md border p-3">
 			<p class="w-full text-sm text-muted-foreground">
 				{m.sales_convert_intro()}
 			</p>
 			{#if !q.locationId}
 				<label class="flex flex-col gap-1 text-sm">
 					{m.sales_goods_from_label()}
-					<select
+					<SelectComp
 						name="locationId"
+						items={data.locations}
 						bind:value={convertLocation}
-						class="h-9 rounded-md border bg-background px-2"
+						placeholder={m.sales_choose()}
 						required
-					>
-						<option value={0} disabled>{m.sales_choose()}</option>
-						{#each data.locations as l (l.value)}<option value={l.value}>{l.name}</option>{/each}
-					</select>
+					/>
 				</label>
 			{/if}
 			<Button type="submit"><ShoppingCart /> {m.sales_make_it_sale()}</Button>
 			{#if data.expired}<span class="text-sm text-amber-600">{m.sales_past_date()}</span>{/if}
-		</form>
+		</ActionForm>
 	{/if}
 
 	<PageSection title={m.sales_lines()}>

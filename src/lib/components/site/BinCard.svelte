@@ -1,4 +1,7 @@
 <script lang="ts">
+	import type { ColumnDef } from '@tanstack/table-core';
+	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
+	import { renderSnippet } from '@nahu/admin-kit/components/ui/data-table/index.js';
 	import { m } from '$lib/paraglide/messages.js';
 
 	/**
@@ -43,7 +46,72 @@
 			balance: '298'
 		}
 	]);
+
+	type Row = {
+		day: string;
+		doc: string;
+		what: string;
+		qtyIn: string;
+		qtyOut: string;
+		balance: string;
+		opening?: boolean;
+	};
+
+	/** The balance brought forward, then the postings. */
+	const lines = $derived<Row[]>([
+		{
+			opening: true,
+			day: '',
+			doc: '',
+			what: m.site_bin_opening(),
+			qtyIn: '',
+			qtyOut: '',
+			balance: '120'
+		},
+		...rows
+	]);
+
+	const columns = $derived<ColumnDef<Row>[]>([
+		{
+			id: 'day',
+			header: m.common_date(),
+			cell: ({ row }) => renderSnippet(dayCell, row.original)
+		},
+		{
+			id: 'doc',
+			header: m.site_bin_col_document(),
+			cell: ({ row }) => renderSnippet(docCell, row.original)
+		},
+		{
+			id: 'in',
+			header: m.site_bin_col_in(),
+			meta: { class: 'num' },
+			cell: ({ row }) => renderSnippet(inCell, row.original)
+		},
+		{ accessorKey: 'qtyOut', header: m.site_bin_col_out(), meta: { class: 'num' } },
+		{
+			id: 'balance',
+			header: m.site_bin_col_balance(),
+			meta: { class: 'num' },
+			cell: ({ row }) => renderSnippet(balanceCell, row.original)
+		}
+	]);
 </script>
+
+{#snippet dayCell(row: Row)}<span class="day">{row.day}</span>{/snippet}
+
+{#snippet docCell(row: Row)}
+	{#if row.opening}
+		{row.what}
+	{:else}
+		<span class="what">{row.what}</span>
+		<span class="doc">{row.doc}</span>
+	{/if}
+{/snippet}
+
+{#snippet inCell(row: Row)}<span class="in">{row.qtyIn}</span>{/snippet}
+
+{#snippet balanceCell(row: Row)}<span class={{ bal: !row.opening }}>{row.balance}</span>{/snippet}
 
 <figure class="bin" aria-label={m.site_bin_aria()}>
 	<header class="bin-head">
@@ -54,38 +122,13 @@
 		<p class="bin-place">{m.site_bin_place()}</p>
 	</header>
 
-	<table class="bin-table">
-		<thead>
-			<tr>
-				<th scope="col">{m.common_date()}</th>
-				<th scope="col">{m.site_bin_col_document()}</th>
-				<th scope="col" class="num">{m.site_bin_col_in()}</th>
-				<th scope="col" class="num">{m.site_bin_col_out()}</th>
-				<th scope="col" class="num">{m.site_bin_col_balance()}</th>
-			</tr>
-		</thead>
-		<tbody>
-			<tr class="opening">
-				<td></td>
-				<td>{m.site_bin_opening()}</td>
-				<td class="num"></td>
-				<td class="num"></td>
-				<td class="num">120</td>
-			</tr>
-			{#each rows as row, i (row.doc)}
-				<tr class="posted" style:--i={i}>
-					<td class="day">{row.day}</td>
-					<td>
-						<span class="what">{row.what}</span>
-						<span class="doc">{row.doc}</span>
-					</td>
-					<td class="num in">{row.qtyIn}</td>
-					<td class="num out">{row.qtyOut}</td>
-					<td class="num bal">{row.balance}</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+	<DataTable
+		variant="print"
+		class="bin-table"
+		data={lines}
+		{columns}
+		rowClass={(row) => (row.opening ? 'opening' : 'posted')}
+	/>
 
 	<footer class="bin-foot">
 		<dl class="bin-value">
@@ -144,12 +187,13 @@
 		line-height: 1.4;
 	}
 
-	.bin-table {
+	/* The kit's paper table, ruled the way the card is. */
+	.bin :global(.bin-table) {
 		width: 100%;
 		border-collapse: collapse;
 		font-size: 0.875rem;
 	}
-	th {
+	.bin :global(.bin-table th) {
 		padding: 0.6rem 0.5rem;
 		border-bottom: 1px solid var(--border);
 		text-align: left;
@@ -157,20 +201,23 @@
 		font-weight: 600;
 		color: var(--muted-foreground);
 	}
-	td {
+	.bin :global(.bin-table tr) {
+		border-bottom: 0;
+	}
+	.bin :global(.bin-table td) {
 		padding: 0.6rem 0.5rem;
 		border-bottom: 1px solid var(--border);
 		vertical-align: top;
 	}
-	th:first-child,
-	td:first-child {
+	.bin :global(.bin-table th:first-child),
+	.bin :global(.bin-table td:first-child) {
 		padding-left: 1.25rem;
 	}
-	th:last-child,
-	td:last-child {
+	.bin :global(.bin-table th:last-child),
+	.bin :global(.bin-table td:last-child) {
 		padding-right: 1.25rem;
 	}
-	.num {
+	.bin :global(.bin-table .num) {
 		text-align: right;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
@@ -196,7 +243,7 @@
 	.bal {
 		font-weight: 600;
 	}
-	.opening td {
+	.bin :global(.bin-table .opening td) {
 		color: var(--muted-foreground);
 	}
 
@@ -258,24 +305,34 @@
 		.doc {
 			display: none;
 		}
-		th,
-		td {
+		.bin :global(.bin-table th),
+		.bin :global(.bin-table td) {
 			padding-inline: 0.35rem;
 		}
-		th:first-child,
-		td:first-child {
+		.bin :global(.bin-table th:first-child),
+		.bin :global(.bin-table td:first-child) {
 			padding-left: 0.85rem;
 		}
-		th:last-child,
-		td:last-child {
+		.bin :global(.bin-table th:last-child),
+		.bin :global(.bin-table td:last-child) {
 			padding-right: 0.85rem;
 		}
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.posted {
+		.bin :global(.bin-table .posted) {
 			animation: post 0.45s ease-out both;
-			animation-delay: calc(0.5s + var(--i) * 0.55s);
+			animation-delay: calc(0.5s + var(--i, 0) * 0.55s);
+		}
+		/* Each posting a beat after the one above it (the first row is the opening balance). */
+		.bin :global(.bin-table .posted:nth-child(3)) {
+			--i: 1;
+		}
+		.bin :global(.bin-table .posted:nth-child(4)) {
+			--i: 2;
+		}
+		.bin :global(.bin-table .posted:nth-child(5)) {
+			--i: 3;
 		}
 		.bin-balance {
 			animation: stamp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;

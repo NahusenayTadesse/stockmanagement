@@ -1,6 +1,6 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import BigText from '@nahu/admin-kit/components/Table/bigText.svelte';
-	import { enhance } from '$app/forms';
 	import Printer from '@lucide/svelte/icons/printer';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
@@ -148,7 +148,7 @@
 			hint={m.sales_close_shift_intro()}
 			class="max-w-md"
 		>
-			<form method="POST" action="?/close" use:enhance class="flex flex-col gap-3">
+			<ActionForm action="?/close" class="flex flex-col gap-3">
 				{#if form?.refused}<Notice tone="danger">{form.refused}</Notice>{/if}
 				<label class="flex flex-col gap-1 text-sm">
 					{m.sales_cash_counted_etb()}
@@ -159,7 +159,7 @@
 					<Input name="note" placeholder={m.sales_over_short_placeholder()} />
 				</label>
 				<Button type="submit">{m.sales_count_and_close()}</Button>
-			</form>
+			</ActionForm>
 		</PageSection>
 	{:else}
 		<div class="rounded-md border p-4 text-sm">

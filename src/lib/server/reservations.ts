@@ -8,6 +8,7 @@
  *
  * Plain database code: the posting service imports it.
  */
+import { orgFeatures } from '$lib/server/features';
 import { and, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import {
@@ -28,21 +29,34 @@ import { factorIn, packsOf } from '$lib/server/units';
 type Reader = Pick<typeof db, 'select'>;
 type Writer = Pick<typeof db, 'select' | 'insert' | 'delete'>;
 
-/** Reservations still holding: the proforma is accepted and in date (or being sold), the requisition approved. */
-function holding(today: string): SQL {
-	return or(
-		and(
-			sql`${stockReservation.quoteId} IS NOT NULL`,
-			or(
-				eq(quote.status, 'converted'),
-				and(
-					eq(quote.status, 'accepted'),
-					or(isNull(quote.validUntil), sql`${quote.validUntil} >= ${today}`)
+/**
+ * Reservations still holding: the proforma is accepted and in date (or being sold), the
+ * requisition approved — and the business still uses proformas or requisitions. With the feature
+ * turned off, nobody could see or release what it holds, so it holds nothing until it is back.
+ */
+async function holding(orgId: number, today: string, reader: Reader): Promise<SQL> {
+	const features = await orgFeatures(orgId, reader);
+	const held: SQL[] = [];
+	if (features.includes('quotes')) {
+		held.push(
+			and(
+				sql`${stockReservation.quoteId} IS NOT NULL`,
+				or(
+					eq(quote.status, 'converted'),
+					and(
+						eq(quote.status, 'accepted'),
+						or(isNull(quote.validUntil), sql`${quote.validUntil} >= ${today}`)
+					)
 				)
-			)
-		),
-		and(sql`${stockReservation.requisitionId} IS NOT NULL`, eq(requisition.status, 'approved'))
-	)!;
+			)!
+		);
+	}
+	if (features.includes('requisitions')) {
+		held.push(
+			and(sql`${stockReservation.requisitionId} IS NOT NULL`, eq(requisition.status, 'approved'))!
+		);
+	}
+	return held.length ? or(...held)! : sql`FALSE`;
 }
 
 /**
@@ -70,7 +84,7 @@ export async function reservedElsewhere(
 				eq(stockReservation.orgId, input.orgId),
 				eq(stockReservation.itemId, input.itemId),
 				eq(stockReservation.locationId, input.locationId),
-				holding(input.today),
+				await holding(input.orgId, input.today, reader),
 				input.quoteId
 					? or(isNull(stockReservation.quoteId), ne(stockReservation.quoteId, input.quoteId))
 					: undefined,
@@ -96,7 +110,7 @@ export async function reservedByLocation(orgId: number, today: string, reader: R
 		.from(stockReservation)
 		.leftJoin(quote, eq(quote.id, stockReservation.quoteId))
 		.leftJoin(requisition, eq(requisition.id, stockReservation.requisitionId))
-		.where(and(eq(stockReservation.orgId, orgId), holding(today)))
+		.where(and(eq(stockReservation.orgId, orgId), await holding(orgId, today, reader)))
 		.groupBy(stockReservation.locationId, stockReservation.itemId);
 	return new Map(rows.map((r) => [`${r.locationId}:${r.itemId}`, round4(Number(r.quantity))]));
 }
@@ -119,7 +133,11 @@ export async function reservationsOfItem(orgId: number, itemId: number, today: s
 		.leftJoin(quote, eq(quote.id, stockReservation.quoteId))
 		.leftJoin(requisition, eq(requisition.id, stockReservation.requisitionId))
 		.where(
-			and(eq(stockReservation.orgId, orgId), eq(stockReservation.itemId, itemId), holding(today))
+			and(
+				eq(stockReservation.orgId, orgId),
+				eq(stockReservation.itemId, itemId),
+				await holding(orgId, today, db)
+			)
 		);
 }
 

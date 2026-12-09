@@ -4,6 +4,7 @@ import { scopeWhere, type Scope } from '$lib/server/scope';
  * goods receipts pointing back at the order; everything here is worked out from them.
  */
 
+import { orgHas } from '$lib/server/features';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import {
@@ -244,7 +245,7 @@ export async function markOrdered(
 	if (!lines.length) throw new StockError(m.purchasing_po_add_line_first());
 
 	// Maker-checker: a large order waits for a second person before it goes out.
-	if (!input.approved) {
+	if (!input.approved && (await orgHas(input.orgId, 'approvals', tx))) {
 		const [org] = await tx
 			.select({ limit: organization.approveOrdersOver })
 			.from(organization)
@@ -386,9 +387,13 @@ export async function reorderSuggestions(
 ) {
 	const scope = options.scope ?? null;
 	if (scope?.length === 0) return [];
-	const permittedLocations = await reader.select({ id: location.id }).from(location).where(and(eq(location.orgId, orgId), scopeWhere(scope, location.branchId)));
+	const permittedLocations = await reader
+		.select({ id: location.id })
+		.from(location)
+		.where(and(eq(location.orgId, orgId), scopeWhere(scope, location.branchId)));
 	const allowed = new Set(permittedLocations.map((l) => l.id));
-	if (options.locationId && !allowed.has(options.locationId)) throw new StockError(m.admin_scope_not_found());
+	if (options.locationId && !allowed.has(options.locationId))
+		throw new StockError(m.admin_scope_not_found());
 	const locationId = options.locationId ?? null;
 	const today = options.today ?? localToday();
 	const days = options.days ?? 90;

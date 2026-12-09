@@ -130,6 +130,38 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   `src/routes/layout.css` for the whole product, dashboard included; on a dark page green becomes
   the colour of actions. Headings on the site use Saira Condensed (`.display-1`–`.display-3`).
   `static/brand/` holds the logo cut out for light and dark grounds.
+- **The dashboard as apps** (`APPS` in `src/lib/navigation.ts`, the kit's `KitApp`). The home
+  page (`/dashboard`) is a launcher: a tile per app — Sales, Inventory, Purchasing, Money,
+  Approvals, Reports, Settings, Help — with a red count where something is late, short or waiting
+  on a decision. Inside an app the sidebar lists only its screens; the grid button at its top
+  jumps to another app, and Ctrl K searches every app. Sales, Inventory, Purchasing and Money have
+  a front page (`/dashboard/apps/[app]`) listing what is waiting and what each screen is for. The
+  counts come from one place, `src/lib/server/appTasks.ts`, so a tile and its app agree. The
+  business's figures (stock value, money, credit) moved from the home page to
+  `/dashboard/overview`, the Reports app's first screen. Every screen is in exactly one app;
+  apps are the unit a simpler setup will switch off.
+- **Creating in place.** A picker whose option is missing offers “+ Create” (the kit's
+  `QuickCreate`): a category or unit from the item form, a supplier from a receipt or purchase
+  order, a customer from an issue or proforma. The dialogs are in `src/lib/components/quick/`; each
+  posts to the list screen's own add action, so the permission and rules are that screen's, and
+  the new record is chosen in the form without reloading it. Category and unit fields are shared
+  with their Settings screens through `src/lib/lookups.ts`.
+- **Features a business switches on and off** (`src/lib/features.ts`, the kit's `features`). The
+  core — items, stock, receiving, recording a sale, suppliers, reports — is always there; selling,
+  customers, credit, price lists, proformas, the till, till shifts, barcodes, lots and expiry,
+  serials, variants, counts, branches, requisitions, purchase orders, the money book, fiscal
+  printing, approvals and SMS are features, all on by default. A screen belongs to one through its
+  rule in `src/lib/access.ts`, so it closes and leaves the menus; parts of a screen check
+  `kit.has(…)`, and the server `hasFeature(locals, …)` or `orgHas(orgId, …)` where turning a
+  feature off changes behaviour (no approvals, no credit limits, no reservations for proformas or
+  requisitions, price lists and fiscal printing and SMS off, a till with no shifts). Forms keep the
+  stored value of a field they hid (`keepHiddenFields`). Settings → Features
+  (`features.manage`) saves them after telling the owner what turning one off leaves behind
+  (`src/lib/server/featureImpact.ts`); a new business answers the setup questions at
+  `/dashboard/setup` first. Stored per business in `organization.features` (migration 0018, which
+  turned the old “sells to customers” setting into the Selling feature; 0019 drops that column).
+- **Recording a sale** (`/dashboard/sales/new`, `sales.record`) is the everyday way to sell
+  without the till: it goes through the till's own `checkout`, with a location instead of a shift.
 - **Packages and subscriptions** (`src/lib/billing.ts`, `src/lib/server/billing/`). A `package`
   opens the whole application; packages differ in users, branches and how often they are paid
   (`billing_months`). Every business has one `subscription`: its package and `paid_until`, the
@@ -185,7 +217,7 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   every permission (a super admin). You can only grant permissions you hold, and a business can
   never lose its last active owner.
 - **Accounts.** `/register` creates a business with its owner and its subscription. Staff are added from
-  Admin panel → Users. better-auth's public sign-up and admin endpoints are closed in
+  Settings → Users. better-auth's public sign-up and admin endpoints are closed in
   `hooks.server.ts`; the admin plugin's HTTP API acts on every user across businesses.
 - **Items** have capability flags (lots, expiry, serials, leasable, controlled…) instead of a
   table per kind of product. Quantities are stored in the item's base unit; pack units convert.
@@ -245,7 +277,7 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   an item of its own — SKU, barcode, stock, price — listed under its parent, made with "Add
   variant", which copies the parent's settings and packs. Services and kits sell at the till, on
   proformas and on issues; they cannot be received, transferred or adjusted.
-- **Shelf life on receiving** (Admin panel → Categories). A category may ask for a least
+- **Shelf life on receiving** (Settings → Categories). A category may ask for a least
   remaining shelf life on deliveries; a lot below it is flagged when the receipt is posted, or
   refused outright if the category says so.
 
@@ -258,7 +290,7 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   voided, never deleted. Uploaded files are served only to the business that owns them
   (`routes/dashboard/files/[name]`).
 
-- **Business profile** (Admin panel → Business profile, `business.manage`, owners by default):
+- **Business profile** (Settings → Business profile, `business.manage`, owners by default):
   name, TIN, phone, address and logo. The logo shows in the sidebar and on printed vouchers, is
   served only to its own business, and a replaced logo's file is deleted. The sidebar's
   "Prepared by Digital Construct" credit (`src/lib/components/AppSidebar.svelte`, linking to
@@ -280,7 +312,7 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
     limit applies). Checkout prices, pays and posts in one transaction, then prints the fiscal
     receipt / sends the e-invoice if set up, and offers the 80 mm receipt. Closing a shift counts
     the drawer against float + cash in − cash out, and records the difference.
-  - **Price lists** (Admin panel → Price lists, `src/lib/server/pricing.ts`): a customer's list
+  - **Price lists** (Settings → Price lists, `src/lib/server/pricing.ts`): a customer's list
     price for the unit, else its base-unit price scaled to the pack, else the item's list price.
     **Discount limit** (Business profile): a larger discount needs `sales.discount`.
   - **Proformas** (`/dashboard/sales/quotes`, `src/lib/server/quotes.ts`): for a listed customer
@@ -335,7 +367,7 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   (Business profile; empty = not a TOT payer); items may override it (services are often
   higher). It is added to sale lines like VAT, fixed at posting (`stock_document_line.tot_rate`),
   counted in what customers owe, printed on vouchers and totalled on the tax report.
-- **Fiscal devices** (optional; Admin panel → Fiscal devices, `src/lib/server/fiscal/`). Each
+- **Fiscal devices** (optional; Settings → Fiscal devices, `src/lib/server/fiscal/`). Each
   device is `manual` (ring the sale up on the device, type its FS No. back in), `datecs_tcp` (the
   Datecs fiscal-printer protocol over the network — FP-/DP- series, common as MoR-registered
   sales registers) or `http_bridge` (a vendor bridge service for USB/serial devices; the JSON
@@ -380,7 +412,7 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   this list" sends the digest now. For a daily digest, set `CRON_SECRET` and have a scheduler
   `POST /api/cron/expiry-digest` with `Authorization: Bearer $CRON_SECRET`; it mails everyone who
   can post stock, in each business with something expired or expiring within 30 days.
-- **Import from a spreadsheet** (Admin panel → Import, `data.import`, `src/lib/server/importer.ts`):
+- **Import from a spreadsheet** (Settings → Import, `data.import`, `src/lib/server/importer.ts`):
   items (with a pack unit and barcodes), suppliers, customers and opening stock (per location,
   lot, expiry and serials), from CSV or Excel, with a template for each. Every file is previewed
   row by row first; one bad row and nothing is imported, and the server plans the import again
@@ -404,7 +436,7 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   supplier; write-offs by reason; money in and out by purpose and method (only for roles that
   see transactions). Periods chart by day up to two months, by Ethiopian month beyond. Every
   table exports to CSV/PDF and every chart toggles to its numbers.
-- **SMS** (optional; Admin panel → SMS, `src/lib/server/sms.ts`). Texts go through GeezSMS
+- **SMS** (optional; Settings → SMS, `src/lib/server/sms.ts`). Texts go through GeezSMS
   with the platform's token (`SMS_KEY`, the same account as dana). Each business turns SMS on
   and chooses what goes out automatically: a receipt to a named customer after a sale (and, at
   the till, to any number a walk-in gives), a payment confirmation with what is still owed, and

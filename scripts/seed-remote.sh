@@ -31,7 +31,7 @@ DB_ENC="$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv
 export DATABASE_URL="mysql://$DB_USER:$DB_ENC@127.0.0.1:$PORT/$DB_NAME"
 
 say "Seeding $HOST:$DB_NAME"
-npx tsx --tsconfig scripts/tsconfig.json scripts/seed.ts --yes "$@"
+npx tsx --tsconfig scripts/tsconfig.json --import ./scripts/shims/kit-resolve.mjs scripts/seed.ts --yes "$@"
 
 say "Done"
 echo "   The permissions table is synced on the first request after a boot, so restart the app:"

@@ -69,5 +69,6 @@
 	"help_guide_issue": "ክምችት አውጣ",
 	"help_guide_issue_text": "ለክፍል ወይም ለተቀባይ የመጀመሪያውን የክምችት ወጪ ይመዝግቡ።",
 	"help_import_start": "ቀድሞ የተዘጋጀ ሰንጠረዥ አለዎት? የማስገባት ቅድመ እይታ ይመልከቱ።",
-	"help_prerequisite": "ከዚህ ደረጃ በፊት ዕቃዎችን ያክሉ እና ክምችት ይቀበሉ።"
+	"help_prerequisite": "ከዚህ ደረጃ በፊት ዕቃዎችን ያክሉ እና ክምችት ይቀበሉ።",
+	"help_guide_record_sale_text": "የሸጡትን፣ በስንት እንደሸጡና እንዴት እንደተከፈለ ይመዝግቡ።"
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import SmsDialog from '$lib/components/SmsDialog.svelte';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Ban from '@lucide/svelte/icons/ban';
 	import Mail from '@lucide/svelte/icons/mail';
@@ -224,9 +224,9 @@
 			{/if}
 
 			{#if data.canManage && (isDraft || order.status === 'ordered')}
-				<form method="POST" action="?/cancel" use:enhance>
+				<ActionForm action="?/cancel">
 					<Button type="submit" variant="outline"><Ban /> {m.purchasing_cancel_order()}</Button>
-				</form>
+				</ActionForm>
 			{/if}
 
 			{#if isDraft && data.canManage && !data.approval.pending}
@@ -257,7 +257,7 @@
 					/>
 				{/if}
 				{#if data.canManage}
-					<form method="POST" action="?/email" use:enhance={submit}>
+					<ActionForm action="?/email" {submit}>
 						<Button
 							type="submit"
 							variant="outline"
@@ -269,7 +269,7 @@
 							<Mail />
 							{m.purchasing_email_to_supplier()}
 						</Button>
-					</form>
+					</ActionForm>
 				{/if}
 			{/if}
 
@@ -286,11 +286,11 @@
 			{/if}
 
 			{#if isOpen && anyDue && data.canReceive}
-				<form method="POST" action="?/receive" use:enhance={submit}>
+				<ActionForm action="?/receive" {submit}>
 					<Button type="submit" disabled={busy}
 						><PackageCheck /> {m.purchasing_receive_delivery()}</Button
 					>
-				</form>
+				</ActionForm>
 			{/if}
 		{/snippet}
 	</PageHeader>

@@ -1,6 +1,6 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import type { Snippet } from 'svelte';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -75,4 +75,4 @@
 	</div>
 </div>
 
-<form bind:this={logoutForm} method="POST" action="/dashboard?/logout" use:enhance hidden></form>
+<ActionForm bind:element={logoutForm} action="/dashboard?/logout" hidden></ActionForm>

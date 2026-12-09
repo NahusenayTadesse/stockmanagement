@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { SuperForm } from 'sveltekit-superforms';
 	import InputComp from '@nahu/admin-kit/formComponents/InputComp.svelte';
+	import NewCustomer from '$lib/components/quick/NewCustomer.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 
 	/** A proforma's header: the new-proforma dialog and the edit dialog share it. */
@@ -8,14 +9,21 @@
 		form,
 		errors,
 		customers,
-		locations
+		locations,
+		canAddCustomer = false
 	}: {
 		form: SuperForm<Record<string, unknown>>['form'];
 		errors: SuperForm<Record<string, unknown>>['errors'];
 		customers: { value: number; name: string }[];
 		locations: { value: number; name: string }[];
+		/** The customer picker offers "+ Create". */
+		canAddCustomer?: boolean;
 	} = $props();
+
+	let newCustomer = $state<NewCustomer>();
 </script>
+
+{#if canAddCustomer}<NewCustomer bind:this={newCustomer} />{/if}
 
 {#if customers.length}
 	<InputComp
@@ -25,6 +33,7 @@
 		type="combo"
 		label={m.sales_pos_customer_optional()}
 		items={[{ value: 0, name: m.sales_one_off_buyer() }, ...customers]}
+		create={canAddCustomer ? async (typed) => newCustomer?.open(typed) : undefined}
 	/>
 {/if}
 {#if !$form.customerId}

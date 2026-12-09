@@ -7,10 +7,17 @@
  *
  *   npm run db:seed -- --yes            adds whichever of them is missing
  *   npm run db:seed -- --yes --fresh    removes them and builds them again
+ *   npm run db:seed -- --yes --only=yoni  just one of them (hardware, tech, lapsed, yoni)
+ *
+ * Yoni Mobile's staff get passwords of their own, made up when it is built and written to
+ * `docs/yoni-mobile/accounts.json` (git-ignored; `YONI_ACCOUNTS_FILE` to change). Rebuilding it
+ * makes new ones.
  *
  * Touches only the businesses it creates, by their owner's email. Refuses to run against anything but a
  * local database unless ALLOW_REMOTE_SEED=yes.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import mysql from 'mysql2/promise';
 import { eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/mysql2';
@@ -19,6 +26,7 @@ import { seedPaymentMethods, seedPermissions } from '$lib/server/seedPermissions
 import { businessExists, PASSWORD, removeBusiness, type Business } from './seed/helpers';
 import { HARDWARE, seedHardware } from './seed/hardware';
 import { seedTech, TECH } from './seed/tech';
+import { seedYoni, YONI, YONI_OWNER, yoniAccounts } from './seed/yoni';
 import {
 	LAPSED,
 	LAPSED_OWNER,
@@ -47,6 +55,7 @@ if (!process.argv.includes('--yes')) {
 	process.exit(1);
 }
 const fresh = process.argv.includes('--fresh');
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length);
 
 const pool = mysql.createPool(url);
 const db = drizzle(pool, { schema, mode: 'default' });
@@ -55,11 +64,19 @@ const db = drizzle(pool, { schema, mode: 'default' });
  * Each demo business, known by its owner's email: the one thing its owner cannot rename. The last
  * column is what its subscription shows: paid up, late, or blocked after an unpaid trial.
  */
-const BUSINESSES: [string, string, (tx: Tx) => Promise<Business>, DemoBilling][] = [
-	[HARDWARE, 'dawit@hardware.example.com', seedHardware, 'active'],
-	[TECH, 'samuel@tech.example.com', seedTech, 'due'],
-	[LAPSED, LAPSED_OWNER, seedLapsed, 'lapsed']
+const ALL: [string, string, (tx: Tx) => Promise<Business>, DemoBilling, string][] = [
+	[HARDWARE, 'dawit@hardware.example.com', seedHardware, 'active', 'hardware'],
+	[TECH, 'samuel@tech.example.com', seedTech, 'due', 'tech'],
+	[LAPSED, LAPSED_OWNER, seedLapsed, 'lapsed', 'lapsed'],
+	[YONI, YONI_OWNER, seedYoni, 'active', 'yoni']
 ];
+const BUSINESSES = only ? ALL.filter(([, , , , key]) => key === only) : ALL;
+if (!BUSINESSES.length) {
+	console.error(
+		`No demo business called "${only}". Choose from: ${ALL.map((b) => b[4]).join(', ')}.`
+	);
+	process.exit(1);
+}
 
 try {
 	// Roles are granted from the permissions table, so it must be current first.
@@ -89,6 +106,22 @@ try {
 			continue;
 		}
 		console.log(`✓ ${name}: ${built.items.size} items, ${built.locations.size} locations`);
+
+		// Written once the business is committed, so the file never lists passwords that are not
+		// in the database.
+		if (name === YONI) {
+			const file = process.env.YONI_ACCOUNTS_FILE ?? 'docs/yoni-mobile/accounts.json';
+			fs.mkdirSync(path.dirname(file), { recursive: true });
+			fs.writeFileSync(
+				file,
+				JSON.stringify(
+					{ business: YONI, createdOn: new Date().toISOString(), accounts: yoniAccounts },
+					null,
+					'\t'
+				)
+			);
+			console.log(`  ${yoniAccounts.length} Yoni Mobile accounts and passwords written to ${file}`);
+		}
 	}
 
 	// Subscriptions are reset on every run: they are dated from today, and a demo store that
@@ -118,8 +151,8 @@ try {
 				owners.map((o) => o.orgId)
 			)
 		);
-	console.log(`\nSign in with password ${PASSWORD}:`);
-	for (const p of people) console.log(`  ${p.email.padEnd(30)} ${p.role.padEnd(12)} ${p.org}`);
+	console.log(`\nSign in with password ${PASSWORD} (Yoni Mobile: see its accounts file):`);
+	for (const p of people) console.log(`  ${p.email.padEnd(32)} ${p.role.padEnd(12)} ${p.org}`);
 } finally {
 	await pool.end();
 }

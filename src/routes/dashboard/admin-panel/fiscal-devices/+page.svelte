@@ -1,8 +1,9 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import PageSection from '@nahu/admin-kit/components/PageSection.svelte';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import { m } from '$lib/paraglide/messages.js';
-	import { enhance } from '$app/forms';
 	import Activity from '@lucide/svelte/icons/activity';
 	import FileClock from '@lucide/svelte/icons/file-clock';
 	import SettingsLookup from '$lib/components/SettingsLookup.svelte';
@@ -157,19 +158,19 @@
 
 {#snippet deviceActions(d: Device)}
 	<div class="flex justify-end gap-2">
-		<form method="POST" action="?/check" use:enhance={submitting(d.id)}>
-			<input type="hidden" name="id" value={d.id} />
+		<ActionForm action="?/check" submit={submitting(d.id)}>
+			<HiddenField name="id" value={d.id} />
 			<Button type="submit" size="sm" variant="outline" disabled={busy === d.id}
 				><Activity /> {m.admin_fd_check()}</Button
 			>
-		</form>
+		</ActionForm>
 		{#if d.kind && d.kind !== 'manual'}
-			<form method="POST" action="?/zReport" use:enhance={submitting(d.id)}>
-				<input type="hidden" name="id" value={d.id} />
+			<ActionForm action="?/zReport" submit={submitting(d.id)}>
+				<HiddenField name="id" value={d.id} />
 				<Button type="submit" size="sm" variant="outline" disabled={busy === d.id}
 					><FileClock /> {m.admin_fd_z()}</Button
 				>
-			</form>
+			</ActionForm>
 		{/if}
 	</div>
 {/snippet}

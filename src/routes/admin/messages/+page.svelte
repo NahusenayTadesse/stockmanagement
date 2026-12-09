@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import Check from '@lucide/svelte/icons/check';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
@@ -109,7 +110,7 @@
 	seed={{ id: handling?.id ?? 0, adminNote: '' }}
 >
 	{#snippet fields({ form, errors })}
-		<input type="hidden" name="id" value={handling?.id ?? ''} />
+		<HiddenField name="id" value={handling?.id ?? ''} />
 		<InputComp
 			{form}
 			{errors}

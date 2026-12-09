@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import AuthCard from '$lib/components/AuthCard.svelte';
 	import { resolve } from '$app/paths';
@@ -22,7 +23,7 @@
 	{:else}
 		<form method="POST" use:enhance class="flex flex-col gap-4">
 			<Errors allErrors={$allErrors} />
-			<input type="hidden" name="token" value={$form.token} />
+			<HiddenField name="token" value={$form.token} />
 			<InputComp
 				{form}
 				{errors}

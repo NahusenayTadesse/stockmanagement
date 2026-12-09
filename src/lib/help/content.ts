@@ -179,8 +179,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 				'የመጀመሪያ ሽያጭዎን በ**ሽያጭ → ካሽ መመዝገቢያ (POS)** ያድርጉ።'
 			),
 			t(
-				'Invite your staff under **Admin panel → Users**, each on the role that fits their job.',
-				'ሠራተኞችዎን በ**የአስተዳደር ገጽ → ተጠቃሚዎች** ይጋብዙ፤ እያንዳንዱን ከሥራው ጋር በሚስማማ ሚና።'
+				'Invite your staff under **Settings → Users**, each on the role that fits their job.',
+				'ሠራተኞችዎን በ**ቅንብሮች → ተጠቃሚዎች** ይጋብዙ፤ እያንዳንዱን ከሥራው ጋር በሚስማማ ሚና።'
 			),
 			t(
 				'Choose how you will pay for your package, under **Subscription**, before the free trial ends.',
@@ -201,15 +201,19 @@ export const HELP_TOPICS: HelpTopic[] = [
 		section: 'start',
 		title: t('Finding your way around', 'በሥርዓቱ ውስጥ መንቀሳቀስ'),
 		summary: t(
-			'The menu on the left lists only what your role may open. The bar at the top searches, switches language and theme, and holds your account.',
-			'በግራ ያለው ማውጫ ሚናዎ የሚከፍተውን ብቻ ያሳያል። ከላይ ያለው አሞሌ ይፈልጋል፣ ቋንቋና ገጽታ ይቀይራል፣ መለያዎንም ይይዛል።'
+			'The home page shows your apps: Sales, Inventory, Purchasing and more. Inside an app, the menu on the left lists only its screens. The bar at the top searches, switches language and theme, and holds your account.',
+			'የመነሻ ገጹ መተግበሪያዎችዎን ያሳያል፦ ሽያጭ፣ ክምችት፣ ግዢ እና ሌሎች። በመተግበሪያ ውስጥ በግራ ያለው ማውጫ የሱን ገጾች ብቻ ይዘረዝራል። ከላይ ያለው አሞሌ ይፈልጋል፣ ቋንቋና ገጽታ ይቀይራል፣ መለያዎንም ይይዛል።'
 		),
 		path: '/dashboard',
 		tour: 'welcome',
 		steps: [
 			t(
-				'Use the **menu** on the left. Entries with an arrow open to show the screens inside them. On a phone, the menu is behind the button at the top left.',
-				'በግራ ያለውን **ማውጫ** ይጠቀሙ። ቀስት ያላቸው ግቤቶች ሲከፈቱ በውስጣቸው ያሉትን ገጾች ያሳያሉ። በስልክ ላይ ማውጫው ከላይ በግራ ካለው ቁልፍ ጀርባ ነው።'
+				"On the **home page**, open the app you want to work in. Each app's first page lists what is waiting in it and what its screens are for. A red number on a tile means something there needs you.",
+				'በ**መነሻ ገጹ** ላይ መስራት የሚፈልጉበትን መተግበሪያ ይክፈቱ። የእያንዳንዱ መተግበሪያ የመጀመሪያ ገጽ በውስጡ የሚጠብቀውንና ገጾቹ ለምን እንደሆኑ ይዘረዝራል። በሰሌዳው ላይ ያለ ቀይ ቁጥር እዚያ እርስዎን የሚጠብቅ ነገር እንዳለ ያሳያል።'
+			),
+			t(
+				'Inside an app, use the **menu** on the left. The grid button at its top jumps straight to another app. On a phone, the menu is behind the button at the top left.',
+				'በመተግበሪያ ውስጥ በግራ ያለውን **ማውጫ** ይጠቀሙ። ከላይ ያለው የፍርግርግ ቁልፍ በቀጥታ ወደ ሌላ መተግበሪያ ይወስዳል። በስልክ ላይ ማውጫው ከላይ በግራ ካለው ቁልፍ ጀርባ ነው።'
 			),
 			t(
 				'Click the **magnifier** at the top to jump to any screen by typing its name.',
@@ -228,7 +232,19 @@ export const HELP_TOPICS: HelpTopic[] = [
 				'ከታች በቀኝ ያለው ክብ የ**እገዛ** ቁልፍ ያሉበትን ገጽ ያብራራል፣ ገጹንም ሊያስጎበኝዎት ይችላል።'
 			)
 		],
-		keywords: ['menu', 'sidebar', 'search', 'language', 'amharic', 'dark', 'ማውጫ', 'ቋንቋ'],
+		keywords: [
+			'menu',
+			'sidebar',
+			'apps',
+			'home',
+			'search',
+			'language',
+			'amharic',
+			'dark',
+			'ማውጫ',
+			'መተግበሪያ',
+			'ቋንቋ'
+		],
 		roles: EVERYONE
 	},
 	{
@@ -343,8 +359,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 		],
 		notes: [
 			t(
-				'Missing a unit? Add it under **Admin panel → Units of measure**.',
-				'መለኪያ ጎድሏል? በ**የአስተዳደር ገጽ → መለኪያዎች** ይጨምሩት።'
+				'Missing a unit? Add it under **Settings → Units of measure**.',
+				'መለኪያ ጎድሏል? በ**ቅንብሮች → መለኪያዎች** ይጨምሩት።'
 			)
 		],
 		keywords: ['uom', 'carton', 'box', 'dozen', 'piece', 'conversion', 'ካርቶን', 'ፍሬ'],
@@ -361,8 +377,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 		path: '/dashboard/admin-panel/import',
 		steps: [
 			t(
-				'Open **Admin panel → Import** and download the **template** for what you are bringing in.',
-				'**የአስተዳደር ገጽ → አስገባ (Import)**ን ይክፈቱና ለሚያስገቡት **አብነቱን** ያውርዱ።'
+				'Open **Settings → Import** and download the **template** for what you are bringing in.',
+				'**ቅንብሮች → አስገባ (Import)**ን ይክፈቱና ለሚያስገቡት **አብነቱን** ያውርዱ።'
 			),
 			t(
 				'Fill it in Excel, keeping the column headings as they are.',
@@ -600,6 +616,77 @@ export const HELP_TOPICS: HelpTopic[] = [
 		roles: ['owner', 'manager', 'storekeeper', 'clerk', 'department']
 	},
 
+	// ── Selling ────────────────────────────────────────────────────────────────────────────
+	{
+		id: 'record-sale',
+		section: 'selling',
+		title: t('Recording a sale', 'ሽያጭ መመዝገብ'),
+		summary: t(
+			'Write down what was sold, for how much and how it was paid. The stock goes down and the payment is recorded at once — no till needed.',
+			'ምን እንደተሸጠ፣ በስንት እና እንዴት እንደተከፈለ ይመዝግቡ። ክምችቱ ይቀንሳል፣ ክፍያውም ወዲያውኑ ይመዘገባል፤ ካሽ መመዝገቢያ አያስፈልግም።'
+		),
+		path: '/dashboard/sales/new',
+		tour: 'record-sale',
+		steps: [
+			t(
+				'Open **Sales → Record a sale**. If you sell from more than one place, choose where the goods went out of.',
+				'**ሽያጭ → ሽያጭ መዝግብ**ን ይክፈቱ። ከአንድ በላይ ቦታ የሚሸጡ ከሆነ ዕቃዎቹ የወጡበትን ይምረጡ።'
+			),
+			t(
+				'Pick each item and how many. The price fills in from the item; change it if you sold for less. A phone asks for its serial or IMEI number.',
+				'እያንዳንዱን ዕቃና ብዛቱን ይምረጡ። ዋጋው ከዕቃው ይሞላል፤ በቅናሽ ከሸጡ ይቀይሩት። ስልክ ሲሪያል ወይም IMEI ቁጥሩን ይጠይቃል።'
+			),
+			t(
+				'Choose how it was paid and click **Record sale**. Print the receipt, or record the next one.',
+				'እንዴት እንደተከፈለ ይምረጡና **ሽያጩን መዝግብ**ን ይጫኑ። ደረሰኙን ያትሙ፣ ወይም ቀጣዩን ይመዝግቡ።'
+			)
+		],
+		notes: [
+			t(
+				'Paid less than the total? Choose the customer: the rest is what they owe.',
+				'ከጠቅላላው ያነሰ ተከፍሏል? ደንበኛውን ይምረጡ፤ ቀሪው ዕዳቸው ይሆናል።'
+			)
+		],
+		keywords: ['sale', 'sell', 'record', 'invoice', 'receipt', 'ሽያጭ', 'መዝግብ'],
+		roles: SELLS
+	},
+	{
+		id: 'features',
+		section: 'start',
+		title: t('Choosing what your business uses', 'ድርጅትዎ የሚጠቀምበትን መምረጥ'),
+		summary: t(
+			'Turn parts of the app on or off — the till, proformas, purchase orders, batches and expiry dates — so you see only what you use. Nothing is deleted.',
+			'የመተግበሪያውን ክፍሎች ያብሩ ወይም ያጥፉ፦ ካሽ መመዝገቢያ፣ ፕሮፎርማ፣ የግዢ ትዕዛዝ፣ ባችና የማብቂያ ቀን፤ የሚጠቀሙበትን ብቻ እንዲያዩ። ምንም አይሰረዝም።'
+		),
+		path: '/dashboard/admin-panel/features',
+		tour: 'features',
+		steps: [
+			t(
+				'Open **Settings → Features**. Each switch is a part of the app, with a line on what it gives.',
+				'**ቅንብሮች → አገልግሎቶች**ን ይክፈቱ። እያንዳንዱ ማብሪያ የመተግበሪያው ክፍል ነው፤ ምን እንደሚሰጥ የሚገልጽ መስመር አለው።'
+			),
+			t(
+				'Turn on what you use and off what you do not, then **Save**. Some features need others: turning one on turns those on too.',
+				'የሚጠቀሙበትን ያብሩ፣ የማይጠቀሙበትን ያጥፉ፣ ከዚያ **አስቀምጥ**። አንዳንድ አገልግሎቶች ሌሎችን ይፈልጋሉ፤ አንዱን ሲያበሩ እነሱም ይበራሉ።'
+			),
+			t(
+				'Turning something off that still has work in it — open orders, items with batch numbers — tells you first what stays behind, and lets you decide.',
+				'ገና ሥራ ያለበትን ነገር ሲያጠፉ (ክፍት ትዕዛዞች፣ የባች ቁጥር ያላቸው ዕቃዎች) መጀመሪያ ምን እንደሚቀር ይነግርዎታል፣ ውሳኔውንም ለእርስዎ ይተዋል።'
+			),
+			t(
+				'Not sure? **Answer the setup questions again** and the app suggests features from how you work.',
+				'እርግጠኛ አይደሉም? **የማስጀመሪያ ጥያቄዎቹን እንደገና ይመልሱ**፤ መተግበሪያው ከአሠራርዎ አገልግሎቶችን ይጠቁማል።'
+			)
+		],
+		notes: [
+			t(
+				'Who may change features is a permission (Choose which features the business uses): give it on the Roles screen to whoever knows the work best.',
+				'አገልግሎቶችን ማን መቀየር እንደሚችል ፈቃድ ነው፤ ሥራውን በደንብ ለሚያውቀው ሰው በሚናዎች ገጽ ይስጡት።'
+			)
+		],
+		keywords: ['features', 'simple', 'turn off', 'hide', 'setup', 'questions', 'አገልግሎቶች', 'ማጥፋት'],
+		roles: ['owner', 'manager']
+	},
 	// ── Selling ────────────────────────────────────────────────────────────────────────────
 	{
 		id: 'till',
@@ -873,8 +960,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 		path: '/dashboard/admin-panel/business',
 		steps: [
 			t(
-				'Open **Admin panel → Business profile**: VAT registration and rate, turnover tax (TOT), and whether you are a withholding agent.',
-				'**የአስተዳደር ገጽ → የድርጅት መረጃ**ን ይክፈቱ፦ የተ.እ.ታ ምዝገባና ተመን፣ የተርን ኦቨር ታክስ (TOT)፣ እና ተቀናሽ ግብር ወኪል መሆንዎን።'
+				'Open **Settings → Business profile**: VAT registration and rate, turnover tax (TOT), and whether you are a withholding agent.',
+				'**ቅንብሮች → የድርጅት መረጃ**ን ይክፈቱ፦ የተ.እ.ታ ምዝገባና ተመን፣ የተርን ኦቨር ታክስ (TOT)፣ እና ተቀናሽ ግብር ወኪል መሆንዎን።'
 			),
 			t(
 				'Mark suppliers who are VAT-registered, and customers who withhold from what they pay you.',
@@ -901,8 +988,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 		path: '/dashboard/admin-panel/sms',
 		steps: [
 			t(
-				'Open **Admin panel → SMS** and switch it on. Choose which automatic messages to send, if any.',
-				'**የአስተዳደር ገጽ → SMS**ን ይክፈቱና ያብሩት። ካሉ የትኞቹ ራስ-ሰር መልዕክቶች እንደሚላኩ ይምረጡ።'
+				'Open **Settings → SMS** and switch it on. Choose which automatic messages to send, if any.',
+				'**ቅንብሮች → SMS**ን ይክፈቱና ያብሩት። ካሉ የትኞቹ ራስ-ሰር መልዕክቶች እንደሚላኩ ይምረጡ።'
 			),
 			t(
 				"From a customer's page, send a credit reminder or a note by hand.",
@@ -936,8 +1023,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 		tour: 'users',
 		steps: [
 			t(
-				'Open **Admin panel → Users** and click **Add user**.',
-				'**የአስተዳደር ገጽ → ተጠቃሚዎች**ን ይክፈቱና **ተጠቃሚ ጨምር**ን ይጫኑ።'
+				'Open **Settings → Users** and click **Add user**.',
+				'**ቅንብሮች → ተጠቃሚዎች**ን ይክፈቱና **ተጠቃሚ ጨምር**ን ይጫኑ።'
 			),
 			t(
 				'Enter their name, email and a first password, and choose a **role**: Manager, Cashier, Storekeeper, Clerk or Department.',
@@ -968,8 +1055,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 		path: '/dashboard/admin-panel/roles',
 		steps: [
 			t(
-				'Open **Admin panel → Roles**, open a role, and tick what it may do.',
-				'**የአስተዳደር ገጽ → ሚናዎች**ን ይክፈቱ፣ ሚና ይክፈቱ፣ ሊያደርገው የሚችለውን ምልክት ያድርጉ።'
+				'Open **Settings → Roles**, open a role, and tick what it may do.',
+				'**ቅንብሮች → ሚናዎች**ን ይክፈቱ፣ ሚና ይክፈቱ፣ ሊያደርገው የሚችለውን ምልክት ያድርጉ።'
 			),
 			t(
 				'To give one person something different, open them under **Users** and set their own permissions.',
@@ -996,8 +1083,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 		path: '/dashboard/admin-panel/branches',
 		steps: [
 			t(
-				'**Admin panel → Branches** for each shop or site; **Locations** for the stores, shelves and fridges inside them.',
-				'ለእያንዳንዱ ሱቅ ወይም ቦታ **የአስተዳደር ገጽ → ቅርንጫፎች**፤ በውስጣቸው ላሉ መጋዘኖች፣ መደርደሪያዎችና ማቀዝቀዣዎች **ቦታዎች**።'
+				'**Settings → Branches** for each shop or site; **Locations** for the stores, shelves and fridges inside them.',
+				'ለእያንዳንዱ ሱቅ ወይም ቦታ **ቅንብሮች → ቅርንጫፎች**፤ በውስጣቸው ላሉ መጋዘኖች፣ መደርደሪያዎችና ማቀዝቀዣዎች **ቦታዎች**።'
 			),
 			t(
 				'Under **Users**, open a person and set **Works in** to keep them to their branches.',
@@ -1018,8 +1105,8 @@ export const HELP_TOPICS: HelpTopic[] = [
 		path: '/dashboard/approvals',
 		steps: [
 			t(
-				'Set the limits in **Admin panel → Business profile → Approvals**. Empty means no approval needed.',
-				'ገደቦቹን በ**የአስተዳደር ገጽ → የድርጅት መረጃ → ማጽደቅ** ያስቀምጡ። ባዶ ማለት ማጽደቅ አያስፈልግም ማለት ነው።'
+				'Set the limits in **Settings → Business profile → Approvals**. Empty means no approval needed.',
+				'ገደቦቹን በ**ቅንብሮች → የድርጅት መረጃ → ማጽደቅ** ያስቀምጡ። ባዶ ማለት ማጽደቅ አያስፈልግም ማለት ነው።'
 			),
 			t(
 				'Anything over a limit waits under **Approvals**, where another person approves or rejects it with a reason.',

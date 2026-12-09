@@ -1,16 +1,8 @@
-import { customType, int, mysqlTable, timestamp, varchar, index } from 'drizzle-orm/mysql-core';
+import { int, mysqlTable, timestamp, varchar, index } from 'drizzle-orm/mysql-core';
 
-/**
- * JSON kept in a LONGTEXT column. MariaDB's own `JSON` type *is* LONGTEXT, plus a
- * `CHECK (json_valid(...))` constraint — and drizzle-kit cannot introspect MariaDB check
- * constraints: `db:push` exits 1 with no message at "check constraints fetching". Same storage,
- * no constraint, and the value still goes in and comes out as an object.
- */
-export const jsonText = customType<{ data: unknown; driverData: string | null }>({
-	dataType: () => 'longtext',
-	toDriver: (value) => (value === null || value === undefined ? null : JSON.stringify(value)),
-	fromDriver: (value) => (value === null ? null : JSON.parse(value))
-});
+import { jsonText } from './json';
+
+export { jsonText };
 import { user } from './auth';
 
 /** The kit's audit trail (`recordAudit`). Columns are the ones the kit writes. */

@@ -3,7 +3,9 @@ import type { SubscriptionSummary } from '$lib/server/billing/subscriptions';
 
 declare global {
 	namespace App {
-		interface Error { requestId?: string; }
+		interface Error {
+			requestId?: string;
+		}
 		interface Locals {
 			requestId: string;
 			user?: User | null;
@@ -12,6 +14,11 @@ declare global {
 			orgId: number | null;
 			permList: string[];
 			isSuperAdmin: boolean;
+			/**
+			 * The features the viewer's business has on (`$lib/features`), set by the kit's hook for a
+			 * signed-in viewer. Read with `hasFeature(locals, …)`.
+			 */
+			features?: string[];
 			/** Digital Construct's own staff: may open `/admin`. */
 			siteAdmin: boolean;
 			/**

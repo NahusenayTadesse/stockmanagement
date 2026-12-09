@@ -4,6 +4,7 @@
  * "done", so the guide cannot claim a step that has not happened.
  */
 import { and, count, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { orgFeatures } from '$lib/server/features';
 import { db } from '$lib/server/db';
 import {
 	item,
@@ -43,12 +44,16 @@ export async function gettingStarted(orgId: number, reader: Reader = db) {
 		.select({
 			address: organization.address,
 			logo: organization.logo,
-			hiddenAt: organization.guideHiddenAt,
-			sells: organization.sellsToCustomers
+			hiddenAt: organization.guideHiddenAt
 		})
 		.from(organization)
 		.where(eq(organization.id, orgId));
 	if (!org || org.hiddenAt) return null;
+	const features = await orgFeatures(orgId, reader);
+	// A business that does not sell (an internal store) counts any issue; one that does, a sale.
+	const sells = features.includes('sales');
+	// Its first sale is shown on the till when it has one, else on the Record a sale screen.
+	const saleTour = !sells ? 'documents' : features.includes('pos') ? 'pos' : 'record-sale';
 
 	const [items, suppliers, stock, sale, staff, paid] = await Promise.all([
 		any(
@@ -75,7 +80,7 @@ export async function gettingStarted(orgId: number, reader: Reader = db) {
 						eq(stockDocument.orgId, orgId),
 						eq(stockDocument.type, 'issue'),
 						eq(stockDocument.status, 'posted'),
-						org.sells ? isNotNull(stockDocumentLine.unitPrice) : undefined
+						sells ? isNotNull(stockDocumentLine.unitPrice) : undefined
 					)
 				)
 		),
@@ -111,8 +116,13 @@ export async function gettingStarted(orgId: number, reader: Reader = db) {
 		subscription: paid
 	};
 
-	const steps = GUIDE_STEPS.map((s) => ({ ...s, tour: s.id === 'sale' && !org.sells ? 'documents' : s.tour, done: done[s.id], ready: !['stock', 'sale'].includes(s.id) || (items && (s.id !== 'sale' || stock)) }));
-	return { sells: org.sells, steps, completed: steps.filter((s) => s.done).length };
+	const steps = GUIDE_STEPS.map((s) => ({
+		...s,
+		tour: s.id === 'sale' ? saleTour : s.tour,
+		done: done[s.id],
+		ready: !['stock', 'sale'].includes(s.id) || (items && (s.id !== 'sale' || stock))
+	}));
+	return { sells: sells, steps, completed: steps.filter((s) => s.done).length };
 }
 export type GettingStarted = NonNullable<Awaited<ReturnType<typeof gettingStarted>>>;
 

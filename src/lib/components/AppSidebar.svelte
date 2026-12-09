@@ -2,6 +2,7 @@
 	import * as Sidebar from '@nahu/admin-kit/components/ui/sidebar/index.js';
 	import { useSidebar } from '@nahu/admin-kit/components/ui/sidebar/index.js';
 	import NavMain from '@nahu/admin-kit/components/shell/NavMain.svelte';
+	import AppSwitcher from '@nahu/admin-kit/components/shell/AppSwitcher.svelte';
 	import { useKit } from '@nahu/admin-kit/context';
 	import { visibleNavigation } from '@nahu/admin-kit/navigation';
 	import { appSurface } from '@nahu/admin-kit/global';
@@ -18,7 +19,8 @@
 	const kit = useKit();
 	const sidebar = useSidebar();
 
-	const items = $derived(visibleNavigation(kit.navigation, kit.canOpen));
+	// The current app's screens; on the home page, the apps themselves.
+	const items = $derived(visibleNavigation(kit.menu, kit.canOpen));
 
 	function closeSidebar() {
 		if (sidebar.isMobile) sidebar.setOpenMobile(false);
@@ -42,6 +44,7 @@
 				<span class="truncate text-lg font-bold" title={name}>{name}</span>
 			</div>
 			<Sidebar.GroupContent class="my-4">
+				{#if kit.apps.length}<AppSwitcher {closeSidebar} />{/if}
 				<NavMain {closeSidebar} {items} />
 			</Sidebar.GroupContent>
 		</Sidebar.Group>

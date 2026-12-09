@@ -1,9 +1,12 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { resolve } from '$app/paths';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
+	import { Checkbox } from '@nahu/admin-kit/components/ui/checkbox/index.js';
+	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
+	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import { renderSnippet } from '@nahu/admin-kit/components/ui/data-table/index.js';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
@@ -48,6 +51,8 @@
 		data.locationId ??
 			(data.locations.find((l) => l.kind === 'storage') ?? data.locations[0])?.value
 	);
+	/** Where the orders go: the default until the user picks another. */
+	let deliverTo = $derived(defaultLocation);
 
 	/** The plan's locations, as the filter offers them. */
 	const planOptions = $derived(
@@ -126,15 +131,13 @@
 {#snippet srOnly({ text }: { text: string })}<span class="sr-only">{text}</span>{/snippet}
 
 {#snippet pickCell(r: Row)}
-	<input
-		type="checkbox"
+	<Checkbox
 		name="pick"
-		value={r.id}
+		value={String(r.id)}
 		checked={isPicked(r)}
-		onchange={(e) => (ticks[r.id] = e.currentTarget.checked)}
+		onCheckedChange={(checked) => (ticks[r.id] = checked)}
 		disabled={!r.supplierId || !data.canManage}
 		aria-label={m.purchasing_order_item({ name: r.name })}
-		class="size-4"
 	/>
 {/snippet}
 
@@ -167,7 +170,7 @@
 {/snippet}
 
 {#snippet quantityCell(r: Row)}
-	<input
+	<Input
 		name="qty_{r.id}"
 		type="number"
 		min="0"
@@ -177,7 +180,7 @@
 		oninput={(e) => (edits[r.id] = Number(e.currentTarget.value))}
 		disabled={!r.supplierId || !data.canManage}
 		aria-label={m.purchasing_quantity_of({ name: r.name })}
-		class="h-9 w-24 rounded-md border bg-background px-2 text-right"
+		class="inline-flex w-24 px-2 text-right"
 	/>
 	<span class="ml-1 text-xs text-muted-foreground">{r.unit}</span>
 {/snippet}
@@ -210,11 +213,10 @@
 			{data.locationId ? m.purchasing_reorder_nothing_here() : m.purchasing_reorder_nothing()}
 		</Notice>
 	{:else}
-		<form
-			method="POST"
+		<ActionForm
 			action="?/create"
 			class="flex flex-col gap-4"
-			use:enhance={() => {
+			submit={() => {
 				busy = true;
 				return async ({ update }) => {
 					await update();
@@ -248,11 +250,13 @@
 				>
 					<label class="flex flex-col gap-1 text-sm">
 						{m.purchasing_f_deliver_to()}
-						<select name="locationId" class="h-9 rounded-md border bg-background px-2" required>
-							{#each data.locations as l (l.value)}
-								<option value={l.value} selected={l.value === defaultLocation}>{l.name}</option>
-							{/each}
-						</select>
+						<SelectComp
+							name="locationId"
+							items={data.locations}
+							bind:value={deliverTo}
+							label={m.purchasing_f_deliver_to()}
+							required
+						/>
 					</label>
 					<p class="text-sm text-muted-foreground">
 						{m.purchasing_reorder_summary({
@@ -279,6 +283,6 @@
 					</Button>
 				</div>
 			{/if}
-		</form>
+		</ActionForm>
 	{/if}
 </div>

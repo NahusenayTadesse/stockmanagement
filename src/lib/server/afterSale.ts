@@ -5,6 +5,7 @@
  * undoes it. Then the SMS receipt, when the business texts receipts (or the cashier typed a
  * number for it). Returns a line for the person who posted.
  */
+import { orgHas } from '$lib/server/features';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { organization, stockDocument, stockDocumentLine } from '$lib/server/db/schema';
@@ -45,7 +46,9 @@ export async function afterSale(
 
 	const notes: string[] = [];
 	let failed = false;
-	const device = await deviceFor(orgId, doc.branchId);
+	// A business that turned fiscal printing and e-invoices off has neither, whatever is set up.
+	const fiscal = await orgHas(orgId, 'fiscal');
+	const device = fiscal ? await deviceFor(orgId, doc.branchId) : null;
 	if (device?.autoPrint) {
 		const r = await printFiscal(orgId, documentId, device.id);
 		failed ||= !r.ok;
@@ -61,7 +64,7 @@ export async function afterSale(
 		.select({ mode: organization.einvoiceMode })
 		.from(organization)
 		.where(eq(organization.id, orgId));
-	if (org?.mode) {
+	if (fiscal && org?.mode) {
 		const r = await submitEinvoice(orgId, documentId);
 		failed ||= !r.ok;
 		notes.push(

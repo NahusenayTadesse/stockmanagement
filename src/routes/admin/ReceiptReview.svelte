@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import { resolve } from '$app/paths';
 	import Check from '@lucide/svelte/icons/check';
 	import X from '@lucide/svelte/icons/x';
@@ -52,10 +53,9 @@
 					<dt class="text-muted-foreground">{m.billing_col_receipt()}</dt>
 					<dd><ReceiptLink file={r.receiptFile} base="/admin/files" /></dd>
 				</dl>
-				<form
-					method="POST"
+				<ActionForm
 					class="flex flex-col gap-2"
-					use:enhance={() => {
+					submit={() => {
 						busy = r.id;
 						return async ({ update }) => {
 							await update();
@@ -63,7 +63,7 @@
 						};
 					}}
 				>
-					<input type="hidden" name="id" value={r.id} />
+					<HiddenField name="id" value={r.id} />
 					<Textarea
 						name="note"
 						rows={2}
@@ -85,7 +85,7 @@
 							{m.platform_reject_payment()}
 						</Button>
 					</div>
-				</form>
+				</ActionForm>
 			</Card.Content>
 		</Card.Root>
 	{/each}

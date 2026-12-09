@@ -43,20 +43,28 @@ export const TOURS: Tour[] = [
 				)
 			},
 			{
+				target: 'apps',
+				title: t('Your apps', 'መተግበሪያዎችዎ'),
+				body: t(
+					'The system is split into apps: Sales, Inventory, Purchasing and more. Open one to see only its screens. A red number means something there needs you.',
+					'ሥርዓቱ በመተግበሪያዎች የተከፈለ ነው፦ ሽያጭ፣ ክምችት፣ ግዢ እና ሌሎች። አንዱን ሲከፍቱ የሱን ገጾች ብቻ ያያሉ። ቀይ ቁጥር እዚያ እርስዎን የሚጠብቅ ነገር እንዳለ ያሳያል።'
+				)
+			},
+			{
 				target: 'sidebar',
 				optional: true,
 				title: t('The menu', 'ማውጫው'),
 				body: t(
-					'Everything your role may open is here. Entries with an arrow open to show the screens inside them.',
-					'ሚናዎ የሚከፍተው ሁሉ እዚህ አለ። ቀስት ያላቸው ግቤቶች ሲከፈቱ በውስጣቸው ያሉትን ገጾች ያሳያሉ።'
+					"Inside an app, the menu holds that app's screens. The grid button at its top switches to another app.",
+					'በመተግበሪያ ውስጥ ማውጫው የዚያን መተግበሪያ ገጾች ይይዛል። ከላይ ያለው የፍርግርግ ቁልፍ ወደ ሌላ መተግበሪያ ይቀይራል።'
 				)
 			},
 			{
 				target: 'search',
 				title: t('Jump anywhere', 'ወደ ማንኛውም ቦታ ይሂዱ'),
 				body: t(
-					'Type the name of a screen, such as "transfers" or "reorder", and go straight to it.',
-					'የገጹን ስም ይጻፉ፤ ለምሳሌ «ዝውውር» ወይም «ማዘዝ»፤ በቀጥታ ወደዚያ ይሂዱ።'
+					'Type the name of a screen, such as "transfers" or "reorder", and go straight to it from any app.',
+					'የገጹን ስም ይጻፉ፤ ለምሳሌ «ዝውውር» ወይም «ማዘዝ»፤ ከየትኛውም መተግበሪያ በቀጥታ ወደዚያ ይሂዱ።'
 				)
 			},
 			{
@@ -201,6 +209,45 @@ export const TOURS: Tour[] = [
 				body: t(
 					'Scan or search items to add them, take the payment and print the receipt. Close the shift at the end of the day to count the drawer.',
 					'ዕቃዎችን ለመጨመር ይቃኙ ወይም ይፈልጉ፣ ክፍያውን ይቀበሉ፣ ደረሰኙን ያትሙ። በቀኑ መጨረሻ ገንዘቡን ለመቁጠር ፈረቃውን ይዝጉ።'
+				)
+			}
+		]
+	},
+	{
+		id: 'record-sale',
+		path: '/dashboard/sales/new',
+		steps: [
+			{
+				target: 'sale-lines',
+				optional: true,
+				title: t('What was sold', 'የተሸጠው'),
+				body: t(
+					'Pick each item and how many. The price fills in from the item; change it if you sold for less.',
+					'እያንዳንዱን ዕቃ እና ብዛቱን ይምረጡ። ዋጋው ከዕቃው ይሞላል፤ በቅናሽ ከሸጡ ይቀይሩት።'
+				)
+			},
+			{
+				target: 'sale-payment',
+				optional: true,
+				title: t('How it was paid', 'እንዴት እንደተከፈለ'),
+				body: t(
+					'Choose cash, Telebirr or a bank, and what was paid. **Record sale** takes the goods off the stock at once.',
+					'ጥሬ ገንዘብ፣ ቴሌብር ወይም ባንክ እና የተከፈለውን ይምረጡ። **ሽያጩን መዝግብ** ዕቃዎቹን ወዲያውኑ ከክምችቱ ይቀንሳል።'
+				)
+			}
+		]
+	},
+	{
+		id: 'features',
+		path: '/dashboard/admin-panel/features',
+		steps: [
+			{
+				target: 'features-list',
+				optional: true,
+				title: t('Only what you use', 'የሚጠቀሙበትን ብቻ'),
+				body: t(
+					'Each switch is a part of the app. Turn off what your business does not do and its screens leave the menus. Nothing is deleted.',
+					'እያንዳንዱ ማብሪያ የመተግበሪያው ክፍል ነው። ድርጅትዎ የማይሠራውን ያጥፉ፣ ገጾቹም ከማውጫዎቹ ይወጣሉ። ምንም አይሰረዝም።'
 				)
 			}
 		]

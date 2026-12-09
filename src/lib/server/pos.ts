@@ -176,8 +176,9 @@ export type CartLine = {
 export type CartPayment = { methodId: number; amount: number; reference?: string };
 
 /**
- * Rings up a sale at the till: checks the prices, records the payments, and posts it — in the
- * caller's transaction, so a refused sale leaves nothing behind.
+ * Rings up a sale — at the till, inside the seller's shift, or recorded without the till from a
+ * location (`locationId`, no `shiftId`): checks the prices, records the payments, and posts it —
+ * in the caller's transaction, so a refused sale leaves nothing behind.
  *
  * Paid more than the total? The change comes off the cash payment (only cash gives change).
  * Paid less? The rest goes on the customer's account (ዱቤ) — so a customer must be named, and
@@ -188,7 +189,10 @@ export async function checkout(
 	input: {
 		orgId: number;
 		userId: string;
-		shiftId: number;
+		/** The till's shift the sale is rung up in. */
+		shiftId?: number | null;
+		/** Without the till: where the goods go out of. */
+		locationId?: number | null;
 		customerId: number | null;
 		lines: CartLine[];
 		payments: CartPayment[];
@@ -202,12 +206,31 @@ export async function checkout(
 		maxDiscountPercent: number | null;
 	}
 ) {
-	const [shift] = await tx
-		.select()
-		.from(posShift)
-		.where(and(eq(posShift.id, input.shiftId), eq(posShift.orgId, input.orgId)));
-	if (!shift || shift.status !== 'open') throw new StockError(m.sales_err_open_shift_first());
-	if (shift.userId !== input.userId) throw new StockError(m.sales_err_shift_not_yours());
+	let shift: { id: number | null; branchId: number; locationId: number };
+	if (input.shiftId) {
+		const [open] = await tx
+			.select()
+			.from(posShift)
+			.where(and(eq(posShift.id, input.shiftId), eq(posShift.orgId, input.orgId)));
+		if (!open || open.status !== 'open') throw new StockError(m.sales_err_open_shift_first());
+		if (open.userId !== input.userId) throw new StockError(m.sales_err_shift_not_yours());
+		shift = open;
+	} else {
+		const [place] = input.locationId
+			? await tx
+					.select({ id: location.id, branchId: location.branchId })
+					.from(location)
+					.where(
+						and(
+							eq(location.id, input.locationId),
+							eq(location.orgId, input.orgId),
+							isNull(location.deletedAt)
+						)
+					)
+			: [];
+		if (!place) throw new StockError(m.sales_err_choose_till_location());
+		shift = { id: null, branchId: place.branchId, locationId: place.id };
+	}
 
 	const lines = input.lines.filter((l) => l.quantity > 0);
 	if (!lines.length) throw new StockError(m.sales_err_cart_empty());
@@ -455,7 +478,6 @@ export async function takeCart(tx: Tx, orgId: number, id: number) {
 	return { ...row, cart: JSON.parse(row.cart) as unknown };
 }
 
-
 export type CheckoutResult = Awaited<ReturnType<typeof checkout>>;
 
 /** An upsert serializes concurrent requests with the same unique key until their sale commits. */
@@ -465,21 +487,42 @@ export async function checkoutOnce(
 	requestKey: string,
 	payloadHash: string
 ): Promise<{ sale: CheckoutResult; replayed: boolean }> {
-	await tx.insert(posCheckout).values({ orgId: input.orgId, requestKey, userId: input.userId, payloadHash })
+	await tx
+		.insert(posCheckout)
+		.values({ orgId: input.orgId, requestKey, userId: input.userId, payloadHash })
 		.onDuplicateKeyUpdate({ set: { requestKey: sql`${posCheckout.requestKey}` } });
-	const [request] = await tx.select().from(posCheckout)
-		.where(and(eq(posCheckout.orgId, input.orgId), eq(posCheckout.requestKey, requestKey))).for('update');
+	const [request] = await tx
+		.select()
+		.from(posCheckout)
+		.where(and(eq(posCheckout.orgId, input.orgId), eq(posCheckout.requestKey, requestKey)))
+		.for('update');
 	if (request.userId !== input.userId || request.payloadHash !== payloadHash) {
 		throw new StockError(m.sales_checkout_changed());
 	}
 	if (request.result) return { sale: JSON.parse(request.result) as CheckoutResult, replayed: true };
 	const sale = await checkout(tx, input);
-	await tx.update(posCheckout).set({ result: JSON.stringify(sale) }).where(eq(posCheckout.id, request.id));
+	await tx
+		.update(posCheckout)
+		.set({ result: JSON.stringify(sale) })
+		.where(eq(posCheckout.id, request.id));
 	return { sale, replayed: false };
 }
 
-export async function checkoutResult(orgId: number, userId: string, requestKey: string, reader: Reader = db) {
-	const [request] = await reader.select({ result: posCheckout.result }).from(posCheckout)
-		.where(and(eq(posCheckout.orgId, orgId), eq(posCheckout.userId, userId), eq(posCheckout.requestKey, requestKey)));
-	return request?.result ? JSON.parse(request.result) as CheckoutResult : null;
+export async function checkoutResult(
+	orgId: number,
+	userId: string,
+	requestKey: string,
+	reader: Reader = db
+) {
+	const [request] = await reader
+		.select({ result: posCheckout.result })
+		.from(posCheckout)
+		.where(
+			and(
+				eq(posCheckout.orgId, orgId),
+				eq(posCheckout.userId, userId),
+				eq(posCheckout.requestKey, requestKey)
+			)
+		);
+	return request?.result ? (JSON.parse(request.result) as CheckoutResult) : null;
 }

@@ -85,7 +85,10 @@ export const DESCRIPTIONS: Record<string, string> = {
 	'data.import': 'Import items, suppliers, customers and opening stock from a spreadsheet',
 	'sms.send':
 		'Text customers and suppliers: credit reminders, proformas, purchase orders and notes',
-	'subscription.manage': "See the business's package and payments, and pay for the subscription"
+	'subscription.manage': "See the business's package and payments, and pay for the subscription",
+	'features.manage':
+		'Choose which features the business uses (Settings → Features), and take the setup questions again',
+	'sales.record': 'Record a sale: what was sold, to whom, and how it was paid, without the till'
 };
 
 /** Every permission the system recognises, in a stable order. */
@@ -129,6 +132,7 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
 				'customers.credit',
 				'pos.use',
 				'pos.manage',
+				'sales.record',
 				'sales.view',
 				'sales.manage',
 				'sales.discount',
@@ -157,6 +161,7 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
 				'customers.view',
 				'customers.manage',
 				'pos.use',
+				'sales.record',
 				'sales.view',
 				'purchasing.view',
 				'reports.view'
@@ -191,6 +196,7 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
 				'suppliers.manage',
 				'customers.view',
 				'customers.manage',
+				'sales.record',
 				'sales.view',
 				'sales.manage',
 				'purchasing.view',

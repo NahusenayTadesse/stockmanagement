@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/mysql-core';
 import { relations, sql } from 'drizzle-orm';
 import { branch } from './locations';
+import { jsonText } from './json';
 import { COSTING_METHODS } from '../../../constants';
 
 /**
@@ -30,11 +31,6 @@ export const organization = mysqlTable('organization', {
 	address: varchar('address', { length: 255 }),
 	/** Stored file name of the logo (the kit's file store). Shown in the sidebar and on printouts. */
 	logo: varchar('logo', { length: 100 }),
-	/**
-	 * Whether the business sells to customers. Off for an internal store (hospital, NGO, school),
-	 * which issues to departments: the customer list and every customer picker are hidden.
-	 */
-	sellsToCustomers: boolean('sells_to_customers').default(true).notNull(),
 	/** Registered for VAT: sales carry output VAT, and VAT on deliveries is input VAT. */
 	vatRegistered: boolean('vat_registered').default(false).notNull(),
 	vatRate: decimal('vat_rate', { precision: 5, scale: 2, mode: 'number' }).default(15).notNull(),
@@ -112,6 +108,16 @@ export const organization = mysqlTable('organization', {
 	 * shows to whoever runs the business until every step is done.
 	 */
 	guideHiddenAt: datetime('guide_hidden_at'),
+	/**
+	 * The features the business switched on or off (Settings → Features), by id — see
+	 * `$lib/features`. A feature not in it is at its default, so empty means everything on: what
+	 * every business had before features existed.
+	 */
+	features: jsonText('features').$type<Record<string, boolean>>(),
+	/** The setup questionnaire's answers, by question id, to start from when it is taken again. */
+	setupAnswers: jsonText('setup_answers').$type<Record<string, string | string[]>>(),
+	/** When the features were last chosen. Empty: never — a new business is asked first. */
+	featuresChosenAt: datetime('features_chosen_at'),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at')
 		.default(sql`CURRENT_TIMESTAMP(3) on update CURRENT_TIMESTAMP(3)`)

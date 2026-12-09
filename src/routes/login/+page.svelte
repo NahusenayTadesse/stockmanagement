@@ -54,14 +54,15 @@
 					aria-invalid={$errors.password ? 'true' : undefined}
 					required
 				/>
-				<button
-					type="button"
-					class="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground"
+				<Button
+					variant="ghost"
+					size="icon"
+					class="absolute top-1/2 right-1 size-7 -translate-y-1/2 text-muted-foreground"
 					onclick={() => (showPassword = !showPassword)}
 					aria-label={showPassword ? m.admin_login_hide_password() : m.admin_login_show_password()}
 				>
 					<EyeIcon class="size-5" />
-				</button>
+				</Button>
 			</div>
 			{#if $errors.password}
 				<span class="text-sm text-destructive">{$errors.password}</span>

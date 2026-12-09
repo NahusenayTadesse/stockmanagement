@@ -1,12 +1,13 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Mail from '@lucide/svelte/icons/mail';
 	import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { Badge } from '@nahu/admin-kit/components/ui/badge/index.js';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
+	import { Checkbox } from '@nahu/admin-kit/components/ui/checkbox/index.js';
 	import { formatETB } from '@nahu/admin-kit/global';
 	import { ethiopianDay, qty } from '$lib/format';
 	import { moneyCell } from '$lib/table';
@@ -139,13 +140,11 @@
 
 {#snippet tickAll()}
 	{#if data.canDraft}
-		<input
-			type="checkbox"
-			class="size-4"
+		<Checkbox
 			aria-label={m.stock_tick_all()}
 			checked={allTicked}
-			onchange={(e) => {
-				for (const r of shown) picked[key(r)] = e.currentTarget.checked;
+			onCheckedChange={(checked) => {
+				for (const r of shown) picked[key(r)] = checked;
 			}}
 		/>
 	{/if}
@@ -153,13 +152,11 @@
 
 {#snippet tick(r: Row)}
 	{#if data.canDraft}
-		<input
-			type="checkbox"
+		<Checkbox
 			name="pick"
 			value={key(r)}
-			bind:checked={picked[key(r)]}
+			bind:checked={() => picked[key(r)] ?? false, (checked) => (picked[key(r)] = checked)}
 			aria-label={m.stock_pick_aria({ item: r.item, lot: r.lotNumber, location: r.location })}
-			class="size-4"
 		/>
 	{/if}
 {/snippet}
@@ -207,11 +204,11 @@
 <div class="flex flex-col gap-4">
 	<PageHeader title={m.stock_expiry_title()} description={m.stock_expiry_intro()}>
 		{#snippet actions()}
-			<form method="POST" action="?/emailMe" use:enhance={submitting}>
+			<ActionForm action="?/emailMe" submit={submitting}>
 				<Button type="submit" variant="outline" disabled={busy}
 					><Mail /> {m.stock_email_me_list()}</Button
 				>
-			</form>
+			</ActionForm>
 		{/snippet}
 	</PageHeader>
 
@@ -228,7 +225,7 @@
 			{m.stock_expiry_nothing()}
 		</p>
 	{:else}
-		<form method="POST" action="?/draft" use:enhance={submitting} class="flex flex-col gap-3">
+		<ActionForm action="?/draft" submit={submitting} class="flex flex-col gap-3">
 			<DataTable
 				variant="sheet"
 				data={shown}
@@ -267,6 +264,6 @@
 					</div>
 				</div>
 			{/if}
-		</form>
+		</ActionForm>
 	{/if}
 </div>

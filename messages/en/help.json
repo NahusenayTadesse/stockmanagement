@@ -69,5 +69,6 @@
 	"help_guide_issue": "Issue stock",
 	"help_guide_issue_text": "Record the first issue to a department or recipient.",
 	"help_import_start": "Already have a spreadsheet? Preview an import.",
-	"help_prerequisite": "Add items and receive stock before this step."
+	"help_prerequisite": "Add items and receive stock before this step.",
+	"help_guide_record_sale_text": "Record what you sold, for how much, and how it was paid."
 }

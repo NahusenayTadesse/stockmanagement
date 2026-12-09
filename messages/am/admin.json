@@ -591,5 +591,19 @@
 	"admin_quick_actions": "ሥራ ይጀምሩ",
 	"admin_period": "የገንዘብ ጊዜ",
 	"admin_shared_credit": "የደንበኞች ዱቤ መላውን ድርጅት ይሸፍናል።",
-	"admin_stock_now": "ክምችቱ የአሁኑ ነው፤ ጊዜው ለገንዘብ ድምሮች ይሠራል።"
+	"admin_stock_now": "ክምችቱ የአሁኑ ነው፤ ጊዜው ለገንዘብ ድምሮች ይሠራል።",
+	"admin_task_quotes_open": "መልስ የሚጠብቁ ፕሮፎርማዎች",
+	"admin_task_shifts_open": "ያልተዘጉ የካሼር ፈረቃዎች",
+	"admin_task_over_limit": "ከዱቤ ገደባቸው ያለፉ ደንበኞች",
+	"admin_task_expiring": "በቅርቡ የሚያልፍባቸው ባችዎች",
+	"admin_task_drafts": "ረቂቅ የክምችት ሰነዶች",
+	"admin_task_requisitions": "የሚጸድቁ የክምችት ጥያቄዎች",
+	"admin_task_counts_open": "በሂደት ላይ ያሉ ቆጠራዎች",
+	"admin_task_reorder": "እንደገና የሚታዘዙ እቃዎች",
+	"admin_task_orders_open": "መድረስ የሚጠብቁ ትዕዛዞች",
+	"admin_task_unverified": "ገና ያልተረጋገጡ ክፍያዎች",
+	"admin_home_apps_intro": "መስራት የሚፈልጉትን ይምረጡ።",
+	"admin_overview_intro": "ክምችት፣ ገንዘብ እና ዱቤ በአንድ እይታ፣ ለአንድ ቅርንጫፍ ወይም ለሁሉም።",
+	"admin_new_category": "አዲስ ምድብ",
+	"admin_new_unit": "አዲስ መለኪያ"
 }

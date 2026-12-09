@@ -12,6 +12,11 @@ export const access = createAccess({
 	root: '/dashboard',
 	rules: [
 		{ prefix: '/dashboard', permission: null, exact: true },
+		// The business overview is the Reports app's front page; each figure on it is still shown
+		// only to whoever may see it.
+		{ prefix: '/dashboard/overview', permission: 'reports.view' },
+		// An app's front page; it lists only the tasks and screens the viewer may open.
+		{ prefix: '/dashboard/apps/', permission: null },
 		{ prefix: '/dashboard/files/', permission: null },
 		{ prefix: '/dashboard/change-password', permission: null },
 		// Open to everyone in the business: it is where a blocked business lands. Paying and the
@@ -23,20 +28,50 @@ export const access = createAccess({
 		{ prefix: '/dashboard/admin-panel/roles', permission: 'roles.manage' },
 		{ prefix: '/dashboard/admin-panel/business', permission: 'business.manage' },
 		{ prefix: '/dashboard/admin-panel/import', permission: 'data.import' },
-		{ prefix: '/dashboard/admin-panel/sms', permission: 'business.manage' },
+		{ prefix: '/dashboard/admin-panel/sms', permission: 'business.manage', feature: 'sms' },
+		// What the business uses: who may change it is the business's own decision (a role).
+		{ prefix: '/dashboard/admin-panel/features', permission: 'features.manage' },
+		{ prefix: '/dashboard/setup', permission: 'features.manage' },
+		{
+			prefix: '/dashboard/admin-panel/branches',
+			permission: 'settings.manage',
+			feature: 'branches'
+		},
+		{
+			prefix: '/dashboard/admin-panel/price-lists',
+			permission: 'settings.manage',
+			feature: 'priceLists'
+		},
+		{
+			prefix: '/dashboard/admin-panel/fiscal-devices',
+			permission: 'settings.manage',
+			feature: 'fiscal'
+		},
 		{ prefix: '/dashboard/admin-panel', permission: 'settings.manage' },
+		{ prefix: '/dashboard/items/labels', permission: 'items.view', feature: 'barcodes' },
 		{ prefix: '/dashboard/items', permission: 'items.view' },
-		{ prefix: '/dashboard/lots', permission: 'stock.view' },
+		{ prefix: '/dashboard/lots', permission: 'stock.view', feature: 'lots' },
+		{ prefix: '/dashboard/stock/expiry', permission: 'stock.view', feature: 'lots' },
+		{ prefix: '/dashboard/stock/counts', permission: 'stock.view', feature: 'counts' },
+		{ prefix: '/dashboard/stock/transfers', permission: 'stock.view', feature: 'branches' },
 		{ prefix: '/dashboard/stock', permission: 'stock.view' },
-		{ prefix: '/dashboard/requisitions', permission: 'requisitions.view' },
-		{ prefix: '/dashboard/approvals', permission: 'approvals.view' },
+		{ prefix: '/dashboard/requisitions', permission: 'requisitions.view', feature: 'requisitions' },
+		{ prefix: '/dashboard/approvals', permission: 'approvals.view', feature: 'approvals' },
 		{ prefix: '/dashboard/suppliers', permission: 'suppliers.view' },
-		{ prefix: '/dashboard/customers', permission: 'customers.view' },
-		{ prefix: '/dashboard/pos', permission: 'pos.use' },
-		{ prefix: '/dashboard/sales', permission: 'sales.view' },
-		{ prefix: '/dashboard/purchasing', permission: 'purchasing.view' },
+		{ prefix: '/dashboard/customers/credit', permission: 'customers.view', feature: 'credit' },
+		{ prefix: '/dashboard/customers', permission: 'customers.view', feature: 'customers' },
+		// A sale's receipt: printed from the till, or after recording a sale without it.
+		{ prefix: '/dashboard/pos/receipt', permission: 'sales.view', feature: 'sales' },
+		{ prefix: '/dashboard/pos/shifts', permission: 'pos.use', feature: 'shifts' },
+		{ prefix: '/dashboard/pos', permission: 'pos.use', feature: 'pos' },
+		// Recording a sale is the core way to sell; the till is a feature on top of it.
+		{ prefix: '/dashboard/sales/new', permission: 'sales.record', feature: 'sales' },
+		{ prefix: '/dashboard/sales/quotes', permission: 'sales.view', feature: 'quotes' },
+		{ prefix: '/dashboard/sales', permission: 'sales.view', feature: 'sales' },
+		{ prefix: '/dashboard/purchasing', permission: 'purchasing.view', feature: 'purchasing' },
+		{ prefix: '/dashboard/reports/serials', permission: 'reports.view', feature: 'serials' },
 		{ prefix: '/dashboard/reports', permission: 'reports.view' },
-		{ prefix: '/dashboard/transactions', permission: 'transactions.view' }
+		{ prefix: '/dashboard/transactions', permission: 'transactions.view', feature: 'money' }
 	]
 });
 

@@ -37,6 +37,31 @@ const FIXED_ONCE_MOVED = [
 	'trackSerials'
 ] as const;
 
+/** The item fields that belong to a feature: hidden on the form while the feature is off. */
+const FEATURE_FIELDS: Record<string, string[]> = {
+	lots: ['trackLots', 'trackExpiry'],
+	serials: ['trackSerials'],
+	variants: ['isKit', 'parentItemId', 'variantLabel']
+};
+
+/**
+ * Keeps an item's fields of features the business turned off as they were: the form hid them,
+ * and a hidden checkbox would otherwise post as "no" and quietly stop an item tracking its lots.
+ * A new item takes the form's defaults (off).
+ */
+export function keepHiddenFields(
+	values: Record<string, unknown>,
+	features: string[] | undefined,
+	before?: Record<string, unknown>
+) {
+	if (!before || !features) return values;
+	for (const [feature, keys] of Object.entries(FEATURE_FIELDS)) {
+		if (features.includes(feature)) continue;
+		for (const key of keys) values[key] = before[key];
+	}
+	return values;
+}
+
 /**
  * The server's say on an item form: the chosen category and unit are this business's, an expiry
  * date needs a lot to hang on, and the counting rules stay put once there is history.
@@ -297,7 +322,12 @@ export async function kitComponents(orgId: number, kitId: number, locationId?: n
 }
 
 /** How many of each kit the stock on hand could make, for the till. */
-export async function kitsAvailable(orgId: number, kitIds: number[], locationId?: number, available?: Map<number, number>) {
+export async function kitsAvailable(
+	orgId: number,
+	kitIds: number[],
+	locationId?: number,
+	available?: Map<number, number>
+) {
 	const out = new Map<number, number>();
 	if (!kitIds.length) return out;
 	const rows = await db
@@ -319,7 +349,10 @@ export async function kitsAvailable(orgId: number, kitIds: number[], locationId?
 			)
 		);
 	const ids = [...new Set(rows.map((r) => r.componentItemId))];
-	const [factors, onHand] = await Promise.all([packFactors(ids), available ?? onHandOf(orgId, ids, locationId)]);
+	const [factors, onHand] = await Promise.all([
+		packFactors(ids),
+		available ?? onHandOf(orgId, ids, locationId)
+	]);
 	for (const kitId of kitIds) {
 		const parts = rows.filter((r) => r.kitItemId === kitId && r.stockTracked);
 		const all = rows.filter((r) => r.kitItemId === kitId);

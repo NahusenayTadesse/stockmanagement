@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { resolve } from '$app/paths';
 	import Check from '@lucide/svelte/icons/check';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
@@ -23,12 +23,25 @@
 		items: [m.help_guide_items, m.help_guide_items_text],
 		suppliers: [m.help_guide_suppliers, m.help_guide_suppliers_text],
 		stock: [m.help_guide_stock, m.help_guide_stock_text],
-		sale: [() => guide.sells ? m.help_guide_sale() : m.help_guide_issue(), () => guide.sells ? m.help_guide_sale_text() : m.help_guide_issue_text()],
+		sale: [
+			() => (guide.sells ? m.help_guide_sale() : m.help_guide_issue()),
+			() =>
+				!guide.sells
+					? m.help_guide_issue_text()
+					: guide.steps.find((s) => s.id === 'sale')?.tour === 'record-sale'
+						? m.help_guide_record_sale_text()
+						: m.help_guide_sale_text()
+		],
 		staff: [m.help_guide_staff, m.help_guide_staff_text],
 		subscription: [m.help_guide_subscription, m.help_guide_subscription_text]
 	} as const;
 
-	const visibleSteps = $derived(guide.steps.filter((s) => { const tour = tourById(s.tour); return tour && kit.canOpen(tour.path); }));
+	const visibleSteps = $derived(
+		guide.steps.filter((s) => {
+			const tour = tourById(s.tour);
+			return tour && kit.canOpen(tour.path);
+		})
+	);
 	const completed = $derived(visibleSteps.filter((s) => s.done).length);
 	const total = $derived(visibleSteps.length);
 	const allDone = $derived(completed === total);
@@ -51,9 +64,9 @@
 				<Sparkles class="size-4" aria-hidden="true" />
 				{m.help_take_welcome_tour()}
 			</Button>
-			<form method="POST" action="?/hideGuide" use:enhance>
+			<ActionForm action="?/hideGuide">
 				<Button type="submit" variant="ghost" size="sm">{m.help_guide_hide()}</Button>
-			</form>
+			</ActionForm>
 		</div>
 	</div>
 
@@ -73,7 +86,10 @@
 		</span>
 	</div>
 
-	{#if kit.canOpen('/dashboard/admin-panel/import')}<a class="mt-4 inline-block text-sm underline" href="/dashboard/admin-panel/import">{m.help_import_start()}</a>{/if}
+	{#if kit.canOpen('/dashboard/admin-panel/import')}<a
+			class="mt-4 inline-block text-sm underline"
+			href="/dashboard/admin-panel/import">{m.help_import_start()}</a
+		>{/if}
 	<ol class="steps">
 		{#each visibleSteps as step, i (step.id)}
 			{@const tour = tourById(step.tour)}
@@ -89,7 +105,9 @@
 					</p>
 					{#if !step.done}<p class="text-sm text-muted-foreground">{text()}</p>{/if}
 				</div>
-				{#if !step.done && !step.ready}<p class="text-xs text-muted-foreground">{m.help_prerequisite()}</p>{/if}
+				{#if !step.done && !step.ready}<p class="text-xs text-muted-foreground">
+						{m.help_prerequisite()}
+					</p>{/if}
 				{#if !step.done && step.ready && tour && kit.canOpen(tour.path)}
 					<Button
 						size="sm"

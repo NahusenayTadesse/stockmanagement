@@ -1,6 +1,6 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Check from '@lucide/svelte/icons/check';
@@ -37,8 +37,10 @@
 	import Notice from '@nahu/admin-kit/components/Notice.svelte';
 	import ConfirmAction from '@nahu/admin-kit/components/ConfirmAction.svelte';
 	import { cents } from '$lib/money';
+	import { useKit } from '@nahu/admin-kit/context';
 
 	let { data } = $props();
+	const kit = useKit();
 
 	const doc = $derived(data.doc);
 	const isDraft = $derived(doc.status === 'draft');
@@ -135,7 +137,8 @@
 		required: false,
 		placeholder: m.stock_line_sale_price_placeholder()
 	};
-	const sells = $derived(Boolean(data.organization?.sellsToCustomers));
+	// An issue is a sale, with prices, only in a business that sells.
+	const sells = $derived(kit.has('sales'));
 	const serials: LookupField = {
 		name: 'serials',
 		label: m.stock_line_serials(),
@@ -352,9 +355,9 @@
 			{/if}
 
 			{#if isDraft && data.canPost && !data.approval?.pending}
-				<form method="POST" action="?/cancel" use:enhance>
+				<ActionForm action="?/cancel">
 					<Button type="submit" variant="outline"><X /> {m.stock_cancel_draft()}</Button>
-				</form>
+				</ActionForm>
 				<ConfirmAction
 					action="?/post"
 					label={m.stock_post()}
@@ -368,12 +371,12 @@
 			{/if}
 
 			{#if data.canReturn && data.canDraft}
-				<form method="POST" action="?/startReturn" use:enhance>
+				<ActionForm action="?/startReturn">
 					<Button type="submit" variant="outline">
 						<Undo2 />
 						{type === 'issue' ? m.common_doc_sales_return() : m.common_doc_purchase_return()}
 					</Button>
-				</form>
+				</ActionForm>
 			{/if}
 
 			{#if doc.status === 'posted' || doc.status === 'in_transit'}
@@ -427,10 +430,10 @@
 			{m.stock_approval_page_suffix()}
 			{#snippet actions()}
 				{#if data.canDraft}
-					<form method="POST" action="?/withdraw" use:enhance>
+					<ActionForm action="?/withdraw">
 						<Button type="submit" size="sm" variant="outline">{m.stock_withdraw_to_change()}</Button
 						>
-					</form>
+					</ActionForm>
 				{/if}
 			{/snippet}
 		</Notice>
@@ -517,7 +520,7 @@
 						{#if data.canPost}
 							<div class="flex flex-wrap gap-2">
 								{#if f.device && f.device.kind !== 'manual'}
-									<form method="POST" action="?/printFiscal" use:enhance>
+									<ActionForm action="?/printFiscal">
 										<Button type="submit" size="sm"
 											><Printer />
 											{f.fiscalStatus === 'failed'
@@ -525,14 +528,9 @@
 												: m.stock_fiscal_print_on()}
 											{f.device.name}</Button
 										>
-									</form>
+									</ActionForm>
 								{/if}
-								<form
-									method="POST"
-									action="?/recordFiscal"
-									use:enhance
-									class="flex flex-wrap gap-2"
-								>
+								<ActionForm action="?/recordFiscal" class="flex flex-wrap gap-2">
 									<Input name="fsNumber" placeholder="FS No." class="h-9 w-32" required />
 									<Input
 										name="machineCode"
@@ -543,7 +541,7 @@
 									<Button type="submit" size="sm" variant="outline"
 										>{m.stock_fiscal_record()}</Button
 									>
-								</form>
+								</ActionForm>
 							</div>
 						{/if}
 					{/if}
@@ -583,13 +581,13 @@
 						{#if !f.einvoiceMode}
 							<p class="text-muted-foreground">{m.stock_einvoice_off()}</p>
 						{:else if data.canPost}
-							<form method="POST" action="?/submitEinvoice" use:enhance>
+							<ActionForm action="?/submitEinvoice">
 								<Button type="submit" size="sm" variant="outline"
 									>{f.einvoiceStatus
 										? m.stock_einvoice_send_again()
 										: m.stock_einvoice_send()}</Button
 								>
-							</form>
+							</ActionForm>
 						{/if}
 					{/if}
 				</div>

@@ -237,7 +237,8 @@ export async function createBusiness(
 	const { orgId, branchId } = await createOrganization(tx, input);
 	await tx
 		.update(organization)
-		.set({ address: input.address, ...input.settings })
+		// A demo business uses every feature, as chosen: it is not asked the setup questions.
+		.set({ address: input.address, featuresChosenAt: new Date(), ...input.settings })
 		.where(eq(organization.id, orgId));
 	await tx
 		.update(branch)
@@ -343,6 +344,8 @@ export async function addUser(
 		branch: string;
 		/** Kept to these branches (by code). Omitted: every branch. */
 		only?: string[];
+		/** Its own password instead of the shared demo one. */
+		password?: string;
 	}
 ) {
 	const [role] = await tx
@@ -366,7 +369,7 @@ export async function addUser(
 		accountId: id,
 		providerId: 'credential',
 		userId: id,
-		password: await hashPassword(PASSWORD)
+		password: await hashPassword(u.password ?? PASSWORD)
 	});
 	for (const code of u.only ?? []) {
 		await tx
@@ -1276,7 +1279,8 @@ function itemId(biz: Business, sku: string) {
 	return id;
 }
 
-type CartSpec = { sku: string; qty: number; unit?: string; price?: number };
+/** Serial-tracked items (phones by IMEI) name the units that leave. */
+type CartSpec = { sku: string; qty: number; unit?: string; price?: number; serials?: string[] };
 
 /** Lines priced as the till would price them for this customer, and what they come to. */
 async function priced(tx: Tx, biz: Business, lines: CartSpec[], customerId: number | null) {
@@ -1301,7 +1305,7 @@ async function priced(tx: Tx, biz: Business, lines: CartSpec[], customerId: numb
 			saleVatRate(settings, it.taxCode),
 			saleTotRate(settings, it.totRate)
 		).gross;
-		return { itemId: it.id, uomId, quantity: l.qty, unitPrice };
+		return { itemId: it.id, uomId, quantity: l.qty, unitPrice, serials: l.serials };
 	});
 	return { lines: out, gross: Math.round(gross * 100) / 100 };
 }
@@ -1443,8 +1447,10 @@ export async function proforma(
 		})
 		.$returningId();
 	const { lines: pricedLines } = await priced(tx, biz, lines, customerId_);
-	for (const l of pricedLines) {
-		await tx.insert(quoteLine).values({ orgId: biz.orgId, quoteId: q.id, ...l });
+	for (const { itemId, uomId, quantity, unitPrice } of pricedLines) {
+		await tx
+			.insert(quoteLine)
+			.values({ orgId: biz.orgId, quoteId: q.id, itemId, uomId, quantity, unitPrice });
 	}
 	const status = head.status ?? 'draft';
 	if (status !== 'draft') {

@@ -4,7 +4,6 @@
 	import Clock from '@lucide/svelte/icons/clock';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
-	import Notice from '@nahu/admin-kit/components/Notice.svelte';
 	import StatCard from '$lib/components/StatCard.svelte';
 	import type { Stat } from '@nahu/admin-kit/components/reports/types';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
@@ -90,16 +89,6 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
-
-	{#if !data.organization?.sellsToCustomers}
-		<Notice tone="warning">
-			{m.sales_customers_off_before()}
-			<a class="underline" href={resolve('/dashboard/admin-panel/business')}
-				>{m.nav_business_profile()}</a
-			>
-			{m.sales_customers_off_after()}
-		</Notice>
-	{/if}
 
 	<div class="grid gap-4 sm:grid-cols-3">
 		{#each tiles as stat (stat.key)}<StatCard {stat} />{/each}

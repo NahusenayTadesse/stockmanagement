@@ -1,6 +1,7 @@
 <script lang="ts">
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
+	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import PageSection from '@nahu/admin-kit/components/PageSection.svelte';
-	import { enhance } from '$app/forms';
 	import Check from '@lucide/svelte/icons/check';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import X from '@lucide/svelte/icons/x';
@@ -63,10 +64,9 @@
 								: m.purchasing_worth_now({ value: formatETB(r.currentValue) })}
 						</p>
 						{#if data.canDecide && !mine}
-							<form
-								method="POST"
+							<ActionForm
 								class="flex flex-col gap-2"
-								use:enhance={() => {
+								submit={() => {
 									busy = r.id;
 									return async ({ update }) => {
 										await update();
@@ -74,7 +74,7 @@
 									};
 								}}
 							>
-								<input type="hidden" name="id" value={r.id} />
+								<HiddenField name="id" value={r.id} />
 								<Textarea name="note" rows={2} placeholder={m.purchasing_note_reject_required()} />
 								<div class="flex gap-2">
 									<Button type="submit" formaction="?/approve" disabled={busy === r.id}>
@@ -91,15 +91,15 @@
 										{m.purchasing_reject()}
 									</Button>
 								</div>
-							</form>
+							</ActionForm>
 						{:else if mine}
-							<form method="POST" action="?/withdraw" use:enhance>
-								<input type="hidden" name="id" value={r.id} />
+							<ActionForm action="?/withdraw">
+								<HiddenField name="id" value={r.id} />
 								<p class="mb-2 text-sm text-muted-foreground">
 									{m.purchasing_you_asked()}
 								</p>
 								<Button type="submit" variant="outline"><Undo2 /> {m.purchasing_withdraw()}</Button>
-							</form>
+							</ActionForm>
 						{/if}
 					</Card.Content>
 				</Card.Root>

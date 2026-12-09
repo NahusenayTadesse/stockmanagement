@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { useKit } from '@nahu/admin-kit/context';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { enhance } from '$app/forms';
 	import Save from '@lucide/svelte/icons/save';
 	import Trash from '@lucide/svelte/icons/trash';
 	import Upload from '@lucide/svelte/icons/upload';
@@ -16,6 +17,7 @@
 	import { businessSchema, logoSchema } from '$lib/schemas/business';
 
 	let { data } = $props();
+	const kit = useKit();
 
 	// svelte-ignore state_referenced_locally
 	const details = createForm(data.form, businessSchema, { resetForm: false });
@@ -70,18 +72,6 @@
 						name="address"
 						label={m.common_address()}
 						placeholder={m.admin_biz_address_placeholder()}
-					/>
-					<InputComp
-						{form}
-						{errors}
-						name="sellsToCustomers"
-						type="select"
-						label={m.admin_biz_customers()}
-						items={[
-							{ value: true, name: m.admin_biz_sells() },
-							{ value: false, name: m.admin_biz_internal() }
-						]}
-						description={m.admin_biz_customers_desc()}
 					/>
 					<InputComp
 						{form}
@@ -149,57 +139,61 @@
 							description={m.admin_biz_tot_desc()}
 						/>
 					{/if}
-					<InputComp
-						{form}
-						{errors}
-						name="maxDiscountPercent"
-						type="number"
-						step="0.1"
-						label={m.admin_biz_discount()}
-						description={m.admin_biz_discount_desc()}
-					/>
-					<InputComp
-						{form}
-						{errors}
-						name="einvoiceMode"
-						type="select"
-						label={m.admin_biz_einvoice()}
-						items={[
-							{ value: '', name: m.common_off() },
-							{ value: 'sandbox', name: m.admin_biz_einv_sandbox() },
-							{ value: 'live', name: m.admin_biz_einv_live() }
-						]}
-						description={m.admin_biz_einv_desc()}
-					/>
-					{#if $form.einvoiceMode === 'live'}
+					{#if kit.has('sales')}
 						<InputComp
 							{form}
 							{errors}
-							name="einvoiceEndpoint"
-							label={m.admin_biz_einv_endpoint()}
-							placeholder={m.admin_biz_einv_endpoint_placeholder()}
+							name="maxDiscountPercent"
+							type="number"
+							step="0.1"
+							label={m.admin_biz_discount()}
+							description={m.admin_biz_discount_desc()}
 						/>
+					{/if}
+					{#if kit.has('fiscal')}
 						<InputComp
 							{form}
 							{errors}
-							name="einvoiceTokenUrl"
-							label={m.admin_biz_einv_token()}
-							description={m.admin_biz_einv_token_desc()}
+							name="einvoiceMode"
+							type="select"
+							label={m.admin_biz_einvoice()}
+							items={[
+								{ value: '', name: m.common_off() },
+								{ value: 'sandbox', name: m.admin_biz_einv_sandbox() },
+								{ value: 'live', name: m.admin_biz_einv_live() }
+							]}
+							description={m.admin_biz_einv_desc()}
 						/>
-						<InputComp
-							{form}
-							{errors}
-							name="einvoiceClientId"
-							label={m.admin_biz_einv_client_id()}
-						/>
-						<InputComp
-							{form}
-							{errors}
-							name="einvoiceSecret"
-							label={m.admin_biz_einv_secret()}
-							placeholder={data.hasEinvoiceSecret ? m.admin_biz_einv_secret_stored() : ''}
-							description={m.admin_biz_einv_secret_desc()}
-						/>
+						{#if $form.einvoiceMode === 'live'}
+							<InputComp
+								{form}
+								{errors}
+								name="einvoiceEndpoint"
+								label={m.admin_biz_einv_endpoint()}
+								placeholder={m.admin_biz_einv_endpoint_placeholder()}
+							/>
+							<InputComp
+								{form}
+								{errors}
+								name="einvoiceTokenUrl"
+								label={m.admin_biz_einv_token()}
+								description={m.admin_biz_einv_token_desc()}
+							/>
+							<InputComp
+								{form}
+								{errors}
+								name="einvoiceClientId"
+								label={m.admin_biz_einv_client_id()}
+							/>
+							<InputComp
+								{form}
+								{errors}
+								name="einvoiceSecret"
+								label={m.admin_biz_einv_secret()}
+								placeholder={data.hasEinvoiceSecret ? m.admin_biz_einv_secret_stored() : ''}
+								description={m.admin_biz_einv_secret_desc()}
+							/>
+						{/if}
 					{/if}
 					<h3 class="mt-2 font-semibold">{m.admin_biz_stock_control()}</h3>
 					<InputComp
@@ -229,45 +223,47 @@
 						]}
 						description={m.admin_biz_res_desc()}
 					/>
-					<p class="text-sm text-muted-foreground">
-						{m.admin_biz_approvals_intro()}
-					</p>
-					<InputComp
-						{form}
-						{errors}
-						name="approveAdjustmentsOver"
-						type="number"
-						step="0.01"
-						label={m.admin_biz_adj_over()}
-					/>
-					<InputComp
-						{form}
-						{errors}
-						name="approveWriteOffs"
-						type="select"
-						label={m.admin_biz_writeoffs()}
-						items={[
-							{ value: false, name: m.admin_biz_wo_limit() },
-							{ value: true, name: m.admin_biz_wo_always() }
-						]}
-						description={m.admin_biz_wo_desc()}
-					/>
-					<InputComp
-						{form}
-						{errors}
-						name="approveCountsOver"
-						type="number"
-						step="0.01"
-						label={m.admin_biz_counts_over()}
-					/>
-					<InputComp
-						{form}
-						{errors}
-						name="approveOrdersOver"
-						type="number"
-						step="0.01"
-						label={m.admin_biz_orders_over()}
-					/>
+					{#if kit.has('approvals')}
+						<p class="text-sm text-muted-foreground">
+							{m.admin_biz_approvals_intro()}
+						</p>
+						<InputComp
+							{form}
+							{errors}
+							name="approveAdjustmentsOver"
+							type="number"
+							step="0.01"
+							label={m.admin_biz_adj_over()}
+						/>
+						<InputComp
+							{form}
+							{errors}
+							name="approveWriteOffs"
+							type="select"
+							label={m.admin_biz_writeoffs()}
+							items={[
+								{ value: false, name: m.admin_biz_wo_limit() },
+								{ value: true, name: m.admin_biz_wo_always() }
+							]}
+							description={m.admin_biz_wo_desc()}
+						/>
+						<InputComp
+							{form}
+							{errors}
+							name="approveCountsOver"
+							type="number"
+							step="0.01"
+							label={m.admin_biz_counts_over()}
+						/>
+						<InputComp
+							{form}
+							{errors}
+							name="approveOrdersOver"
+							type="number"
+							step="0.01"
+							label={m.admin_biz_orders_over()}
+						/>
+					{/if}
 					<Button type="submit" form="details" data-tour="business-save">
 						{#if $delayed}<LoadingBtn name={m.common_saving()} />{:else}<Save />
 							{m.common_save()}{/if}
@@ -289,11 +285,11 @@
 							alt={m.admin_biz_logo_alt({ name: data.org.name })}
 							class="h-24 max-w-48 rounded border bg-white object-contain p-2"
 						/>
-						<form method="POST" action="?/removeLogo" use:enhance>
+						<ActionForm action="?/removeLogo">
 							<Button type="submit" variant="ghost" class="text-destructive"
 								><Trash /> {m.admin_biz_remove()}</Button
 							>
-						</form>
+						</ActionForm>
 					</div>
 				{:else}
 					<p class="text-sm text-muted-foreground">

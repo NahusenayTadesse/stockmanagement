@@ -2,8 +2,8 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import type { SuperForm, SuperValidated } from 'sveltekit-superforms';
 	import InputComp from '@nahu/admin-kit/formComponents/InputComp.svelte';
-	import QuickSupplier from '$lib/components/QuickSupplier.svelte';
-	import QuickCustomer from '$lib/components/QuickCustomer.svelte';
+	import NewSupplier from '$lib/components/quick/NewSupplier.svelte';
+	import NewCustomer from '$lib/components/quick/NewCustomer.svelte';
 	import { ADJUSTMENT_REASONS } from '$lib/format';
 
 	/**
@@ -30,11 +30,11 @@
 		 */
 		destinations?: { value: number; name: string; branchId?: number }[];
 		suppliers: { value: number; name: string }[];
-		/** Present when the viewer may add suppliers: shows "+ New supplier". */
+		/** Present when the viewer may add suppliers: the picker offers "+ Create". */
 		supplierForm?: SuperValidated<Record<string, unknown>>;
 		/** Issues: the customer list, or `null` when the business does not sell (an internal store). */
 		customers?: { value: number; name: string }[] | null;
-		/** Present when the viewer may add customers: shows "+ New customer". */
+		/** Present when the viewer may add customers: the picker offers "+ Create". */
 		customerForm?: SuperValidated<Record<string, unknown>>;
 		/** A draft keeps its type: its lines were entered for it. */
 		lockType?: boolean;
@@ -57,34 +57,18 @@
 		return Boolean(from && to && from.branchId !== undefined && from.branchId !== to.branchId);
 	});
 
-	/**
-	 * Suppliers added from this form, shown at once rather than after the page's data reloads — so
-	 * the one just created is already selected and named in the picker.
-	 */
-	let added = $state<{ value: number; name: string }[]>([]);
-	const supplierItems = $derived([
-		...suppliers,
-		...added.filter((a) => !suppliers.some((s) => s.value === a.value))
-	]);
+	// Made from the pickers' "+ Create" rows, which list and choose the new one themselves.
+	let newSupplier = $state<NewSupplier>();
+	let newCustomer = $state<NewCustomer>();
 
-	function selectNew(created: { value: number; name: string }) {
-		added = [...added, created];
-		$form.supplierId = created.value;
-	}
-
-	// The same for customers added from the issue form.
-	let addedCustomers = $state<{ value: number; name: string }[]>([]);
 	const customerItems = $derived([
 		{ value: 0, name: m.stock_none_walk_in() },
-		...(customers ?? []),
-		...addedCustomers.filter((a) => !(customers ?? []).some((c) => c.value === a.value))
+		...(customers ?? [])
 	]);
-
-	function selectNewCustomer(created: { value: number; name: string }) {
-		addedCustomers = [...addedCustomers, created];
-		$form.customerId = created.value;
-	}
 </script>
+
+{#if supplierForm}<NewSupplier bind:this={newSupplier} />{/if}
+{#if customerForm}<NewCustomer bind:this={newCustomer} />{/if}
 
 {#if !lockType}
 	<InputComp {form} {errors} name="type" type="select" label={m.stock_col_type()} items={TYPES} />
@@ -92,20 +76,16 @@
 <InputComp {form} {errors} name="docDate" type="date" label={m.common_date()} year required />
 
 {#if type === 'receipt'}
-	<div class="flex flex-col gap-2">
-		<InputComp
-			{form}
-			{errors}
-			name="supplierId"
-			type="combo"
-			label={m.stock_supplier()}
-			items={supplierItems}
-			required
-		/>
-		{#if supplierForm}
-			<QuickSupplier form={supplierForm} onCreated={selectNew} />
-		{/if}
-	</div>
+	<InputComp
+		{form}
+		{errors}
+		name="supplierId"
+		type="combo"
+		label={m.stock_supplier()}
+		items={suppliers}
+		required
+		create={supplierForm ? async (typed) => newSupplier?.open(typed) : undefined}
+	/>
 {/if}
 
 {#if type !== 'receipt' && type !== 'sales_return'}
@@ -184,20 +164,16 @@
 {/if}
 {#if type === 'issue'}
 	{#if customers}
-		<div class="flex flex-col gap-2">
-			<InputComp
-				{form}
-				{errors}
-				name="customerId"
-				type="combo"
-				label={m.stock_customer_optional()}
-				items={customerItems}
-				description={m.stock_customer_hint()}
-			/>
-			{#if customerForm}
-				<QuickCustomer form={customerForm} onCreated={selectNewCustomer} />
-			{/if}
-		</div>
+		<InputComp
+			{form}
+			{errors}
+			name="customerId"
+			type="combo"
+			label={m.stock_customer_optional()}
+			items={customerItems}
+			description={m.stock_customer_hint()}
+			create={customerForm ? async (typed) => newCustomer?.open(typed) : undefined}
+		/>
 	{/if}
 	<InputComp
 		{form}

@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import { renderSnippet } from '@nahu/admin-kit/components/ui/data-table/index.js';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
+	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
+	import { Textarea } from '@nahu/admin-kit/components/ui/textarea/index.js';
 	import { moneyCell } from '$lib/table';
 	import { m } from '$lib/paraglide/messages.js';
 
@@ -59,15 +61,15 @@
 {#snippet returningCell(r: Line)}
 	{#if editable}
 		{#if r.serials}
-			<textarea
+			<Textarea
 				name="serials_{r.id}"
 				rows={Math.min(6, r.serials.split('\n').length)}
+				value={r.serials}
 				aria-label={m.stock_serials_back_aria({ item: r.item })}
-				class="w-48 rounded-md border bg-background px-2 py-1 font-mono text-xs"
-				>{r.serials}</textarea
-			>
+				class="w-48 px-2 py-1 font-mono text-xs md:text-xs"
+			/>
 		{:else}
-			<input
+			<Input
 				name="qty_{r.id}"
 				type="number"
 				min="0"
@@ -75,7 +77,7 @@
 				step="any"
 				value={r.quantity}
 				aria-label={m.stock_qty_back_aria({ item: r.item })}
-				class="h-9 w-24 rounded-md border bg-background px-2 text-right"
+				class="inline-flex w-24 px-2 text-right"
 			/>
 		{/if}
 	{:else}
@@ -84,10 +86,9 @@
 	<span class="ml-1 text-xs text-muted-foreground">{r.unit}</span>
 {/snippet}
 
-<form
-	method="POST"
+<ActionForm
 	action="?/saveReturn"
-	use:enhance={() =>
+	submit={() =>
 		async ({ update }) =>
 			update({ reset: false })}
 	class="flex flex-col gap-3"
@@ -102,4 +103,4 @@
 	{#if editable && lines.length}
 		<Button type="submit" class="self-start" variant="outline">{m.stock_save_quantities()}</Button>
 	{/if}
-</form>
+</ActionForm>

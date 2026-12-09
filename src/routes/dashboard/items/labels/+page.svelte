@@ -8,6 +8,8 @@
 	import * as Card from '@nahu/admin-kit/components/ui/card/index.js';
 	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
 	import { Label } from '@nahu/admin-kit/components/ui/label/index.js';
+	import * as RadioGroup from '@nahu/admin-kit/components/ui/radio-group/index.js';
+	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import { formatETB } from '@nahu/admin-kit/global';
 
 	let { data } = $props();
@@ -32,6 +34,12 @@
 	});
 	const chosen = $derived(data.items.filter((i) => (copies[i.id] ?? 0) > 0));
 	const total = $derived(chosen.reduce((s, i) => s + copies[i.id], 0));
+	const receiptItems = $derived(
+		data.receipts.map((r) => ({
+			value: String(r.id),
+			name: `${r.number} · ${r.docDate} · ${r.supplier ?? ''}`
+		}))
+	);
 	const bare = $derived(data.items.filter((i) => !i.hasBarcode).length);
 
 	const printUrl = $derived(
@@ -65,20 +73,26 @@
 		{/if}
 	</PageHeader>
 
-	<fieldset class="flex flex-wrap gap-2">
+	<fieldset>
 		<legend class="mb-2 text-sm font-medium">{m.stock_label()}</legend>
-		<label
-			class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-primary/5"
+		<RadioGroup.Root
+			class="flex flex-wrap gap-2"
+			name="type"
+			bind:value={() => type, (next) => (type = next as typeof type)}
 		>
-			<input type="radio" name="type" value="shelf" bind:group={type} />
-			{m.stock_shelf_label()}
-		</label>
-		<label
-			class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-primary/5"
-		>
-			<input type="radio" name="type" value="item" bind:group={type} />
-			{m.stock_item_label()}
-		</label>
+			<label
+				class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
+			>
+				<RadioGroup.Item value="shelf" />
+				{m.stock_shelf_label()}
+			</label>
+			<label
+				class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
+			>
+				<RadioGroup.Item value="item" />
+				{m.stock_item_label()}
+			</label>
+		</RadioGroup.Root>
 	</fieldset>
 
 	<div class="grid gap-4 lg:grid-cols-2">
@@ -170,16 +184,13 @@
 				<Card.Content class="flex flex-col gap-3">
 					<div class="flex flex-col gap-2">
 						<Label for="receipt">{m.stock_receipt()}</Label>
-						<select
+						<SelectComp
 							id="receipt"
+							name="receipt"
+							items={receiptItems}
 							bind:value={receipt}
-							class="h-9 rounded-md border bg-background px-3 text-sm"
-						>
-							<option value="">{m.stock_choose_receipt()}</option>
-							{#each data.receipts as r (r.id)}
-								<option value={String(r.id)}>{r.number} · {r.docDate} · {r.supplier ?? ''}</option>
-							{/each}
-						</select>
+							placeholder={m.stock_choose_receipt()}
+						/>
 					</div>
 					<div>
 						<Button href={receipt ? receiptUrl : undefined} disabled={!receipt} target="_blank">

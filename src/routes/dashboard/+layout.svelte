@@ -16,7 +16,7 @@
 	import TourRunner from '$lib/components/help/TourRunner.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { access } from '$lib/access';
-	import { ENTITIES, NAVIGATION } from '$lib/navigation';
+	import { APPS, ENTITIES } from '$lib/navigation';
 
 	let { data, children } = $props();
 
@@ -49,26 +49,25 @@
 	});
 
 	/**
-	 * An internal store that never sells has no use for the customer list. A business whose
-	 * subscription has lapsed has no menu at all: every page would only lead back to Subscription.
+	 * A business whose subscription has lapsed has no apps at all: every page would only lead back
+	 * to Subscription. The screens of features the business turned off leave by `features`.
 	 */
-	const navigation = $derived(
-		data.subscription && !data.subscription.allowed
-			? []
-			: data.organization?.sellsToCustomers
-				? NAVIGATION
-				: NAVIGATION.filter((entry) => entry.url !== '/dashboard/customers')
-	);
+	const apps = $derived(data.subscription && !data.subscription.allowed ? [] : APPS);
 </script>
 
 <KitProvider
 	{access}
-	{navigation}
+	{apps}
 	entities={ENTITIES}
 	permList={data.permList}
 	isSuperAdmin={data.isSuperAdmin}
+	features={data.features}
 >
-	<a href="#dashboard-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-primary focus:p-3 focus:text-primary-foreground">{m.site_skip_to_content()}</a>
+	<a
+		href="#dashboard-content"
+		class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-primary focus:p-3 focus:text-primary-foreground"
+		>{m.site_skip_to_content()}</a
+	>
 	<Sidebar.Provider>
 		<AppSidebar
 			name={data.organization?.name ?? m.common_dashboard()}

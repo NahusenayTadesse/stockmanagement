@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useKit } from '@nahu/admin-kit/context';
 	import { m } from '$lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -13,16 +14,20 @@
 	import { cardColumns, heldColumns, stockColumns } from './columns';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import PageSection from '@nahu/admin-kit/components/PageSection.svelte';
+	import ImageViewer from '@nahu/admin-kit/components/ImageViewer.svelte';
+	import { fileUrl } from '@nahu/admin-kit/files';
 	import KitComponents from './KitComponents.svelte';
 	import Variants from './Variants.svelte';
 	import ReorderRules from './ReorderRules.svelte';
 
 	let { data } = $props();
+	const kit = useKit();
 
 	const it = $derived(data.item);
 	/** In the Amharic interface, the item's Amharic name leads when it has one. */
 	const title = $derived(getLocale() === 'am' && it.nameAm ? it.nameAm : it.name);
 	const total = $derived(data.stock.reduce((sum, r) => sum + Number(r.quantity), 0));
+	let viewing = $state(false);
 
 	const flags = $derived(
 		(
@@ -112,7 +117,24 @@
 
 	<div class="grid gap-6 lg:grid-cols-2">
 		<Card.Root>
-			<Card.Content><SingleTable singleTable={details} /></Card.Content>
+			<Card.Content class="flex flex-col gap-4">
+				{#if it.image}
+					<!-- Neutral tile, so a product shot on white and one on black both read. -->
+					<button
+						type="button"
+						onclick={() => (viewing = true)}
+						class="flex h-56 items-center justify-center overflow-hidden rounded-lg border bg-muted p-2 hover:ring-2 hover:ring-ring/50"
+					>
+						<img
+							src={fileUrl(it.image)}
+							alt={m.stock_item_photo_alt({ name: it.name })}
+							class="max-h-full w-auto object-contain"
+						/>
+					</button>
+					<ImageViewer images={[fileUrl(it.image)]} bind:open={viewing} title={it.name} />
+				{/if}
+				<SingleTable singleTable={details} />
+			</Card.Content>
 		</Card.Root>
 
 		<div class="flex flex-col gap-6">
@@ -156,39 +178,41 @@
 				</Card.Content>
 			</Card.Root>
 
-			<Card.Root>
-				<Card.Header>
-					<Card.Title>{m.stock_barcodes()}</Card.Title>
-				</Card.Header>
-				<Card.Content>
-					<LookupSection
-						config={{
-							entity: m.stock_barcode(),
-							plural: m.stock_barcodes(),
-							fields: [
-								{ name: 'code', label: m.stock_col_code(), type: 'text' },
-								{
-									name: 'uomId',
-									label: m.stock_identifies(),
-									type: 'reference',
-									options: 'unitList',
-									display: 'unit',
-									picker: 'select',
-									required: false
-								}
-							]
-						}}
-						rows={data.barcodes.rows}
-						addForm={data.barcodes.addForm}
-						editForm={data.barcodes.editForm}
-						canDelete={data.canManage}
-						options={barcodeUnitOptions}
-						actions={{ add: '?/addBarcode', edit: '?/editBarcode', delete: '?/deleteBarcode' }}
-						schemas={{ add: barcodeAdd, edit: barcodeEdit }}
-						readonly={!data.canManage}
-					/>
-				</Card.Content>
-			</Card.Root>
+			{#if kit.has('barcodes')}
+				<Card.Root>
+					<Card.Header>
+						<Card.Title>{m.stock_barcodes()}</Card.Title>
+					</Card.Header>
+					<Card.Content>
+						<LookupSection
+							config={{
+								entity: m.stock_barcode(),
+								plural: m.stock_barcodes(),
+								fields: [
+									{ name: 'code', label: m.stock_col_code(), type: 'text' },
+									{
+										name: 'uomId',
+										label: m.stock_identifies(),
+										type: 'reference',
+										options: 'unitList',
+										display: 'unit',
+										picker: 'select',
+										required: false
+									}
+								]
+							}}
+							rows={data.barcodes.rows}
+							addForm={data.barcodes.addForm}
+							editForm={data.barcodes.editForm}
+							canDelete={data.canManage}
+							options={barcodeUnitOptions}
+							actions={{ add: '?/addBarcode', edit: '?/editBarcode', delete: '?/deleteBarcode' }}
+							schemas={{ add: barcodeAdd, edit: barcodeEdit }}
+							readonly={!data.canManage}
+						/>
+					</Card.Content>
+				</Card.Root>
+			{/if}
 		</div>
 	</div>
 
@@ -207,7 +231,7 @@
 		</PageSection>
 	{/if}
 
-	{#if !data.parent}
+	{#if !data.parent && (kit.has('variants') || data.variants.length)}
 		<PageSection title={m.stock_variants()}>
 			<Variants variants={data.variants} form={data.variantForm} unit={data.base?.symbol} />
 		</PageSection>

@@ -6,11 +6,11 @@
 import { m } from '$lib/paraglide/messages.js';
 
 import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { orgHas } from '$lib/server/features';
 import { db } from '$lib/server/db';
 import { qualified } from '$lib/server/db/sql';
 import {
 	customer,
-	organization,
 	paymentMethod,
 	stockDocument,
 	stockMovement,
@@ -149,13 +149,12 @@ export async function checkCustomer(orgId: number, id: number, reader: Reader = 
 	return row ?? false;
 }
 
-/** Whether the business sells to customers at all (an internal store does not). */
+/**
+ * Whether the business keeps customers (the Customers feature). An internal store, or a shop
+ * whose buyers are all walk-ins, turns it off.
+ */
 export async function sellsToCustomers(orgId: number) {
-	const [org] = await db
-		.select({ on: organization.sellsToCustomers })
-		.from(organization)
-		.where(eq(organization.id, orgId));
-	return org?.on ?? false;
+	return orgHas(orgId, 'customers');
 }
 
 /** The customer picker's options, or `null` when the business does not sell. */

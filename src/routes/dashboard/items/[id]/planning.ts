@@ -47,15 +47,17 @@ export async function planningSection(orgId: number, it: Item, locals: App.Local
 	return {
 		rules: rules.filter((r) => inScope(scope, r.branchId)),
 		ruleLocations: locations,
-		held: held.filter((h) => names.has(h.locationId)).map((h) => ({
-			...h,
-			location: names.get(h.locationId) ?? '—',
-			for: h.quoteId
-				? m.stock_held_proforma({ number: h.quoteNumber ?? `#${h.quoteId}` })
-				: m.stock_held_requisition({
-						number: h.requisitionNumber ?? `#${h.requisitionId}`
-					}) + (h.department ? ` (${h.department})` : '')
-		}))
+		held: held
+			.filter((h) => names.has(h.locationId))
+			.map((h) => ({
+				...h,
+				location: names.get(h.locationId) ?? '—',
+				for: h.quoteId
+					? m.stock_held_proforma({ number: h.quoteNumber ?? `#${h.quoteId}` })
+					: m.stock_held_requisition({
+							number: h.requisitionNumber ?? `#${h.requisitionId}`
+						}) + (h.department ? ` (${h.department})` : '')
+			}))
 	};
 }
 
@@ -115,8 +117,12 @@ export const planningActions = {
 	deleteRule: async (event: RequestEvent) => {
 		const { orgId, it, data } = await ruleTarget(event);
 		const allowed = await locationOptions(orgId, await branchScope(event.locals));
-		const [rule] = await db.select().from(reorderRule).where(and(eq(reorderRule.id, Number(data.get('id'))), eq(reorderRule.orgId, orgId)));
-		if (!rule || !allowed.some((l) => l.value === rule.locationId)) throw new WriteRefused('id', m.admin_scope_not_found());
+		const [rule] = await db
+			.select()
+			.from(reorderRule)
+			.where(and(eq(reorderRule.id, Number(data.get('id'))), eq(reorderRule.orgId, orgId)));
+		if (!rule || !allowed.some((l) => l.value === rule.locationId))
+			throw new WriteRefused('id', m.admin_scope_not_found());
 		await db
 			.delete(reorderRule)
 			.where(

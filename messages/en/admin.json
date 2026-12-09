@@ -591,5 +591,19 @@
 	"admin_quick_actions": "Start a task",
 	"admin_period": "Money period",
 	"admin_shared_credit": "Customer credit covers the whole business.",
-	"admin_stock_now": "Stock is current; the period applies to money totals."
+	"admin_stock_now": "Stock is current; the period applies to money totals.",
+	"admin_task_quotes_open": "Proformas awaiting an answer",
+	"admin_task_shifts_open": "Till shifts still open",
+	"admin_task_over_limit": "Customers over their credit limit",
+	"admin_task_expiring": "Lots expiring soon",
+	"admin_task_drafts": "Draft stock documents",
+	"admin_task_requisitions": "Requisitions to approve",
+	"admin_task_counts_open": "Stock counts in progress",
+	"admin_task_reorder": "Items to reorder",
+	"admin_task_orders_open": "Orders awaiting delivery",
+	"admin_task_unverified": "Payments not yet verified",
+	"admin_home_apps_intro": "Pick what you want to work on.",
+	"admin_overview_intro": "Stock, money and credit at a glance, for one branch or all of them.",
+	"admin_new_category": "New category",
+	"admin_new_unit": "New unit of measure"
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { SuperForm } from 'sveltekit-superforms';
 	import InputComp from '@nahu/admin-kit/formComponents/InputComp.svelte';
+	import { useKit } from '@nahu/admin-kit/context';
 	import { m } from '$lib/paraglide/messages.js';
 
 	/** A customer's fields, shared by the full form, the quick-add dialog and the edit dialog. */
@@ -20,6 +21,8 @@
 		/** The business's price lists, when it has any. */
 		priceLists?: { value: number; name: string }[];
 	} = $props();
+
+	const kit = useKit();
 </script>
 
 <InputComp
@@ -66,26 +69,28 @@
 		placeholder={m.sales_tin_placeholder()}
 	/>
 	<InputComp {form} {errors} id="{idPrefix}note" name="note" label={m.sales_note_optional()} />
-	<InputComp
-		{form}
-		{errors}
-		id="{idPrefix}creditLimit"
-		name="creditLimit"
-		type="number"
-		step="0.01"
-		label={m.sales_credit_limit_field()}
-		description={m.sales_credit_limit_hint()}
-	/>
-	<InputComp
-		{form}
-		{errors}
-		id="{idPrefix}creditDays"
-		name="creditDays"
-		type="number"
-		label={m.sales_days_to_pay()}
-		description={m.sales_days_to_pay_hint()}
-	/>
-	{#if priceLists.length}
+	{#if kit.has('credit')}
+		<InputComp
+			{form}
+			{errors}
+			id="{idPrefix}creditLimit"
+			name="creditLimit"
+			type="number"
+			step="0.01"
+			label={m.sales_credit_limit_field()}
+			description={m.sales_credit_limit_hint()}
+		/>
+		<InputComp
+			{form}
+			{errors}
+			id="{idPrefix}creditDays"
+			name="creditDays"
+			type="number"
+			label={m.sales_days_to_pay()}
+			description={m.sales_days_to_pay_hint()}
+		/>
+	{/if}
+	{#if priceLists.length && kit.has('priceLists')}
 		<InputComp
 			{form}
 			{errors}

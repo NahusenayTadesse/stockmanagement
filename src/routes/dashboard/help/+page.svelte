@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Search from '@lucide/svelte/icons/search';
@@ -11,6 +11,7 @@
 	import Notice from '@nahu/admin-kit/components/Notice.svelte';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
+	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import { Switch } from '@nahu/admin-kit/components/ui/switch/index.js';
 	import { Label } from '@nahu/admin-kit/components/ui/label/index.js';
 	import { useKit } from '@nahu/admin-kit/context';
@@ -51,6 +52,11 @@
 		clerk: m.help_role_clerk,
 		department: m.help_role_department
 	};
+
+	const roleItems = [
+		{ value: '', name: m.help_filter_role_any() },
+		...HELP_ROLES.map((r) => ({ value: r, name: ROLE_LABELS[r]() }))
+	];
 
 	// Built once: an article's text never changes, only what is being looked for.
 	const haystacks = new Map(HELP_TOPICS.map((topic) => [topic.id, searchText(topic)]));
@@ -105,9 +111,9 @@
 		<Notice tone="info" title={m.help_guide_title()}>
 			{m.help_guide_hidden_note()}
 			{#snippet actions()}
-				<form method="POST" action="?/showGuide" use:enhance>
+				<ActionForm action="?/showGuide">
 					<Button type="submit" size="sm" variant="outline">{m.help_guide_show()}</Button>
-				</form>
+				</ActionForm>
 			{/snippet}
 		</Notice>
 	{/if}
@@ -126,50 +132,56 @@
 				class="h-11 pr-10 pl-9"
 			/>
 			{#if query}
-				<button
-					type="button"
-					class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+				<Button
+					variant="ghost"
+					size="icon"
+					class="absolute top-1/2 right-2 size-7 -translate-y-1/2 text-muted-foreground"
 					aria-label={m.help_search_clear()}
 					onclick={() => (query = '')}
 				>
 					<X class="size-4" />
-				</button>
+				</Button>
 			{/if}
 		</div>
 
 		<div class="flex flex-wrap gap-2" role="group" aria-label={m.help_filter_area()}>
-			<button
-				type="button"
-				class="chip"
+			<Button
+				size="sm"
+				variant={section === '' ? 'default' : 'outline'}
+				class="rounded-full"
 				aria-pressed={section === ''}
 				onclick={() => (section = '')}
 			>
 				{m.help_filter_all()} <span class="count">{beforeSection.length}</span>
-			</button>
+			</Button>
 			{#each HELP_SECTIONS as s (s.id)}
-				<button
-					type="button"
-					class="chip"
+				<Button
+					size="sm"
+					variant={section === s.id ? 'default' : 'outline'}
+					class="rounded-full"
 					aria-pressed={section === s.id}
 					disabled={!countIn(s.id)}
 					onclick={() => (section = section === s.id ? '' : s.id)}
 				>
 					<s.icon class="size-4" aria-hidden="true" />
 					{say(s.title)} <span class="count">{countIn(s.id)}</span>
-				</button>
+				</Button>
 			{/each}
 		</div>
 
 		<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-			<label class="flex items-center gap-2 text-sm">
-				{m.help_filter_role()}
-				<select bind:value={role} class="h-9 rounded-md border bg-background px-2 text-sm">
-					<option value="">{m.help_filter_role_any()}</option>
-					{#each HELP_ROLES as r (r)}
-						<option value={r}>{ROLE_LABELS[r]()}</option>
-					{/each}
-				</select>
-			</label>
+			<div class="flex items-center gap-2">
+				<Label for="help-role" class="text-sm font-normal">{m.help_filter_role()}</Label>
+				<div class="w-44">
+					<SelectComp
+						id="help-role"
+						name=""
+						items={roleItems}
+						bind:value={() => role, (next) => (role = next as HelpRole | '')}
+						label={m.help_filter_role()}
+					/>
+				</div>
+			</div>
 			<div class="flex items-center gap-2">
 				<Switch id="help-mine" bind:checked={mine} />
 				<Label for="help-mine" class="text-sm font-normal">{m.help_filter_mine()}</Label>
@@ -285,27 +297,6 @@
 		border-radius: 10px;
 		background: var(--card);
 	}
-	.chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.35rem 0.75rem;
-		border: 1px solid var(--border);
-		border-radius: 999px;
-		font-size: 0.875rem;
-	}
-	.chip:hover:not(:disabled) {
-		border-color: var(--foreground);
-	}
-	.chip[aria-pressed='true'] {
-		border-color: var(--primary);
-		background: var(--primary);
-		color: var(--primary-foreground);
-	}
-	.chip:disabled {
-		opacity: 0.45;
-	}
-	.chip:focus-visible,
 	.topic-head:focus-visible {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;

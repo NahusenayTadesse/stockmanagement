@@ -4,6 +4,7 @@
  *
  * Plain database code: the till, proformas and the seed all use it.
  */
+import { orgHas } from '$lib/server/features';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { customer, item, priceListItem } from '$lib/server/db/schema';
@@ -14,7 +15,7 @@ type Reader = Pick<typeof db, 'select'>;
 
 /** The price list a customer buys on, if any. */
 export async function priceListOf(orgId: number, customerId: number | null, reader: Reader = db) {
-	if (!customerId) return null;
+	if (!customerId || !(await orgHas(orgId, 'priceLists', reader))) return null;
 	const [c] = await reader
 		.select({ priceListId: customer.priceListId })
 		.from(customer)

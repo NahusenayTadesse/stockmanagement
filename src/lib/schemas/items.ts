@@ -5,6 +5,20 @@ import { STORAGE_CONDITIONS, TAX_CODES } from '$lib/constants';
 
 const flag = z.boolean().default(false);
 
+/** What an item photo may be: the kit's file store serves these as pictures. */
+export const ITEM_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+export const MAX_ITEM_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/**
+ * The item's photo, optional on add and edit. The upload field shrinks it to about 1MB in the
+ * browser; the server keeps the stored one when an edit sends none.
+ */
+const itemImage = z
+	.file()
+	.refine((f) => f.size <= MAX_ITEM_IMAGE_BYTES, { error: () => m.stock_v_image_size() })
+	.refine((f) => ITEM_IMAGE_TYPES.includes(f.type), { error: () => m.stock_v_image_type() })
+	.optional();
+
 export const itemAdd = z.object({
 	name: z
 		.string()
@@ -55,6 +69,7 @@ export const itemAdd = z.object({
 		.nullable()
 		.default(null),
 	weightKg: z.number().min(0).nullable().default(null),
+	image: itemImage,
 	status: z.boolean().default(true)
 });
 export const itemEdit = itemAdd.extend({ id: z.coerce.number() });

@@ -140,7 +140,7 @@
 	"stock_fiscal_printed": "የታተመ",
 	"stock_fiscal_failed": "አልተሳካም",
 	"stock_fiscal_waiting": "የFS ቁጥሩን በመጠባበቅ ላይ",
-	"stock_fiscal_no_device": "ለዚህ ቅርንጫፍ የፊስካል ማሽን አልተዘጋጀም (የአስተዳደር ገጽ → የፊስካል ማሽኖች)።",
+	"stock_fiscal_no_device": "ለዚህ ቅርንጫፍ የፊስካል ማሽን አልተዘጋጀም (ቅንብሮች → የፊስካል ማሽኖች)።",
 	"stock_fiscal_try_again": "እንደገና ሞክር",
 	"stock_fiscal_print_on": "አትም በ",
 	"stock_fiscal_record": "መዝግብ",
@@ -344,7 +344,7 @@
 	"stock_err_tick_lot": "ቢያንስ አንድ ሎት ይምረጡ።",
 	"stock_err_no_stock_left": "ከእነዚያ ሎቶች ውስጥ በዚያ ቦታ ክምችት የቀረው የለም።",
 	"stock_err_expiry_serial": "{item} በሲሪያል ቁጥር ይከታተላል፤ ትክክለኛዎቹ ዕቃዎች እንዲጠቀሱ ሰነዱን በእጅ ያዘጋጁ።",
-	"stock_err_no_quarantine": "የኳራንቲን ቦታ የለም። መጀመሪያ በየአስተዳደር ገጽ → ቦታዎች ስር አንድ (ዓይነት፦ ኳራንቲን) ይጨምሩ።",
+	"stock_err_no_quarantine": "የኳራንቲን ቦታ የለም። መጀመሪያ በቅንብሮች → ቦታዎች ስር አንድ (ዓይነት፦ ኳራንቲን) ይጨምሩ።",
 	"stock_note_moved_out": "ጊዜው ያለፈበት ወይም በቅርቡ የሚያበቃ ክምችት ከሽያጭ ወጥቷል።",
 	"stock_note_written_off": "ጊዜው ያለፈበት ክምችት ከሂሳብ ተሰርዟል።",
 	"stock_err_already_quarantine": "እነዚያ ሎቶች አስቀድመው በኳራንቲን ውስጥ ናቸው።",
@@ -677,5 +677,9 @@
 	"stock_einvoice_st_rejected": "ውድቅ ተደርጓል",
 	"stock_einvoice_st_failed": "አልተሳካም",
 	"stock_einvoice_st_cancelled": "ተሰርዟል",
-	"stock_counted_of": "ከ{total} ውስጥ"
+	"stock_counted_of": "ከ{total} ውስጥ",
+	"stock_f_image": "ፎቶ (አማራጭ)",
+	"stock_v_image_size": "ፎቶው ከ5 ሜባ መብለጥ የለበትም።",
+	"stock_v_image_type": "PNG፣ JPEG ወይም WebP ምስል ይምረጡ።",
+	"stock_item_photo_alt": "የ{name} ፎቶ"
 }

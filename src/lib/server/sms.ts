@@ -14,6 +14,7 @@
  *
  * Plain database code: no SvelteKit imports beyond `$env`, so the seed and cron can use it.
  */
+import { orgHas } from '$lib/server/features';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
 import { localToday } from '@nahu/admin-kit/time';
@@ -129,7 +130,9 @@ export async function smsSettings(orgId: number, conn: Conn = db) {
 		})
 		.from(organization)
 		.where(eq(organization.id, orgId));
-	return org ?? null;
+	if (!org) return null;
+	// Turned off as a feature: off, whatever the SMS page says, so nothing is sent.
+	return (await orgHas(orgId, 'sms', conn)) ? org : { ...org, enabled: false };
 }
 
 type SendInput = {

@@ -88,6 +88,11 @@ export const item = mysqlTable(
 			onDelete: 'set null'
 		}),
 		variantLabel: varchar('variant_label', { length: 80 }),
+		/**
+		 * Stored file name of the item's photo (the kit's file store). Optional. Shown in the item
+		 * list, on the item's page and on the till's tiles. A variant starts with its parent's.
+		 */
+		image: varchar('image', { length: 100 }),
 
 		// ── What the item is ──────────────────────────────────────────────────────────────────
 		/** False for services: nothing is counted and no ledger rows are written. */
