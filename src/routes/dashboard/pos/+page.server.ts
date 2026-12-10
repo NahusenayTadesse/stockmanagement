@@ -28,6 +28,7 @@ import { saleHasWarranty } from '$lib/server/warranty';
 import { afterSale } from '$lib/server/afterSale';
 import { attempt, refusal } from '$lib/server/actions';
 import { checkoutPayload } from '$lib/schemas/pos';
+import { attachReceipts, postedReceipts } from '$lib/server/transactions';
 import { smsSettings } from '$lib/server/sms';
 import { m } from '$lib/paraglide/messages.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -186,14 +187,16 @@ export const actions: Actions = {
 		requirePermission(event.locals, 'pos.use');
 		const orgId = orgIdOf(event.locals);
 		const userId = event.locals.user!.id;
+		const data = await event.request.formData();
 		let payload;
 		try {
-			payload = checkoutPayload.parse(
-				JSON.parse(String((await event.request.formData()).get('payload')))
-			);
+			payload = checkoutPayload.parse(JSON.parse(String(data.get('payload'))));
 		} catch {
 			return refusal(m.sales_err_sale_unreadable(), 400);
 		}
+		// Screenshots of transfers, by payment line: refused before anything is sold.
+		const receipts = postedReceipts(data);
+		if (typeof receipts === 'string') return refusal(receipts, 400);
 		const shift = await currentShift(orgId, userId);
 		if (!shift) return refusal(m.sales_err_open_shift_first(), 409);
 		const [org] = await db
@@ -205,8 +208,8 @@ export const actions: Actions = {
 		let sale!: Awaited<ReturnType<typeof checkout>>;
 		let replayed = false;
 		const posted = await attempt(event, async () => {
-			const answer = await db.transaction((tx) =>
-				checkoutOnce(
+			const answer = await db.transaction(async (tx) => {
+				const done = await checkoutOnce(
 					tx,
 					{
 						orgId,
@@ -223,8 +226,17 @@ export const actions: Actions = {
 					},
 					payload.requestKey,
 					createHash('sha256').update(JSON.stringify(payload)).digest('hex')
-				)
-			);
+				);
+				if (!done.replayed) {
+					await attachReceipts(tx, {
+						orgId,
+						userId,
+						files: receipts,
+						paymentIds: done.sale.paymentIds
+					});
+				}
+				return done;
+			});
 			sale = answer.sale;
 			replayed = answer.replayed;
 			return null;

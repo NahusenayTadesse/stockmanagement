@@ -2,6 +2,7 @@
  * Money: recording it, checking it, listing it. Every query is filtered by the business first.
  */
 
+import { createHash } from 'node:crypto';
 import { ownsReceipt } from '$lib/server/billing/payments';
 import { and, asc, desc, eq, gte, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { m } from '$lib/paraglide/messages.js';
@@ -26,6 +27,7 @@ import {
 } from '$lib/server/db/schema';
 import { ethiopianFiscalYear } from '$lib/server/stock/math';
 import { TRANSACTION_DIRECTIONS, TRANSACTION_PURPOSES, TRANSACTION_STATUSES } from '$lib/constants';
+import { attachment } from '$lib/schemas/transactions';
 import type { Tx } from '$lib/server/stock/post';
 import { cents, round4 } from '$lib/money';
 import { factorIn, packsOf } from '$lib/server/units';
@@ -401,11 +403,19 @@ export async function checkTransaction(
 	};
 }
 
+/** SHA-256 of a file's bytes: how Check receipts spots one screenshot sent for two payments. */
+export async function fileHashOf(file: Blob) {
+	return createHash('sha256')
+		.update(Buffer.from(await file.arrayBuffer()))
+		.digest('hex');
+}
+
 /** Stores an uploaded file with the kit's file store and files it under the transaction. */
 export async function addAttachment(
 	writer: Writer,
 	input: { orgId: number; transactionId: number; file: File; userId?: string }
 ) {
+	const fileHash = await fileHashOf(input.file);
 	const fileName = await saveUploadedFile(input.file);
 	await writer.insert(transactionAttachment).values({
 		orgId: input.orgId,
@@ -414,9 +424,45 @@ export async function addAttachment(
 		originalName: input.file.name.slice(0, 255),
 		mimeType: input.file.type,
 		sizeBytes: input.file.size,
+		fileHash,
 		uploadedBy: input.userId ?? null
 	});
 	return fileName;
+}
+
+/**
+ * The receipts posted with a sale, one per payment line: `receipt_0` for the first payment,
+ * `receipt_1` for the second. Empty file inputs are left out. Each is checked as any attachment
+ * is; the first one refused gives the message to show.
+ */
+export function postedReceipts(data: FormData): Map<number, File> | string {
+	const files = new Map<number, File>();
+	for (const [key, value] of data.entries()) {
+		const match = /^receipt_(\d{1,2})$/.exec(key);
+		if (!match || !(value instanceof File) || value.size === 0) continue;
+		const checked = attachment.safeParse(value);
+		if (!checked.success) return checked.error.issues[0]?.message ?? m.sales_file_types();
+		files.set(Number(match[1]), value);
+	}
+	return files;
+}
+
+/** Files each posted receipt under the transaction its payment line became. */
+export async function attachReceipts(
+	writer: Writer,
+	input: {
+		orgId: number;
+		userId?: string;
+		files: Map<number, File>;
+		/** By payment line: the transaction it was recorded as, or null for a line with nothing paid. */
+		paymentIds: (number | null)[];
+	}
+) {
+	for (const [index, file] of input.files) {
+		const transactionId = input.paymentIds[index];
+		if (!transactionId) continue;
+		await addAttachment(writer, { orgId: input.orgId, transactionId, file, userId: input.userId });
+	}
 }
 
 /**

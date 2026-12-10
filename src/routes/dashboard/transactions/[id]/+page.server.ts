@@ -31,6 +31,7 @@ import { attemptForm, invalidForm } from '$lib/server/actions';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 const verifier = alias(user, 'verifier');
+const rejecter = alias(user, 'rejecter');
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const orgId = orgIdOf(locals);
@@ -44,6 +45,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 					branch: branch.name,
 					recordedBy: user.name,
 					verifiedBy: verifier.name,
+					rejectedBy: rejecter.name,
 					customer: customer.name
 				})
 				.from(transactions)
@@ -52,6 +54,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				.leftJoin(branch, eq(branch.id, transactions.branchId))
 				.leftJoin(user, eq(user.id, transactions.createdBy))
 				.leftJoin(verifier, eq(verifier.id, transactions.verifiedBy))
+				.leftJoin(rejecter, eq(rejecter.id, transactions.rejectedBy))
 				.where(eq(transactions.id, txn.id)),
 			attachmentsOf(orgId, txn.id),
 			db

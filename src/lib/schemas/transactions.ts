@@ -59,6 +59,15 @@ export const voidSchema = z.object({
 		.min(3, { error: () => m.sales_void_why() })
 		.max(255)
 });
+/** Check receipts → Reject: the payment, and what was wrong with its receipt. */
+export const rejectSchema = z.object({
+	id: z.coerce.number().int().min(0).default(0),
+	reason: z
+		.string()
+		.trim()
+		.min(3, { error: () => m.sales_review_reject_why() })
+		.max(200)
+});
 /** Linking a stock document to a transaction that already exists. */
 export const linkSchema = z.object({
 	transactionId: z.coerce

@@ -605,5 +605,6 @@
 	"admin_home_apps_intro": "Pick what you want to work on.",
 	"admin_overview_intro": "Stock, money and credit at a glance, for one branch or all of them.",
 	"admin_new_category": "New category",
-	"admin_new_unit": "New unit of measure"
+	"admin_new_unit": "New unit of measure",
+	"admin_task_receipts": "Receipts to check"
 }

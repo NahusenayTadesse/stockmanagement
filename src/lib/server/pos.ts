@@ -335,6 +335,7 @@ export async function checkout(
 		.from(paymentMethod)
 		.where(and(eq(paymentMethod.orgId, input.orgId), isNull(paymentMethod.deletedAt)));
 	const payments = input.payments
+		.map((p, index) => ({ ...p, index }))
 		.filter((p) => p.amount > 0)
 		.map((p) => {
 			const method = methods.find((x) => x.id === p.methodId);
@@ -359,6 +360,8 @@ export async function checkout(
 	}
 
 	const ids: number[] = [];
+	/** By payment line as it was posted: the transaction it became (a receipt is filed under it). */
+	const paymentIds: (number | null)[] = input.payments.map(() => null);
 	for (const p of payments.filter((x) => x.amount > 0)) {
 		const reference = p.reference?.trim() || null;
 		if (reference) {
@@ -396,6 +399,7 @@ export async function checkout(
 			})
 			.$returningId();
 		ids.push(row.id);
+		paymentIds[p.index] = row.id;
 	}
 	if (ids.length) {
 		await tx
@@ -418,7 +422,8 @@ export async function checkout(
 		total: due,
 		paid,
 		change,
-		onCredit: cents(due - paid)
+		onCredit: cents(due - paid),
+		paymentIds
 	};
 }
 

@@ -15,6 +15,7 @@ import { afterSale } from '$lib/server/afterSale';
 import { attempt, refusal } from '$lib/server/actions';
 import { checkoutPayload } from '$lib/schemas/pos';
 import { saleHasWarranty } from '$lib/server/warranty';
+import { attachReceipts, postedReceipts } from '$lib/server/transactions';
 import { m } from '$lib/paraglide/messages.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -138,6 +139,9 @@ export const actions: Actions = {
 		} catch {
 			return refusal(m.sales_err_sale_unreadable(), 400);
 		}
+		// The transfer's screenshot, if one was chosen: refused before anything is sold.
+		const receipts = postedReceipts(data);
+		if (typeof receipts === 'string') return refusal(receipts, 400);
 		const locationId = Number(data.get('locationId'));
 		const branches = await locationBranches(orgId, [locationId]);
 		await requireBranch(event.locals, branches.get(locationId));
@@ -148,8 +152,8 @@ export const actions: Actions = {
 
 		let sale!: CheckoutResult;
 		const posted = await attempt(event, async () => {
-			const answer = await db.transaction((tx) =>
-				checkoutOnce(
+			const answer = await db.transaction(async (tx) => {
+				const done = await checkoutOnce(
 					tx,
 					{
 						orgId,
@@ -168,8 +172,18 @@ export const actions: Actions = {
 					createHash('sha256')
 						.update(JSON.stringify({ ...payload, locationId }))
 						.digest('hex')
-				)
-			);
+				);
+				// A replay was filed the first time.
+				if (!done.replayed) {
+					await attachReceipts(tx, {
+						orgId,
+						userId,
+						files: receipts,
+						paymentIds: done.sale.paymentIds
+					});
+				}
+				return done;
+			});
 			sale = answer.sale;
 			return m.sales_record_done({ number: sale.number ?? '' });
 		});

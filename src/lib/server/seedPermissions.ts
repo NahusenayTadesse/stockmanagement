@@ -74,7 +74,7 @@ export const DESCRIPTIONS: Record<string, string> = {
 	'transactions.view': 'See every transaction, with totals of money in and out',
 	'transactions.manage': 'Record payments and receipts, attach screenshots and PDFs, void mistakes',
 	'transactions.verify':
-		'Mark a transaction verified after checking the bank or Telebirr statement',
+		'Check receipts: mark a payment verified after comparing its screenshot with the bank or Telebirr statement, or reject one whose money never arrived',
 	'branches.all':
 		'Work in every branch, whatever branches the user is assigned (without it, assigned branches only)',
 	'requisitions.view': 'See requisitions: what departments asked the store for',

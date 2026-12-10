@@ -169,6 +169,13 @@
       "when": 1796920373300,
       "tag": "0023_expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "5",
+      "when": 1796932399547,
+      "tag": "0024_receipt_review",
+      "breakpoints": true
     }
   ]
 }

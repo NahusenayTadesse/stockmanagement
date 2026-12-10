@@ -1,6 +1,7 @@
 import { z } from 'zod/v4';
 import { m } from '$lib/paraglide/messages.js';
 import { day } from '$lib/schemas/common';
+import { attachment } from '$lib/schemas/transactions';
 
 /**
  * A customer: only the name is needed. Walk-in buyers who leave no name are not customers at all —
@@ -62,7 +63,9 @@ export const receivePayment = z.object({
 		.number()
 		.min(0, { error: () => m.sales_cannot_be_negative() })
 		.default(0),
-	withholdingReceipt: z.string().trim().max(60).default('')
+	withholdingReceipt: z.string().trim().max(60).default(''),
+	/** The transfer's screenshot, or a photo of the receipt. Optional. */
+	file: attachment.optional()
 });
 
 export const customerEdit = customerSchema.extend({ status: z.boolean().default(true) });

@@ -26,6 +26,7 @@
 	import { fileUrl } from '@nahu/admin-kit/files';
 	import { ethiopianDateTime } from '@nahu/admin-kit/tableCells';
 	import { lineAmounts, saleTotRate, saleVatRate, type TaxCode } from '$lib/taxRules';
+	import ReceiptInput from '$lib/components/receipts/ReceiptInput.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -305,6 +306,8 @@
 	// ── Paying ──────────────────────────────────────────────────────────────────────────────
 	let payOpen = $state(false);
 	let payments = $state<Payment[]>([]);
+	/** By payment line: the transfer's screenshot, posted as `receipt_<line>` with the sale. */
+	let receipts = $state<(File | null | undefined)[]>([]);
 	let paying = $state(false);
 	let result = $state<{
 		documentId: number;
@@ -376,6 +379,7 @@
 		requestKey = crypto.randomUUID();
 		pendingPayload = null;
 		payments = [];
+		receipts = [];
 		notice = '';
 		cart = [];
 		customerId = 0;
@@ -808,10 +812,15 @@
 			{:else}
 				<ActionForm
 					action="?/checkout"
+					enctype="multipart/form-data"
 					class="flex flex-col gap-3"
 					submit={({ formData }) => {
 						pendingPayload ??= payload;
 						formData.set('payload', pendingPayload);
+						payments.forEach((p, i) => {
+							const file = receipts[i];
+							if (file && methodKind(p.methodId) !== 'cash') formData.set(`receipt_${i}`, file);
+						});
 						paying = true;
 						tendered = paid;
 						return async ({ result: r, update }) => {
@@ -858,7 +867,10 @@
 									size="icon"
 									aria-label={m.sales_pos_remove_payment()}
 									disabled={payments.length === 1}
-									onclick={() => (payments = payments.filter((_, j) => j !== i))}><X /></Button
+									onclick={() => {
+										payments = payments.filter((_, j) => j !== i);
+										receipts = receipts.filter((_, j) => j !== i);
+									}}><X /></Button
 								>
 								{#if methodKind(p.methodId) !== 'cash'}
 									<Input
@@ -867,6 +879,9 @@
 										placeholder={m.sales_reference_placeholder()}
 										class="col-span-3 h-9"
 									/>
+									<div class="col-span-3">
+										<ReceiptInput bind:file={receipts[i]} />
+									</div>
 								{/if}
 							</div>
 						{/each}

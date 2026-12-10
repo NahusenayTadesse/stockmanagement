@@ -227,5 +227,7 @@
 	"nav_desc_expenses": "ኪራይ፣ ደመወዝ፣ ትራንስፖርትና ሌሎች የሥራ ማስኬጃ ወጪዎች",
 	"nav_profit": "ትርፍ",
 	"nav_desc_profit": "ከዕቃዎቹ ወጪ ዋጋና ከወጪዎች በኋላ ያተረፉት",
-	"nav_expense_categories": "የወጪ ምድቦች"
+	"nav_expense_categories": "የወጪ ምድቦች",
+	"nav_check_receipts": "ደረሰኞችን ማረጋገጥ",
+	"nav_desc_check_receipts": "የክፍያ ስክሪንሾቶችን ከመግለጫው ጋር አወዳድረው ያረጋግጡ ወይም ውድቅ ያድርጉ።"
 }

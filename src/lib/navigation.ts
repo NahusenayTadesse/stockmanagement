@@ -1,3 +1,4 @@
+import ReceiptText from '@lucide/svelte/icons/receipt-text';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import Package from '@lucide/svelte/icons/package';
 import Warehouse from '@lucide/svelte/icons/warehouse';
@@ -452,6 +453,12 @@ export const APPS: KitApp[] = [
 				Banknote,
 				() => m.nav_transactions(),
 				() => m.nav_desc_transactions()
+			),
+			screen(
+				'/dashboard/transactions/verify',
+				ReceiptText,
+				() => m.nav_check_receipts(),
+				() => m.nav_desc_check_receipts()
 			),
 			screen(
 				'/dashboard/customers/credit',

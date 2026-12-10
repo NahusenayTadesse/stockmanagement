@@ -21,6 +21,7 @@
 	import { formatETB } from '@nahu/admin-kit/global';
 	import NewCustomer from '$lib/components/quick/NewCustomer.svelte';
 	import { lineAmounts, saleTotRate, saleVatRate, type TaxCode } from '$lib/taxRules';
+	import ReceiptInput from '$lib/components/receipts/ReceiptInput.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -76,6 +77,8 @@
 	let methodId = $state<number | undefined>(undefined);
 	let paidText = $state('');
 	let reference = $state('');
+	/** The transfer's screenshot: filed under the payment when the sale is saved. */
+	let receipt = $state<File | null>(null);
 	let note = $state('');
 	/** The note field, folded away until asked for: most sales have none. */
 	let noting = $state(false);
@@ -201,6 +204,7 @@
 		customerId = undefined;
 		paidText = '';
 		reference = '';
+		receipt = null;
 		note = '';
 		noting = false;
 		requestKey = crypto.randomUUID();
@@ -264,8 +268,11 @@
 		<form
 			method="POST"
 			action="?/record"
+			enctype="multipart/form-data"
 			class="flex flex-col gap-6"
-			use:enhance={() => {
+			use:enhance={({ formData }) => {
+				// Payment line 0 is the only one here; cash comes with no screenshot.
+				if (receipt && method?.kind !== 'cash') formData.set('receipt_0', receipt);
 				busy = true;
 				return async ({ update }) => {
 					await update({ reset: false });
@@ -505,6 +512,10 @@
 							<span id="sale-reference-hint" class="text-xs text-muted-foreground"
 								>{m.sales_record_reference_hint()}</span
 							>
+						</div>
+						<div class="flex flex-col gap-2 sm:col-span-2">
+							<Label for="sale-receipt">{m.sales_screenshot_optional()}</Label>
+							<ReceiptInput id="sale-receipt" bind:file={receipt} />
 						</div>
 					{/if}
 					{#if noting}

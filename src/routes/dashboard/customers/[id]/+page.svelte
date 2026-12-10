@@ -22,6 +22,7 @@
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import DialogComp from '@nahu/admin-kit/formComponents/DialogComp.svelte';
 	import InputComp from '@nahu/admin-kit/formComponents/InputComp.svelte';
+	import FileUpload from '@nahu/admin-kit/formComponents/FileUpload.svelte';
 	import LoadingBtn from '@nahu/admin-kit/formComponents/LoadingBtn.svelte';
 	import Errors from '@nahu/admin-kit/formComponents/Errors.svelte';
 	import { createForm } from '@nahu/admin-kit/forms/createForm';
@@ -264,6 +265,7 @@
 					<form
 						method="POST"
 						action="?/receivePayment"
+						enctype="multipart/form-data"
 						use:pay.enhance
 						id="receive-payment"
 						class="flex flex-col gap-4"
@@ -338,6 +340,12 @@
 							name="description"
 							label={m.common_note()}
 						/>
+						<div class="flex flex-col gap-2">
+							<span class="text-sm font-medium">{m.sales_screenshot_optional()}</span>
+							<FileUpload form={payData} name="file" placeholder={m.sales_file_placeholder()} />
+							{#if $payErrors.file}<span class="text-sm text-destructive">{$payErrors.file}</span
+								>{/if}
+						</div>
 						<Button type="submit" form="receive-payment">
 							{#if $payDelayed}<LoadingBtn
 									name={m.common_saving()}

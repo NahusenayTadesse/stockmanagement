@@ -227,5 +227,7 @@
 	"nav_desc_expenses": "Rent, salaries, transport and the other running costs",
 	"nav_profit": "Profit",
 	"nav_desc_profit": "What you made after the cost of the goods and the expenses",
-	"nav_expense_categories": "Expense categories"
+	"nav_expense_categories": "Expense categories",
+	"nav_check_receipts": "Check receipts",
+	"nav_desc_check_receipts": "Compare payment screenshots with the statement, then verify or reject them."
 }

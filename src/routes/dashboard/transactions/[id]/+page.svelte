@@ -3,6 +3,7 @@
 	import HiddenField from '@nahu/admin-kit/formComponents/HiddenField.svelte';
 	import { resolve } from '$app/paths';
 	import BadgeCheck from '@lucide/svelte/icons/badge-check';
+	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 	import Ban from '@lucide/svelte/icons/ban';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
@@ -73,6 +74,8 @@
 	const voidData = voiding.form;
 	const voidErrors = voiding.errors;
 
+	const checkHref = (id: number) => `${resolve('/dashboard/transactions/verify')}?id=${id}`;
+
 	const details = $derived(
 		[
 			{
@@ -115,6 +118,13 @@
 				value: m.sales_when_by({
 					when: ethiopianDateTime(txn.verifiedAt),
 					who: data.names.verifiedBy ?? '—'
+				})
+			},
+			txn.rejectedAt && {
+				name: m.sales_review_tab_rejected(),
+				value: m.sales_when_by({
+					when: ethiopianDateTime(txn.rejectedAt),
+					who: data.names.rejectedBy ?? '—'
 				})
 			},
 			txn.voidReason && { name: m.sales_voided_because(), value: txn.voidReason, long: 120 }
@@ -181,6 +191,10 @@
 				<ActionForm action="?/verify">
 					<Button type="submit"><BadgeCheck /> {m.sales_verify()}</Button>
 				</ActionForm>
+				<!-- Its screenshot beside what to look for, with Reject there too. -->
+				<Button variant="outline" href={checkHref(txn.id)}
+					><ReceiptText /> {m.nav_check_receipts()}</Button
+				>
 			{:else if open && data.isRecorder}
 				<p class="self-center text-sm text-muted-foreground">
 					{m.sales_someone_else_verifies()}

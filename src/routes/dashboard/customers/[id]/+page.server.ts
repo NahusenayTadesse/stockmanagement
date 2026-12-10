@@ -15,7 +15,7 @@ import {
 } from '$lib/server/customers';
 import { customerEdit, receivePayment } from '$lib/schemas/customers';
 import { customerStatement } from '$lib/server/credit';
-import { checkTransaction } from '$lib/server/transactions';
+import { addAttachment, checkTransaction } from '$lib/server/transactions';
 import { remindCustomer, sendSms, smsLog, smsPaymentReceived } from '$lib/server/sms';
 import { smsNote } from '$lib/server/afterSale';
 import { canText, textAction, typedNumber } from '$lib/server/smsActions';
@@ -122,10 +122,21 @@ export const actions: Actions = {
 				{ ...form.data, direction: 'in', purpose: 'sale', customerId: c.id, party: c.name },
 				orgId
 			);
-			const [{ id: transactionId }] = await db
-				.insert(transactions)
-				.values({ ...values, orgId, createdBy: event.locals.user?.id })
-				.$returningId();
+			const transactionId = await db.transaction(async (tx) => {
+				const [{ id }] = await tx
+					.insert(transactions)
+					.values({ ...values, orgId, createdBy: event.locals.user?.id })
+					.$returningId();
+				if (form.data.file) {
+					await addAttachment(tx, {
+						orgId,
+						transactionId: id,
+						file: form.data.file,
+						userId: event.locals.user?.id
+					});
+				}
+				return id;
+			});
 			// A text confirming it, when the business sends them.
 			const sms = await smsPaymentReceived(orgId, transactionId, event.locals.user?.id);
 			const note = sms && smsNote(sms, c.phone ?? '');

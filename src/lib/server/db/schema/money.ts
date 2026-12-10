@@ -122,6 +122,14 @@ export const transactions = mysqlTable(
 		}),
 		verifiedAt: datetime('verified_at'),
 		voidReason: varchar('void_reason', { length: 255 }),
+		/**
+		 * Whoever checked its receipt and found the money never arrived (Check receipts → Reject). A
+		 * rejected transaction is voided — it stops counting — and `voidReason` says what was wrong.
+		 */
+		rejectedBy: varchar('rejected_by', { length: 255 }).references(() => user.id, {
+			onDelete: 'set null'
+		}),
+		rejectedAt: datetime('rejected_at'),
 		...secureFields
 	},
 	(table) => [
@@ -147,6 +155,8 @@ export const transactionAttachment = mysqlTable(
 		originalName: varchar('original_name', { length: 255 }),
 		mimeType: varchar('mime_type', { length: 60 }),
 		sizeBytes: int('size_bytes'),
+		/** SHA-256 of the file as uploaded: the same screenshot sent for two payments is flagged. */
+		fileHash: varchar('file_hash', { length: 64 }),
 		uploadedBy: varchar('uploaded_by', { length: 255 }).references(() => user.id, {
 			onDelete: 'set null'
 		}),
@@ -155,6 +165,7 @@ export const transactionAttachment = mysqlTable(
 	},
 	(table) => [
 		index('transaction_attachment_txn_idx').on(table.transactionId),
+		index('transaction_attachment_hash_idx').on(table.orgId, table.fileHash),
 		uniqueIndex('transaction_attachment_file_idx').on(table.fileName)
 	]
 );

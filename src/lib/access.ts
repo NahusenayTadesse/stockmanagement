@@ -90,6 +90,12 @@ export const access = createAccess({
 		// Profit shows what the goods cost, which not everyone who reads reports should see.
 		{ prefix: '/dashboard/reports/profit', permission: 'profit.view', feature: 'sales' },
 		{ prefix: '/dashboard/reports', permission: 'reports.view' },
+		// Before the general rule: whoever checks receipts opens it, even without the money book.
+		{
+			prefix: '/dashboard/transactions/verify',
+			permission: 'transactions.verify',
+			feature: 'money'
+		},
 		{ prefix: '/dashboard/transactions', permission: 'transactions.view', feature: 'money' },
 		{ prefix: '/dashboard/expenses', permission: 'expenses.view', feature: 'expenses' }
 	]

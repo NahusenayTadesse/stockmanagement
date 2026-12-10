@@ -180,14 +180,24 @@ export async function appTasks(locals: App.Locals, only?: string): Promise<AppTa
 
 	if (wanted('money')) {
 		tasks.money = some([
-			can('transactions.view') && {
-				title: m.admin_task_unverified(),
+			// Whoever checks receipts goes straight to them; the others see the list.
+			can('transactions.verify') && {
+				title: m.admin_task_receipts(),
 				count: await count(transactions, eq(transactions.orgId, orgId), [
 					eq(transactions.status, 'recorded'),
 					scopeWhere(scope, transactions.branchId)
 				]),
-				href: '/dashboard/transactions?status=recorded'
+				href: '/dashboard/transactions/verify'
 			},
+			!can('transactions.verify') &&
+				can('transactions.view') && {
+					title: m.admin_task_unverified(),
+					count: await count(transactions, eq(transactions.orgId, orgId), [
+						eq(transactions.status, 'recorded'),
+						scopeWhere(scope, transactions.branchId)
+					]),
+					href: '/dashboard/transactions?status=recorded'
+				},
 			sells && {
 				title: m.admin_home_overdue(),
 				count: credit.filter((c) => c.overdue > 0).length,
