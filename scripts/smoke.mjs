@@ -22,7 +22,8 @@ try {
 		'/dashboard/stock',
 		'/dashboard/pos',
 		'/dashboard/expenses',
-		'/dashboard/reports/profit'
+		'/dashboard/reports/profit',
+		'/dashboard/transactions/verify'
 	]) {
 		const page = await fetch(new URL(path, origin), { headers: { cookie }, redirect: 'manual' });
 		if (page.status !== 200)
