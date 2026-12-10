@@ -151,7 +151,7 @@
 >
 	{#if data.rows.length}
 		<PageSection title={m.admin_fd_check_title()}>
-			<DataTable variant="compact" data={data.rows} {columns} />
+			<DataTable variant="compact" search data={data.rows} {columns} />
 		</PageSection>
 	{/if}
 </SettingsLookup>

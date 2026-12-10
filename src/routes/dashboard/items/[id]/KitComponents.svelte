@@ -51,7 +51,8 @@
 					label: m.common_item(),
 					type: 'reference',
 					options: 'componentList',
-					display: 'component'
+					display: 'component',
+					picker: 'images'
 				},
 				{
 					name: 'quantity',
@@ -91,6 +92,7 @@
 		actions={{ add: '?/addComponent', edit: '?/editComponent', delete: '?/deleteComponent' }}
 		schemas={{ add: componentAdd, edit: componentEdit }}
 		{readonly}
+		table={{ search: true }}
 	/>
 	<dl class="grid grid-cols-3 gap-2 text-sm">
 		<div>

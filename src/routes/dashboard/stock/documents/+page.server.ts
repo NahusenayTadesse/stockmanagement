@@ -1,6 +1,6 @@
 import { m } from '$lib/paraglide/messages.js';
 import { alias } from 'drizzle-orm/mysql-core';
-import { desc, eq, sql, and, isNull } from 'drizzle-orm';
+import { desc, eq, sql, and, isNull, inArray } from 'drizzle-orm';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { redirect } from 'sveltekit-flash-message/server';
@@ -24,6 +24,8 @@ import { supplierSchema } from '$lib/schemas/suppliers';
 import { customerPicker, headerValues } from '$lib/server/stock/documents';
 import { documentHeader } from '$lib/schemas/stock';
 import { attemptForm, invalidForm } from '$lib/server/actions';
+import { bulkDone, postedIds } from '$lib/server/bulk';
+import { cancelDraft } from '$lib/server/stock/cancel';
 import type { Actions, PageServerLoad } from './$types';
 
 const fromLoc = alias(location, 'from_loc');
@@ -70,7 +72,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				and(
 					eq(stockDocument.orgId, orgId),
 					isNull(stockDocument.deletedAt),
-					url.searchParams.get('status') === 'draft' ? eq(stockDocument.status, 'draft') : undefined,
+					url.searchParams.get('status') === 'draft'
+						? eq(stockDocument.status, 'draft')
+						: undefined,
 					// The viewer's branches: documents numbered there, or moving stock in or out of them.
 					scopeWhere(scope, stockDocument.branchId, fromLoc.branchId, toLoc.branchId)
 				)
@@ -93,7 +97,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			? await superValidate(zod4(supplierSchema))
 			: undefined,
 		...(await customerPicker(orgId, locals)),
-		canDraft: hasPermission(locals, 'stock.draft')
+		canDraft: hasPermission(locals, 'stock.draft'),
+		canCancel: hasPermission(locals, 'stock.post')
 	};
 };
 
@@ -124,5 +129,40 @@ export const actions: Actions = {
 			{ type: 'success', message: m.stock_draft_created() },
 			event.cookies
 		);
+	},
+
+	/** The ticked drafts called off, as each one's own Cancel would. Anything else is left alone. */
+	bulkCancel: async (event) => {
+		requirePermission(event.locals, 'stock.post');
+		const orgId = orgIdOf(event.locals);
+		const ids = await postedIds(event.request);
+		const scope = await branchScope(event.locals);
+		const drafts = ids.length
+			? await db
+					.select({
+						id: stockDocument.id,
+						orgId: stockDocument.orgId,
+						type: stockDocument.type,
+						quoteId: stockDocument.quoteId
+					})
+					.from(stockDocument)
+					.leftJoin(fromLoc, eq(fromLoc.id, stockDocument.fromLocationId))
+					.leftJoin(toLoc, eq(toLoc.id, stockDocument.toLocationId))
+					.where(
+						and(
+							eq(stockDocument.orgId, orgId),
+							inArray(stockDocument.id, ids),
+							eq(stockDocument.status, 'draft'),
+							isNull(stockDocument.deletedAt),
+							// The viewer's branches, as on the list and each document's page.
+							scopeWhere(scope, stockDocument.branchId, fromLoc.branchId, toLoc.branchId)
+						)
+					)
+			: [];
+		let count = 0;
+		for (const doc of drafts) {
+			if (await cancelDraft(doc, event.locals.user?.id)) count++;
+		}
+		return bulkDone(event, count, m.stock_bulk_cancelled({ count }));
 	}
 };

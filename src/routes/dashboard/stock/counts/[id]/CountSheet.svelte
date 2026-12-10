@@ -134,6 +134,7 @@
 	{#if lines.length}
 		<DataTable
 			variant="sheet"
+			search
 			data={lines}
 			{columns}
 			rowClass={(line) => (line.variance ? 'bg-amber-500/5' : null)}

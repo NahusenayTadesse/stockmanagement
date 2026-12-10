@@ -6,10 +6,16 @@ import { inRollback } from '@nahu/admin-kit/server/testing/rollback';
 import { db } from '$lib/server/db';
 import { item, organization, supplier, uom } from '$lib/server/db/schema';
 import { createOrganization } from '$lib/server/seedPermissions';
-import { FEATURES } from '$lib/features';
+import { suggestFeatures } from '@nahu/admin-kit/features';
+import { FEATURES, QUESTIONS } from '$lib/features';
 import { orgFeatures } from './features';
-import { applyFeatureOptions, FEATURE_OPTIONS, featureImpact } from './featureImpact';
-import { keepHiddenFields } from './items';
+import {
+	applyFeatureOptions,
+	FEATURE_OPTIONS,
+	featureImpact,
+	itemDefaultsAfter
+} from './featureImpact';
+import { keepHiddenFields, nextItemCode } from './items';
 
 beforeAll(() => configureKit({ db }));
 
@@ -73,5 +79,101 @@ describe('keepHiddenFields', () => {
 		});
 		// A new item takes what the form gave.
 		expect(keepHiddenFields({ ...posted }, [], undefined)).toEqual(posted);
+	});
+});
+
+describe('item details', () => {
+	it('keeps the fields of item-detail features that are off', () => {
+		const before = { taxCode: 'exempt', totRate: 2, leasable: true, weightKg: 1.5, nameAm: 'ስልክ' };
+		const posted = {
+			taxCode: 'standard',
+			totRate: null,
+			leasable: false,
+			weightKg: null,
+			nameAm: ''
+		};
+		const on = FEATURES.map((f) => f.id).filter((id) => id !== 'itemTax' && id !== 'rentals');
+		expect(keepHiddenFields({ ...posted }, on, before)).toEqual({
+			taxCode: 'exempt',
+			totRate: 2,
+			leasable: true,
+			weightKg: null,
+			nameAm: ''
+		});
+	});
+
+	it('numbers an item entered without a code after the highest given', async () => {
+		const r = await inRollback(async (tx) => {
+			const { orgId } = await createOrganization(tx, { name: 'Codes test' });
+			const first = await nextItemCode(orgId, tx);
+			const [pcs] = await tx.select().from(uom).where(eq(uom.orgId, orgId)).limit(1);
+			for (const sku of ['ITM-0007', 'ITM-12', 'PHONE-99', 'ITM-X']) {
+				await tx.insert(item).values({ orgId, sku, name: sku, baseUomId: pcs.id });
+			}
+			return { first, next: await nextItemCode(orgId, tx) };
+		});
+		expect(r).toEqual({ first: 'ITM-0001', next: 'ITM-0013' });
+	});
+
+	it('says how many items have something in the fields a feature hides', async () => {
+		const r = await inRollback(async (tx) => {
+			const { orgId } = await createOrganization(tx, { name: 'Marks test' });
+			const [pcs] = await tx.select().from(uom).where(eq(uom.orgId, orgId)).limit(1);
+			await tx.insert(item).values([
+				{ orgId, sku: 'A', name: 'Drill for hire', baseUomId: pcs.id, leasable: true },
+				{ orgId, sku: 'B', name: 'Bread', baseUomId: pcs.id, taxCode: 'exempt' },
+				{ orgId, sku: 'C', name: 'Fitting', baseUomId: pcs.id, stockTracked: false }
+			]);
+			return featureImpact(orgId, tx);
+		});
+		expect(r.rentals?.warnings).toHaveLength(1);
+		expect(r.itemTax?.warnings).toHaveLength(1);
+		expect(r.services?.warnings).toHaveLength(1);
+		expect(r.medicines?.warnings).toHaveLength(0);
+		expect(r.serials?.whenOn?.options?.[0]?.name).toBe(FEATURE_OPTIONS.newSerials);
+	});
+
+	it('ticks tracking on new items when asked while turning it on, and from a preset', () => {
+		expect(
+			itemDefaultsAfter({ baseUomId: 3 }, ['serials'], { [FEATURE_OPTIONS.newSerials]: true })
+		).toEqual({ baseUomId: 3, trackSerials: true });
+		// Turning lots on without ticking the follow-up changes nothing.
+		expect(itemDefaultsAfter(null, ['lots'], {})).toEqual({});
+		expect(itemDefaultsAfter({}, [], {}, { trackExpiry: true })).toEqual({ trackExpiry: true });
+	});
+});
+
+describe('setup presets', () => {
+	const ids = new Set(FEATURES.map((f) => f.id));
+	const kind = QUESTIONS.find((q) => q.id === 'kind')!;
+
+	it('answer only questions that exist, with answers they offer', () => {
+		for (const preset of kind.options) {
+			for (const [question, answer] of Object.entries(preset.answers ?? {})) {
+				const q = QUESTIONS.find((x) => x.id === question);
+				expect(q, `${preset.value} answers ${question}`).toBeDefined();
+				const values = q!.options.map((o) => o.value);
+				for (const a of [answer].flat()) {
+					expect(values, `${preset.value} → ${question}`).toContain(a);
+				}
+				expect(Array.isArray(answer), `${preset.value} → ${question}`).toBe(Boolean(q!.multiple));
+			}
+		}
+	});
+
+	it('ask about every feature somewhere', () => {
+		const asked = new Set(QUESTIONS.flatMap((q) => q.options.flatMap((o) => o.features ?? [])));
+		expect([...ids].filter((id) => !asked.has(id) && id !== 'sales')).toEqual([]);
+	});
+
+	it('suggest a phone shop only what a phone shop uses', () => {
+		const phones = kind.options.find((o) => o.value === 'phones')!;
+		const on = suggestFeatures(FEATURES, QUESTIONS, { kind: 'phones', ...phones.answers });
+		for (const id of ['serials', 'warranty', 'services', 'customers', 'credit', 'reorder']) {
+			expect(on).toContain(id);
+		}
+		for (const id of ['lots', 'medicines', 'storage', 'weights', 'rentals', 'itemTax', 'pos']) {
+			expect(on).not.toContain(id);
+		}
 	});
 });

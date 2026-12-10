@@ -68,7 +68,8 @@
 			label: m.common_item(),
 			type: 'reference',
 			options: 'items',
-			display: 'item'
+			display: 'item',
+			picker: 'images'
 		},
 		{ name: 'quantity', label: m.common_quantity(), type: 'number' },
 		{
@@ -316,10 +317,12 @@
 				actions={{ add: '?/addLine', edit: '?/editLine', delete: '?/deleteLine' }}
 				schemas={{ add: orderLineAdd, edit: orderLineEdit }}
 				readonly={!data.canManage}
+				table={{ search: true }}
 			/>
 		{:else}
 			<DataTable
 				variant="compact"
+				search
 				data={data.lines.rows}
 				columns={lineColumns}
 				fileName={order.number ?? ''}
@@ -329,7 +332,7 @@
 
 	{#if data.receipts.length}
 		<PageSection title={m.purchasing_deliveries()}>
-			<DataTable variant="compact" data={data.receipts} columns={receiptColumns} />
+			<DataTable variant="compact" search data={data.receipts} columns={receiptColumns} />
 		</PageSection>
 	{/if}
 </div>

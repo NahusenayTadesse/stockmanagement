@@ -43,9 +43,20 @@ export const access = createAccess({
 			feature: 'priceLists'
 		},
 		{
+			prefix: '/dashboard/admin-panel/warranty',
+			permission: 'settings.manage',
+			feature: 'warranty'
+		},
+		{
 			prefix: '/dashboard/admin-panel/fiscal-devices',
 			permission: 'settings.manage',
 			feature: 'fiscal'
+		},
+		// Whoever records expenses keeps their categories: a new one is often made mid-entry.
+		{
+			prefix: '/dashboard/admin-panel/expense-categories',
+			permission: 'expenses.manage',
+			feature: 'expenses'
 		},
 		{ prefix: '/dashboard/admin-panel', permission: 'settings.manage' },
 		{ prefix: '/dashboard/items/labels', permission: 'items.view', feature: 'barcodes' },
@@ -54,6 +65,7 @@ export const access = createAccess({
 		{ prefix: '/dashboard/stock/expiry', permission: 'stock.view', feature: 'lots' },
 		{ prefix: '/dashboard/stock/counts', permission: 'stock.view', feature: 'counts' },
 		{ prefix: '/dashboard/stock/transfers', permission: 'stock.view', feature: 'branches' },
+		{ prefix: '/dashboard/stock/low', permission: 'stock.view', feature: 'reorder' },
 		{ prefix: '/dashboard/stock', permission: 'stock.view' },
 		{ prefix: '/dashboard/requisitions', permission: 'requisitions.view', feature: 'requisitions' },
 		{ prefix: '/dashboard/approvals', permission: 'approvals.view', feature: 'approvals' },
@@ -68,10 +80,18 @@ export const access = createAccess({
 		{ prefix: '/dashboard/sales/new', permission: 'sales.record', feature: 'sales' },
 		{ prefix: '/dashboard/sales/quotes', permission: 'sales.view', feature: 'quotes' },
 		{ prefix: '/dashboard/sales', permission: 'sales.view', feature: 'sales' },
+		{
+			prefix: '/dashboard/purchasing/reorder',
+			permission: 'purchasing.view',
+			feature: ['purchasing', 'reorder']
+		},
 		{ prefix: '/dashboard/purchasing', permission: 'purchasing.view', feature: 'purchasing' },
 		{ prefix: '/dashboard/reports/serials', permission: 'reports.view', feature: 'serials' },
+		// Profit shows what the goods cost, which not everyone who reads reports should see.
+		{ prefix: '/dashboard/reports/profit', permission: 'profit.view', feature: 'sales' },
 		{ prefix: '/dashboard/reports', permission: 'reports.view' },
-		{ prefix: '/dashboard/transactions', permission: 'transactions.view', feature: 'money' }
+		{ prefix: '/dashboard/transactions', permission: 'transactions.view', feature: 'money' },
+		{ prefix: '/dashboard/expenses', permission: 'expenses.view', feature: 'expenses' }
 	]
 });
 

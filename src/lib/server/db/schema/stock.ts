@@ -322,11 +322,10 @@ export const stockMovement = mysqlTable(
 		serialUnitId: int('serial_unit_id').references(() => serialUnit.id, { onDelete: 'restrict' }),
 		/**
 		 * The supplier these goods came from: the receipt's supplier coming in; going out, the
-		 * serial unit's, else the lot's, else the item's main supplier.
+		 * serial unit's, else the lot's, else the item's main supplier. Empty when nobody knows —
+		 * opening stock of an item with no main supplier — since an item need not have one.
 		 */
-		supplierId: int('supplier_id')
-			.notNull()
-			.references(() => supplier.id, { onDelete: 'restrict' }),
+		supplierId: int('supplier_id').references(() => supplier.id, { onDelete: 'restrict' }),
 		/** Base units. Positive in, negative out. */
 		quantity: decimal('quantity', { precision: 18, scale: 4, mode: 'number' }).notNull(),
 		/** Per base unit, at the time of the movement: what the stock was valued at. */

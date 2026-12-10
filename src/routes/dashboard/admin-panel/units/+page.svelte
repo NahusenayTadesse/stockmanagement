@@ -8,6 +8,7 @@
 </script>
 
 <SettingsLookup
+	bulk
 	{data}
 	schemas={{ add, edit }}
 	config={{

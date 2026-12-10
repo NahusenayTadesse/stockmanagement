@@ -2,6 +2,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import type { Writer } from '@nahu/admin-kit/server/db';
 import {
 	branch,
+	expenseCategory,
 	location,
 	organization,
 	paymentMethod,
@@ -88,7 +89,11 @@ export const DESCRIPTIONS: Record<string, string> = {
 	'subscription.manage': "See the business's package and payments, and pay for the subscription",
 	'features.manage':
 		'Choose which features the business uses (Settings → Features), and take the setup questions again',
-	'sales.record': 'Record a sale: what was sold, to whom, and how it was paid, without the till'
+	'sales.record': 'Record a sale: what was sold, to whom, and how it was paid, without the till',
+	'expenses.view': 'See the expenses: rent, salaries, transport and the other running costs',
+	'expenses.manage': 'Record expenses, correct and void them, and keep the expense categories',
+	'profit.view':
+		'See the profit report: what sales earned after the cost of the goods and the expenses'
 };
 
 /** Every permission the system recognises, in a stable order. */
@@ -146,7 +151,10 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
 				'approvals.view',
 				'approvals.decide',
 				'data.import',
-				'sms.send'
+				'sms.send',
+				'expenses.view',
+				'expenses.manage',
+				'profit.view'
 			]
 		},
 		{
@@ -164,7 +172,9 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
 				'sales.record',
 				'sales.view',
 				'purchasing.view',
-				'reports.view'
+				'reports.view',
+				'expenses.view',
+				'expenses.manage'
 			]
 		},
 		{
@@ -203,7 +213,9 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
 				'requisitions.view',
 				'requisitions.request',
 				'approvals.view',
-				'sms.send'
+				'sms.send',
+				'expenses.view',
+				'expenses.manage'
 			]
 		},
 		{
@@ -263,6 +275,24 @@ export const DEFAULT_PAYMENT_METHODS: {
 	{ name: 'Bank transfer — CBE', kind: 'bank' },
 	{ name: 'Bank transfer — other bank', kind: 'bank' },
 	{ name: 'Cheque', kind: 'cheque' }
+];
+
+/**
+ * What a new business spends money on, in both languages: the start of its expense categories,
+ * which it can rename, add to or switch off. Migration 0023 gave the same list to every business
+ * that existed before expenses did.
+ */
+export const DEFAULT_EXPENSE_CATEGORIES: { name: string; nameAm: string }[] = [
+	{ name: 'Rent', nameAm: 'ኪራይ' },
+	{ name: 'Salaries', nameAm: 'ደመወዝ' },
+	{ name: 'Transport', nameAm: 'ትራንስፖርት' },
+	{ name: 'Electricity & water', nameAm: 'መብራትና ውሃ' },
+	{ name: 'Phone & internet', nameAm: 'ስልክና ኢንተርኔት' },
+	{ name: 'Repairs', nameAm: 'ጥገና' },
+	{ name: 'Licences & fees', nameAm: 'ፈቃድና ክፍያዎች' },
+	{ name: 'Advertising', nameAm: 'ማስታወቂያ' },
+	{ name: 'Tea & food', nameAm: 'ሻይና ምግብ' },
+	{ name: 'Other', nameAm: 'ሌላ' }
 ];
 
 /**
@@ -328,8 +358,8 @@ export async function seedPermissions(
 }
 
 /**
- * A new business, ready to use: its roles with their permissions, the default units and payment
- * methods, a main
+ * A new business, ready to use: its roles with their permissions, the default units, payment
+ * methods and expense categories, a main
  * branch and a main store. Returns what the first user needs to be created with.
  *
  * Runs in the caller's transaction, so a failed registration leaves no half-made organization.
@@ -376,6 +406,7 @@ export async function createOrganization(
 
 	await tx.insert(uom).values(DEFAULT_UNITS.map((u) => ({ ...u, orgId })));
 	await tx.insert(paymentMethod).values(DEFAULT_PAYMENT_METHODS.map((m) => ({ ...m, orgId })));
+	await tx.insert(expenseCategory).values(DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ ...c, orgId })));
 
 	const [main] = await tx
 		.insert(branch)

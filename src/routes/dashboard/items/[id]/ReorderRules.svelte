@@ -84,7 +84,7 @@
 {/snippet}
 
 {#if rules.length}
-	<DataTable variant="compact" data={rules} {columns} />
+	<DataTable variant="compact" search data={rules} {columns} />
 {:else}
 	<p class="text-muted-foreground">
 		{m.stock_no_levels()}

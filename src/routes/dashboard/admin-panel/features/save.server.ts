@@ -2,8 +2,8 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { enabledFeatures, featureChanges, featureChoices } from '@nahu/admin-kit/features';
 import { readFeatureForm } from '@nahu/admin-kit/server/features';
 import { requirePermission } from '@nahu/admin-kit/server/permissions';
-import { FEATURES, QUESTIONS } from '$lib/features';
-import { applyFeatureOptions } from '$lib/server/featureImpact';
+import { FEATURES, PRESET_ITEM_DEFAULTS, QUESTIONS } from '$lib/features';
+import { applyFeatureOptions, itemDefaultsAfter } from '$lib/server/featureImpact';
 import { orgIdOf } from '$lib/server/tenant';
 import { currentOrganization, updateOrganization } from '../organization.server';
 
@@ -23,8 +23,15 @@ export async function saveFeatures(event: RequestEvent, data: FormData) {
 	const enabled = data.has('skipped')
 		? was
 		: enabledFeatures(FEATURES, featureChoices(FEATURES, posted.enabled));
-	const { removed } = featureChanges(FEATURES, was, enabled);
+	const { added, removed } = featureChanges(FEATURES, was, enabled);
 	const answered = data.has('answers') && !data.has('skipped');
+	// The kind of business answered first brings its own new-item defaults: serial numbers ticked
+	// for a phone shop, expiry dates for a pharmacy.
+	const kind = answered ? posted.answers.kind : undefined;
+	const preset =
+		typeof kind === 'string'
+			? PRESET_ITEM_DEFAULTS[kind as keyof typeof PRESET_ITEM_DEFAULTS]
+			: undefined;
 
 	await updateOrganization(
 		event,
@@ -32,6 +39,7 @@ export async function saveFeatures(event: RequestEvent, data: FormData) {
 		{
 			features: featureChoices(FEATURES, enabled),
 			featuresChosenAt: new Date(),
+			itemDefaults: itemDefaultsAfter(before.itemDefaults, added, posted.options, preset),
 			...(answered ? { setupAnswers: posted.answers } : {})
 		},
 		{ also: (tx) => applyFeatureOptions(tx, orgId, removed, posted.options) }

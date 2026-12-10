@@ -22,7 +22,7 @@ const STATUS_TONE: Record<Row['status'], string> = {
 };
 
 /** What each message was for, as the log shows it. Unknown kinds show as stored. */
-const KIND_TEXT: Record<string, string> = labels({
+export const KIND_TEXT: Record<string, string> = labels({
 	sale: m.admin_sms_kind_sale,
 	payment: m.admin_sms_kind_payment,
 	reminder: m.admin_sms_kind_reminder,

@@ -749,11 +749,24 @@ export async function seedYoni(tx: Tx): Promise<Business> {
 		},
 		// VAT-registered; values stock first-in-first-out because phone prices follow the dollar;
 		// holds stock for accepted proformas; cashiers may give up to 5% off.
+		// A phone shop's features, as the setup questions would suggest them: no batches or expiry,
+		// no requisitions, and none of the item details a phone shop never fills in.
 		settings: {
 			vatRegistered: true,
 			costingMethod: 'fifo',
 			reserveStock: true,
-			maxDiscountPercent: 5
+			maxDiscountPercent: 5,
+			features: {
+				lots: false,
+				requisitions: false,
+				itemTax: false,
+				rentals: false,
+				medicines: false,
+				storage: false,
+				weights: false,
+				supplies: false
+			},
+			itemDefaults: { trackSerials: true }
 		}
 	});
 	await addBranch(tx, biz, {
@@ -1611,6 +1624,7 @@ export async function seedYoni(tx: Tx): Promise<Business> {
 			date: day(d),
 			method: 'Bank transfer — CBE',
 			purpose: 'expense',
+			category: 'Rent',
 			party: 'Morning Star Mall management',
 			reference: `FT26MSM${month.slice(0, 3).toUpperCase()}`,
 			description: `Bole shop rent, ${month}`,
@@ -1624,6 +1638,7 @@ export async function seedYoni(tx: Tx): Promise<Business> {
 			date: day(d + 1),
 			method: 'Bank transfer — CBE',
 			purpose: 'expense',
+			category: 'Rent',
 			party: 'Zefmesh Grand Mall',
 			reference: `FT26ZGM${month.slice(0, 3).toUpperCase()}`,
 			description: `Megenagna shop rent, ${month}`,
@@ -1637,6 +1652,7 @@ export async function seedYoni(tx: Tx): Promise<Business> {
 			date: day(d + 2),
 			method: 'Bank transfer — CBE',
 			purpose: 'expense',
+			category: 'Salaries',
 			party: 'Staff payroll (7 people)',
 			reference: `PAY-${month.slice(0, 3).toUpperCase()}`,
 			description: `Salaries, ${month}`,
@@ -1649,6 +1665,7 @@ export async function seedYoni(tx: Tx): Promise<Business> {
 			date: day(d + 5),
 			method: 'Telebirr',
 			purpose: 'expense',
+			category: 'Phone & internet',
 			party: 'Ethio telecom — fibre internet, both shops',
 			reference: `CI${month.slice(0, 3).toUpperCase()}ETF26`,
 			by: 'clerk',

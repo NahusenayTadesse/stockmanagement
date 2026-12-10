@@ -18,6 +18,7 @@ import {
 	category,
 	costLayer,
 	customer,
+	expenseCategory,
 	fiscalDevice,
 	item,
 	itemUnit,
@@ -847,6 +848,8 @@ export type MoneySpec = {
 	date: string;
 	method: string;
 	purpose: 'purchase' | 'sale' | 'expense' | 'other_income' | 'other';
+	/** An expense's category, by its English name. Defaults to "Other". */
+	category?: string;
 	party?: string;
 	reference?: string;
 	receipt?: string;
@@ -876,6 +879,17 @@ export async function money(tx: Tx, biz: Business, m: MoneySpec) {
 	if (!method) throw new Error(`${biz.name}: no payment method ${m.method}`);
 
 	const createdBy = biz.users.get(m.by)!;
+
+	let expenseCategoryId: number | null = null;
+	if (m.purpose === 'expense') {
+		const name = m.category ?? 'Other';
+		const [c] = await tx
+			.select({ id: expenseCategory.id })
+			.from(expenseCategory)
+			.where(and(eq(expenseCategory.orgId, biz.orgId), eq(expenseCategory.name, name)));
+		if (!c) throw new Error(`${biz.name}: no expense category ${name}`);
+		expenseCategoryId = c.id;
+	}
 
 	let amount = m.amount ?? 0;
 	let withheld = 0;
@@ -926,6 +940,7 @@ export async function money(tx: Tx, biz: Business, m: MoneySpec) {
 			occurredOn: m.date,
 			paymentMethodId: method.id,
 			purpose: m.purpose,
+			expenseCategoryId,
 			party: m.party,
 			reference: m.reference,
 			receiptNumber: m.receipt,

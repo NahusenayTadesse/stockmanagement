@@ -25,18 +25,15 @@ export const itemAdd = z.object({
 		.trim()
 		.min(2, { error: () => m.stock_v_name() })
 		.max(160),
-	sku: z
-		.string()
-		.trim()
-		.min(1, { error: () => m.stock_v_code() })
-		.max(40),
+	/** Left empty, the server gives the next code (ITM-0001). */
+	sku: z.string().trim().max(40).default(''),
 	nameAm: z.string().trim().max(160).default(''),
 	categoryId: z.coerce.number().int().min(0).default(0),
 	baseUomId: z.coerce
 		.number()
 		.int()
 		.positive({ error: () => m.stock_v_base_unit() }),
-	/** Required for stock-tracked items (checked on the server); services may leave it at 0. */
+	/** Optional (0 = none): who delivered is on each receipt. */
 	supplierId: z.coerce.number().int().min(0).default(0),
 	salePrice: z.number().min(0).nullable().default(null),
 	taxCode: z.enum(TAX_CODES).default('standard'),

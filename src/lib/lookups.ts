@@ -57,6 +57,13 @@ export const unitFields = (): LookupField[] => [
 	{ name: 'status', label: m.common_status(), type: 'boolean' }
 ];
 
+/** What expenses are filed under: a name, and the Amharic one shown to Amharic readers. */
+export const expenseCategoryFields = (): LookupField[] => [
+	{ name: 'name', label: m.common_name(), type: 'text' },
+	{ name: 'nameAm', label: m.admin_cat_name_am(), type: 'text', required: false },
+	{ name: 'status', label: m.common_status(), type: 'boolean' }
+];
+
 /** In a quick-create dialog, only what is needed now: the rest keeps its default. */
 export const quickFields = (fields: LookupField[], keep: string[]) =>
 	fields.filter((field) => keep.includes(field.name));

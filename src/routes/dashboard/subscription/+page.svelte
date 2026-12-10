@@ -440,6 +440,7 @@
 				{columns}
 				variant="compact"
 				fileName={m.billing_history_title()}
+				search
 			/>
 		</PageSection>
 	{/if}

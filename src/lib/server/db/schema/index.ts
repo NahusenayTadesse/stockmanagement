@@ -15,3 +15,4 @@ export * from './control';
 export * from './sms';
 export * from './audit';
 export * from './platform';
+export * from './warranty';

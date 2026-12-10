@@ -98,7 +98,7 @@
 			update({ reset: false })}
 	class="flex flex-col gap-3"
 >
-	<DataTable variant="sheet" data={lines} {columns} />
+	<DataTable variant="sheet" search data={lines} {columns} />
 	{#if canReceive}
 		<Input name="note" placeholder={m.stock_delivery_note_placeholder()} class="max-w-xl" />
 		<Button type="submit" class="self-start"><Check /> {m.stock_receive()}</Button>

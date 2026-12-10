@@ -69,7 +69,8 @@ export async function saleForPrint(orgId: number, documentId: number) {
 				quantity: stockDocumentLine.quantity,
 				unitPrice: stockDocumentLine.unitPrice,
 				listPrice: stockDocumentLine.listPrice,
-				serials: stockDocumentLine.serials
+				serials: stockDocumentLine.serials,
+				warrantyMonths: item.warrantyMonths
 			})
 			.from(stockDocumentLine)
 			.innerJoin(item, eq(item.id, stockDocumentLine.itemId))

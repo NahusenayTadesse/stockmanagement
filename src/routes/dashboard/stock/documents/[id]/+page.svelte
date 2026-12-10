@@ -6,6 +6,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Printer from '@lucide/svelte/icons/printer';
+	import BadgeCheck from '@lucide/svelte/icons/badge-check';
 	import X from '@lucide/svelte/icons/x';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Truck from '@lucide/svelte/icons/truck';
@@ -38,6 +39,7 @@
 	import ConfirmAction from '@nahu/admin-kit/components/ConfirmAction.svelte';
 	import { cents } from '$lib/money';
 	import { useKit } from '@nahu/admin-kit/context';
+	import NewItem from '$lib/components/quick/NewItem.svelte';
 
 	let { data } = $props();
 	const kit = useKit();
@@ -64,13 +66,17 @@
 	/** The refusal from the last Post, shown until the lines change. */
 	const refused = $derived((page.form as { refused?: string } | null)?.refused ?? null);
 
-	const item: LookupField = {
+	/** Goods that arrived before anyone entered them: made from the picker, on a receipt. */
+	let newItem = $state<NewItem>();
+	const item = $derived<LookupField>({
 		name: 'itemId',
 		label: m.common_item(),
 		type: 'reference',
 		options: 'items',
-		display: 'item'
-	};
+		display: 'item',
+		picker: 'images',
+		create: data.newItem && type === 'receipt' ? async (typed) => newItem?.open(typed) : undefined
+	});
 	const quantity = $derived<LookupField>({
 		name: 'quantity',
 		label: type === 'adjustment' ? m.stock_line_qty_adjust() : m.common_quantity(),
@@ -148,6 +154,15 @@
 		inTable: false
 	};
 
+	/*
+	 * Batches and serial numbers are asked for while the business uses them — or while any item
+	 * still tracks them, since posting would need them.
+	 */
+	const lotsOn = $derived(kit.has('lots') || data.tracks.lots);
+	const serialsOn = $derived(kit.has('serials') || data.tracks.serials);
+	const ifLots = (...f: LookupField[]) => (lotsOn ? f : []);
+	const ifSerials = (...f: LookupField[]) => (serialsOn ? f : []);
+
 	const lineFields = $derived<LookupField[]>(
 		type === 'receipt'
 			? [
@@ -157,15 +172,21 @@
 					...(doc.currency ? [foreignUnitCost] : []),
 					unitCost,
 					...(data.landed?.rows.length && !isDraft ? [landedShare] : []),
-					lotNumber,
-					expiryDate,
-					serials
+					...ifLots(lotNumber, expiryDate),
+					...ifSerials(serials)
 				]
 			: type === 'adjustment'
-				? [item, quantity, unit, lotPick, lotNumber, expiryDate, unitCost, serials]
+				? [
+						item,
+						quantity,
+						unit,
+						...ifLots(lotPick, lotNumber, expiryDate),
+						unitCost,
+						...ifSerials(serials)
+					]
 				: type === 'issue' && sells
-					? [item, quantity, unit, unitPrice, lotPick, serials]
-					: [item, quantity, unit, lotPick, serials]
+					? [item, quantity, unit, unitPrice, ...ifLots(lotPick), ...ifSerials(serials)]
+					: [item, quantity, unit, ...ifLots(lotPick), ...ifSerials(serials)]
 	);
 
 	const lineOptions = $derived({ itemId: data.items, uomId: data.units, lotId: data.lots });
@@ -202,7 +223,8 @@
 			choices: [
 				{ value: 'value', name: m.stock_lc_by_value() },
 				{ value: 'quantity', name: m.common_quantity() },
-				{ value: 'weight', name: m.stock_lc_by_weight() }
+				// Sharing by weight needs items' weights, which only a business with Weights enters.
+				...(kit.has('weights') ? [{ value: 'weight', name: m.stock_lc_by_weight() }] : [])
 			]
 		},
 		{
@@ -383,6 +405,16 @@
 				<Button href="/dashboard/stock/documents/{doc.id}/print" target="_blank" variant="outline">
 					<Printer />
 					{doc.status === 'in_transit' ? m.stock_print_dispatch_note() : m.common_print()}
+				</Button>
+			{/if}
+			{#if data.hasWarranty}
+				<Button
+					href={resolve('/dashboard/sales/[id]/warranty', { id: String(doc.id) })}
+					target="_blank"
+					variant="outline"
+				>
+					<BadgeCheck />
+					{m.sales_warranty_print_link()}
 				</Button>
 			{/if}
 		{/snippet}
@@ -621,6 +653,7 @@
 				actions={{ add: '?/addLine', edit: '?/editLine', delete: '?/deleteLine' }}
 				schemas={{ add: lineAdd, edit: lineEdit }}
 				readonly={!isDraft || !data.canDraft}
+				table={{ search: true }}
 			/>
 		{/if}
 	</PageSection>
@@ -646,7 +679,7 @@
 
 	{#if data.returnsMade.length}
 		<PageSection title={m.stock_returns()}>
-			<DataTable variant="compact" data={data.returnsMade} columns={returnColumns} />
+			<DataTable variant="compact" search data={data.returnsMade} columns={returnColumns} />
 		</PageSection>
 	{/if}
 
@@ -662,3 +695,9 @@
 		</PageSection>
 	{/if}
 </div>
+
+{#if data.newItem}<NewItem
+		bind:this={newItem}
+		units={data.newItem.units}
+		defaults={data.newItem.defaults}
+	/>{/if}

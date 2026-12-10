@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import Plus from '@lucide/svelte/icons/plus';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import { resolve } from '$app/paths';
@@ -18,6 +19,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -107,6 +109,10 @@
 		data={data.orders}
 		{columns}
 		fileName={m.purchasing_orders_title()}
-		facetKeys={['status', 'supplier']}
+		facetKeys={['status', 'supplier', 'location']}
+		facetValueLabels={{ status: PO_STATUS_LABELS }}
+		tabs="status"
+		charts
+		rowHref={(r) => rowLink('purchaseOrder', r.id)}
 	/>
 </div>

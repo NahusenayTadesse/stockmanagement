@@ -1,5 +1,5 @@
 import { m } from '$lib/paraglide/messages.js';
-import { and, asc, count, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import { WriteRefused } from '@nahu/admin-kit/server/childCrud';
 import { db } from '$lib/server/db';
@@ -9,6 +9,7 @@ import {
 	item,
 	itemUnit,
 	kitComponent,
+	organization,
 	stockBalance,
 	stockMovement,
 	supplier,
@@ -18,6 +19,7 @@ import { belongsToOrg } from '$lib/server/options';
 import { cents } from '$lib/money';
 import { packsOf, unitFactor } from '$lib/server/units';
 import { orgRow, orgRowOr404 } from '$lib/server/org';
+import { FEATURE_FIELDS } from '$lib/itemFields';
 
 /** The item, if it belongs to this business and is not deleted. */
 export async function orgItem(orgId: number, id: number) {
@@ -37,17 +39,10 @@ const FIXED_ONCE_MOVED = [
 	'trackSerials'
 ] as const;
 
-/** The item fields that belong to a feature: hidden on the form while the feature is off. */
-const FEATURE_FIELDS: Record<string, string[]> = {
-	lots: ['trackLots', 'trackExpiry'],
-	serials: ['trackSerials'],
-	variants: ['isKit', 'parentItemId', 'variantLabel']
-};
-
 /**
  * Keeps an item's fields of features the business turned off as they were: the form hid them,
  * and a hidden checkbox would otherwise post as "no" and quietly stop an item tracking its lots.
- * A new item takes the form's defaults (off).
+ * A new item takes the form's defaults: counted in stock, sold and bought, taxed as the business is.
  */
 export function keepHiddenFields(
 	values: Record<string, unknown>,
@@ -57,14 +52,35 @@ export function keepHiddenFields(
 	if (!before || !features) return values;
 	for (const [feature, keys] of Object.entries(FEATURE_FIELDS)) {
 		if (features.includes(feature)) continue;
-		for (const key of keys) values[key] = before[key];
+		for (const key of keys ?? []) values[key] = before[key];
 	}
 	return values;
 }
 
+/** The codes the app gives items entered without one: ITM-0001, ITM-0002, … */
+const CODE_PREFIX = 'ITM-';
+
+/**
+ * The next free code for an item entered without one, so a new item needs only a name, a unit
+ * and a price. One past the highest given so far; a code typed by hand never clashes, since the
+ * unique index on (business, code) is checked by the caller's insert.
+ */
+export async function nextItemCode(orgId: number, reader: Pick<typeof db, 'select'> = db) {
+	const [row] = await reader
+		.select({
+			top: sql<
+				number | null
+			>`MAX(CAST(SUBSTRING(${item.sku}, ${CODE_PREFIX.length + 1}) AS UNSIGNED))`
+		})
+		.from(item)
+		.where(and(eq(item.orgId, orgId), sql`${item.sku} REGEXP ${`^${CODE_PREFIX}[0-9]+$`}`));
+	return `${CODE_PREFIX}${String(Number(row?.top ?? 0) + 1).padStart(4, '0')}`;
+}
+
 /**
  * The server's say on an item form: the chosen category and unit are this business's, an expiry
- * date needs a lot to hang on, and the counting rules stay put once there is history.
+ * date needs a lot to hang on, and the counting rules stay put once there is history. An item
+ * left without a code is given the next one; an edit that clears it keeps the one it had.
  */
 export async function checkItem(
 	values: Record<string, unknown>,
@@ -74,16 +90,18 @@ export async function checkItem(
 	await belongsToOrg(category, values.categoryId, orgId, 'categoryId', 'category');
 	await belongsToOrg(uom, values.baseUomId, orgId, 'baseUomId', 'unit');
 
+	if (!String(values.sku ?? '').trim()) {
+		values.sku = before?.sku ? before.sku : await nextItemCode(orgId);
+	}
+
 	if (!values.categoryId) values.categoryId = null;
 	// A kit or recipe is its components: it is never counted in stock itself, so it needs no
 	// supplier either.
 	if (values.isKit) values.stockTracked = false;
 
-	// Every stock-tracked item has a main supplier; a service is nobody's stock.
+	// A main supplier is optional: who delivered is on each receipt. It is the one asked first on
+	// a purchase order, and stock with no receipt behind it is credited to it.
 	if (!values.supplierId) {
-		if (values.stockTracked !== false) {
-			throw new WriteRefused('supplierId', m.stock_err_main_supplier());
-		}
 		values.supplierId = null;
 	} else if (Number(values.supplierId) !== Number(before?.supplierId)) {
 		const [s] = await db
@@ -482,4 +500,58 @@ export async function variantsOf(orgId: number, parentId: number) {
 		rows.map((r) => r.id)
 	);
 	return rows.map((r) => ({ ...r, onHand: onHand.get(r.id) ?? 0 }));
+}
+
+/**
+ * What a new item's form starts with: the unit the business chose for new items (Settings →
+ * Features), else the one most of its items are counted in, else pieces; and the tracking it
+ * chose to have ticked, for the features it has on.
+ */
+export async function newItemDefaults(orgId: number, features: string[] | undefined) {
+	const [[org], units, [usual]] = await Promise.all([
+		db
+			.select({ defaults: organization.itemDefaults })
+			.from(organization)
+			.where(eq(organization.id, orgId)),
+		db
+			.select({ id: uom.id, symbol: uom.symbol })
+			.from(uom)
+			.where(and(eq(uom.orgId, orgId), eq(uom.status, true), isNull(uom.deletedAt))),
+		db
+			.select({ id: item.baseUomId, n: count() })
+			.from(item)
+			.where(and(eq(item.orgId, orgId), isNull(item.deletedAt)))
+			.groupBy(item.baseUomId)
+			.orderBy(desc(count()))
+			.limit(1)
+	]);
+	const chosen = org?.defaults ?? {};
+	const has = (f: string) => !features || features.includes(f);
+	const unit =
+		units.find((u) => u.id === chosen.baseUomId) ??
+		units.find((u) => u.id === usual?.id) ??
+		units.find((u) => u.symbol === 'pcs') ??
+		units[0];
+	const expiry = has('lots') && Boolean(chosen.trackExpiry);
+	return {
+		baseUomId: unit?.id ?? 0,
+		trackSerials: has('serials') && Boolean(chosen.trackSerials),
+		trackExpiry: expiry,
+		trackLots: expiry
+	};
+}
+
+/**
+ * Whether any active item of the business still tracks batches or serial numbers — so a screen
+ * keeps asking for them while the feature is off but an item still needs them to post.
+ */
+export async function stillTracked(orgId: number) {
+	const [row] = await db
+		.select({
+			lots: sql<number>`MAX(${item.trackLots} OR ${item.trackExpiry})`,
+			serials: sql<number>`MAX(${item.trackSerials})`
+		})
+		.from(item)
+		.where(and(eq(item.orgId, orgId), eq(item.isActive, true), isNull(item.deletedAt)));
+	return { lots: Boolean(Number(row?.lots ?? 0)), serials: Boolean(Number(row?.serials ?? 0)) };
 }

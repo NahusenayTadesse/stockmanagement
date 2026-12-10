@@ -141,6 +141,34 @@
       "when": 1796841770399,
       "tag": "0019_drop_sells_to_customers",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1796892649645,
+      "tag": "0020_item_defaults",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "5",
+      "when": 1796892705855,
+      "tag": "0021_movement_supplier_optional",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "5",
+      "when": 1796896717456,
+      "tag": "0022_warranty_template",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1796920373300,
+      "tag": "0023_expenses",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import { ethiopianDay } from '$lib/format';
 	import DatePresets from '$lib/components/filters/DatePresets.svelte';
 	import { resolve } from '$app/paths';
@@ -22,10 +23,12 @@
 	import { moneyCell } from '$lib/table';
 	import TransactionFields from '$lib/components/TransactionFields.svelte';
 	import { PURPOSE_CHOICES, transactionAdd } from '$lib/schemas/transactions';
-	import { columns } from './columns';
+	import { columns, statusText } from './columns';
+	import { PURPOSE_LABELS } from '$lib/schemas/transactions';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -250,5 +253,14 @@
 		{columns}
 		variant="list"
 		fileName={m.sales_tx_file_range({ from: f.from, to: f.to })}
+		facetKeys={['status', 'method', 'purpose']}
+		facetLabels={{ method: m.sales_method(), purpose: m.sales_for() }}
+		facetValueLabels={{
+			status: (s) => statusText(s as Parameters<typeof statusText>[0]),
+			purpose: PURPOSE_LABELS
+		}}
+		tabs="status"
+		charts
+		rowHref={(r) => rowLink('transaction', r.id)}
 	/>
 </div>

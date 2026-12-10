@@ -208,6 +208,6 @@
 	{/if}
 
 	<PageSection title={m.platform_nav_payments()}>
-		<DataTable data={data.payments} {columns} variant="compact" fileName={b.name} />
+		<DataTable data={data.payments} {columns} variant="compact" search fileName={b.name} />
 	</PageSection>
 </div>

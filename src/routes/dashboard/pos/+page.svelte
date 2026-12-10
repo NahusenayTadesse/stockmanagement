@@ -12,6 +12,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Printer from '@lucide/svelte/icons/printer';
+	import BadgeCheck from '@lucide/svelte/icons/badge-check';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import X from '@lucide/svelte/icons/x';
@@ -314,6 +315,7 @@
 		onCredit: number;
 		notes: string[];
 		notesFailed: boolean;
+		hasWarranty?: boolean;
 	} | null>(null);
 	let tendered = $state(0);
 
@@ -793,6 +795,13 @@
 							target="_blank"
 							variant="outline"><Printer /> {m.sales_pos_receipt()}</Button
 						>
+						{#if result.hasWarranty}
+							<Button
+								href={resolve('/dashboard/sales/[id]/warranty', { id: String(result.documentId) })}
+								target="_blank"
+								variant="outline"><BadgeCheck /> {m.sales_warranty_short()}</Button
+							>
+						{/if}
 						<Button class="flex-1" onclick={newSale}>{m.sales_pos_new_sale()}</Button>
 					</div>
 				</div>

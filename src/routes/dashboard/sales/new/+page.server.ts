@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { hasPermission, requirePermission } from '@nahu/admin-kit/server/permissions';
 import { localToday } from '@nahu/admin-kit/time';
 import { db } from '$lib/server/db';
-import { customer, organization, paymentMethod } from '$lib/server/db/schema';
+import { customer, organization, paymentMethod, serialUnit } from '$lib/server/db/schema';
 import { orgIdOf } from '$lib/server/tenant';
 import { locationOptions } from '$lib/server/options';
 import { branchScope, locationBranches, requireBranch } from '$lib/server/scope';
@@ -14,6 +14,7 @@ import { hasFeature } from '$lib/server/features';
 import { afterSale } from '$lib/server/afterSale';
 import { attempt, refusal } from '$lib/server/actions';
 import { checkoutPayload } from '$lib/schemas/pos';
+import { saleHasWarranty } from '$lib/server/warranty';
 import { m } from '$lib/paraglide/messages.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -88,8 +89,28 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})
 	);
 
+	// The serial (IMEI) numbers in stock here, to pick from rather than type.
+	const serialItems = items.filter((i) => i.trackSerials).map((i) => i.id);
+	const serials: Record<number, string[]> = {};
+	if (serialItems.length) {
+		const rows = await db
+			.select({ itemId: serialUnit.itemId, number: serialUnit.serialNumber })
+			.from(serialUnit)
+			.where(
+				and(
+					eq(serialUnit.orgId, orgId),
+					inArray(serialUnit.itemId, serialItems),
+					eq(serialUnit.locationId, Number(from.value)),
+					eq(serialUnit.status, 'in_stock')
+				)
+			)
+			.orderBy(asc(serialUnit.serialNumber));
+		for (const r of rows) (serials[r.itemId] ??= []).push(r.number);
+	}
+
 	return {
 		from: Number(from.value),
+		serials,
 		locations,
 		items,
 		priceTables,
@@ -154,6 +175,8 @@ export const actions: Actions = {
 		});
 		if (!('done' in posted)) return posted;
 		const { notes, failed } = await afterSale(orgId, sale.documentId, { userId });
-		return { sale: { ...sale, notes, notesFailed: failed } };
+		const hasWarranty =
+			hasFeature(event.locals, 'warranty') && (await saleHasWarranty(orgId, sale.documentId));
+		return { sale: { ...sale, notes, notesFailed: failed, hasWarranty } };
 	}
 };

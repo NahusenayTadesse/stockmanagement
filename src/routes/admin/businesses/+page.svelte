@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import { businessColumns } from '../businessColumns';
+	import { SUBSCRIPTION_STATUS_LABELS } from '$lib/billing';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 
 	const columns = businessColumns();
 </script>
@@ -16,5 +19,11 @@
 		{columns}
 		variant="list"
 		fileName={m.platform_nav_businesses()}
+		facetKeys={['status', 'packageName']}
+		facetLabels={{ packageName: m.billing_package() }}
+		facetValueLabels={{ status: SUBSCRIPTION_STATUS_LABELS }}
+		tabs="status"
+		charts
+		rowHref={(r) => rowLink('business', r.id)}
 	/>
 </div>

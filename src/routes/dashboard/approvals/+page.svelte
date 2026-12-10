@@ -15,7 +15,7 @@
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import Notice from '@nahu/admin-kit/components/Notice.svelte';
 	import SubjectLink from './SubjectLink.svelte';
-	import { columns as approvalColumns } from './columns';
+	import { columns as approvalColumns, DECISION_LABELS } from './columns';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
@@ -109,7 +109,15 @@
 
 	{#if data.history.length}
 		<PageSection title={m.purchasing_decided()}>
-			<DataTable data={data.history} {columns} fileName={m.purchasing_approvals_title()} />
+			<DataTable
+				data={data.history}
+				{columns}
+				fileName={m.purchasing_approvals_title()}
+				facetKeys={['status', 'kind', 'requestedBy', 'decidedBy']}
+				facetLabels={{ status: m.purchasing_col_decision() }}
+				facetValueLabels={{ status: DECISION_LABELS, kind: KIND }}
+				tabs="status"
+			/>
 		</PageSection>
 	{/if}
 </div>

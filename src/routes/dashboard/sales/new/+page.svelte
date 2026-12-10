@@ -3,7 +3,10 @@
 	import { resolve } from '$app/paths';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Printer from '@lucide/svelte/icons/printer';
+	import BadgeCheck from '@lucide/svelte/icons/badge-check';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import X from '@lucide/svelte/icons/x';
+	import { Badge } from '@nahu/admin-kit/components/ui/badge/index.js';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import Notice from '@nahu/admin-kit/components/Notice.svelte';
 	import * as Card from '@nahu/admin-kit/components/ui/card/index.js';
@@ -12,6 +15,7 @@
 	import { Label } from '@nahu/admin-kit/components/ui/label/index.js';
 	import { Textarea } from '@nahu/admin-kit/components/ui/textarea/index.js';
 	import ComboboxComp from '@nahu/admin-kit/formComponents/ComboboxComp.svelte';
+	import ImagePicker from '@nahu/admin-kit/formComponents/ImagePicker.svelte';
 	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import LoadingBtn from '@nahu/admin-kit/formComponents/LoadingBtn.svelte';
 	import { formatETB } from '@nahu/admin-kit/global';
@@ -30,16 +34,29 @@
 		unitPrice: number;
 		/** Typed in by the seller: kept when the customer (and so the price list) changes. */
 		manual: boolean;
-		serials: string;
+		/** The serial (IMEI) numbers sold, picked from those in stock here. */
+		serials: string[];
 	};
 
 	const amharic = getLocale() === 'am';
 	const byId = $derived(new Map(data.items.map((i) => [i.id, i])));
+	/** Cards for the item picker: the photo, the code, and what it sells for and how many are here. */
 	const itemChoices = $derived(
-		data.items.map((i) => ({
-			value: i.id,
-			name: `${amharic && i.nameAm ? i.nameAm : i.name} · ${i.sku}`
-		}))
+		data.items.map((i) => {
+			const price = listPrice(i.id, i.baseUomId);
+			return {
+				value: i.id,
+				name: amharic && i.nameAm ? i.nameAm : i.name,
+				description: i.sku,
+				image: i.image,
+				meta: [
+					price != null && formatETB(price),
+					i.onHand != null && m.sales_record_in_stock({ quantity: `${i.onHand} ${i.unit}` })
+				]
+					.filter(Boolean)
+					.join(' · ')
+			};
+		})
 	);
 
 	let nextKey = 1;
@@ -50,7 +67,7 @@
 		quantity: 1,
 		unitPrice: 0,
 		manual: false,
-		serials: ''
+		serials: []
 	});
 
 	let lines = $state<Line[]>([blank()]);
@@ -60,6 +77,8 @@
 	let paidText = $state('');
 	let reference = $state('');
 	let note = $state('');
+	/** The note field, folded away until asked for: most sales have none. */
+	let noting = $state(false);
 	let requestKey = $state(crypto.randomUUID());
 	let busy = $state(false);
 	let newCustomer = $state<NewCustomer>();
@@ -89,6 +108,7 @@
 		l.itemId = id;
 		l.uomId = it?.baseUomId;
 		l.manual = false;
+		l.serials = [];
 		l.unitPrice = it ? (listPrice(id, it.baseUomId) ?? 0) : 0;
 		// The last line filled: a fresh one ready for the next item.
 		if (lines[lines.length - 1] === l) lines.push(blank());
@@ -99,11 +119,15 @@
 		if (!l.manual && l.itemId) l.unitPrice = listPrice(l.itemId, uomId) ?? 0;
 	}
 
-	const serialList = (l: Line) =>
-		l.serials
-			.split(/[\n,]/)
-			.map((s) => s.trim())
-			.filter(Boolean);
+	const serialList = (l: Line) => l.serials;
+
+	/** The numbers of an item in stock here that no line has picked yet. */
+	function serialChoices(l: Line) {
+		const taken = new Set(lines.flatMap((x) => (x.itemId === l.itemId ? x.serials : [])));
+		return (data.serials?.[l.itemId ?? 0] ?? [])
+			.filter((n) => !taken.has(n))
+			.map((n) => ({ value: n, name: n }));
+	}
 
 	// ── Totals, as posting will work them out ─────────────────────────────────────────────
 	const rows = $derived(
@@ -163,7 +187,13 @@
 		})
 	);
 
-	type Sold = { documentId: number; number: string; change: number; notes: string[] };
+	type Sold = {
+		documentId: number;
+		number: string;
+		change: number;
+		notes: string[];
+		hasWarranty?: boolean;
+	};
 	const sold = $derived((form as { sale?: Sold } | null)?.sale);
 
 	function another() {
@@ -172,6 +202,7 @@
 		paidText = '';
 		reference = '';
 		note = '';
+		noting = false;
 		requestKey = crypto.randomUUID();
 		form = null;
 	}
@@ -196,6 +227,13 @@
 						href={resolve('/dashboard/pos/receipt/[id]', { id: String(sold.documentId) })}
 						target="_blank"><Printer />{m.sales_pos_receipt()}</Button
 					>
+					{#if sold.hasWarranty}
+						<Button
+							variant="outline"
+							href={resolve('/dashboard/sales/[id]/warranty', { id: String(sold.documentId) })}
+							target="_blank"><BadgeCheck />{m.sales_warranty_print_link()}</Button
+						>
+					{/if}
 					<Button
 						variant="outline"
 						href={resolve('/dashboard/stock/documents/[id]', { id: String(sold.documentId) })}
@@ -284,7 +322,7 @@
 							>
 								<div class="col-span-3 flex min-w-0 flex-col gap-1 sm:col-span-1">
 									<Label for="line-item-{l.key}">{m.sales_record_item()}</Label>
-									<ComboboxComp
+									<ImagePicker
 										id="line-item-{l.key}"
 										name="item-{l.key}"
 										label={m.sales_record_item()}
@@ -358,16 +396,39 @@
 								</Button>
 							</div>
 							{#if it?.trackSerials}
-								<div class="flex flex-col gap-1">
+								<div class="flex flex-col gap-2">
 									<Label for="line-serials-{l.key}">{m.sales_record_serials()}</Label>
-									<Textarea
+									<ComboboxComp
 										id="line-serials-{l.key}"
-										rows={2}
-										bind:value={l.serials}
-										aria-describedby="line-serials-hint-{l.key}"
+										name="serial-{l.key}"
+										label={m.sales_record_serial_pick()}
+										required={false}
+										items={serialChoices(l)}
+										describedBy="line-serials-hint-{l.key}"
+										bind:value={() => undefined, (v) => v && l.serials.push(String(v))}
 									/>
+									{#if l.serials.length}
+										<ul class="flex flex-wrap gap-2">
+											{#each l.serials as serial (serial)}
+												<li>
+													<Badge variant="secondary" class="gap-1 font-mono">
+														{serial}
+														<button
+															type="button"
+															class="rounded-sm hover:text-destructive"
+															aria-label={m.sales_record_serial_remove({ serial })}
+															onclick={() => (l.serials = l.serials.filter((x) => x !== serial))}
+															><X class="size-3" /></button
+														>
+													</Badge>
+												</li>
+											{/each}
+										</ul>
+									{/if}
 									<span id="line-serials-hint-{l.key}" class="text-xs text-muted-foreground">
-										{m.sales_record_serials_hint()}
+										{serialChoices(l).length || l.serials.length
+											? m.sales_record_serial_pick_hint()
+											: m.sales_record_serial_none()}
 									</span>
 								</div>
 							{/if}
@@ -407,17 +468,20 @@
 						<dt class="text-lg font-semibold">{m.common_total()}</dt>
 						<dd class="text-end text-lg font-semibold tabular-nums">{formatETB(totals.gross)}</dd>
 					</dl>
-					<div class="flex flex-col gap-2">
-						<Label for="sale-method">{m.sales_record_method()}</Label>
-						<SelectComp
-							id="sale-method"
-							name="method"
-							label={m.sales_record_method()}
-							items={methods}
-							value={method?.value}
-							onValueChange={(v: string) => (methodId = Number(v))}
-						/>
-					</div>
+					<!-- A business that takes one kind of payment is not asked which. -->
+					{#if methods.length > 1}
+						<div class="flex flex-col gap-2">
+							<Label for="sale-method">{m.sales_record_method()}</Label>
+							<SelectComp
+								id="sale-method"
+								name="method"
+								label={m.sales_record_method()}
+								items={methods}
+								value={method?.value}
+								onValueChange={(v: string) => (methodId = Number(v))}
+							/>
+						</div>
+					{/if}
 					<div class="flex flex-col gap-2">
 						<Label for="sale-paid">{m.sales_record_paid()}</Label>
 						<Input
@@ -443,10 +507,21 @@
 							>
 						</div>
 					{/if}
-					<div class="flex flex-col gap-2 sm:col-span-2">
-						<Label for="sale-note">{m.sales_record_note()}</Label>
-						<Textarea id="sale-note" rows={2} bind:value={note} />
-					</div>
+					{#if noting}
+						<div class="flex flex-col gap-2 sm:col-span-2">
+							<Label for="sale-note">{m.sales_record_note()}</Label>
+							<Textarea id="sale-note" rows={2} bind:value={note} autofocus />
+						</div>
+					{:else}
+						<Button
+							type="button"
+							variant="link"
+							class="justify-self-start px-0 sm:col-span-2"
+							onclick={() => (noting = true)}
+						>
+							<Plus />{m.sales_record_add_note()}
+						</Button>
+					{/if}
 					{#if owedProblem}
 						<p class="text-sm text-destructive sm:col-span-2" role="alert">{owedProblem}</p>
 					{:else if owed > 0 && customer}

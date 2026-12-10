@@ -160,6 +160,19 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   (`src/lib/server/featureImpact.ts`); a new business answers the setup questions at
   `/dashboard/setup` first. Stored per business in `organization.features` (migration 0018, which
   turned the old “sells to customers” setting into the Selling feature; 0019 drops that column).
+- **Item details are features too.** Services, packs, warranty, tax exceptions per item, renting
+  out, medicines, storage and perishables, weights, supplies for own use and Amharic names (plus
+  sets and recipes, split from variants, and reorder points) each own item fields, listed once in
+  `src/lib/itemFields.ts`: off, the field leaves the item form, the item page and the list, and the
+  server keeps what an item had. The item form is short — name, price, unit, category, photo, the
+  tracking in use, warranty — with the rest under the kit's “More details” fold (`LookupField.more`).
+  A code left empty is numbered `ITM-0001`… (`nextItemCode`); a main supplier is optional, and
+  stock with nobody behind it is recorded with no supplier (`stock_movement.supplier_id` is
+  nullable since 0021). What a new item starts with — the usual unit, serials or expiry ticked —
+  is `organization.item_defaults` (0020), set on Settings → Features → New items, when turning
+  serials or lots on, or by the kind of business picked first in the setup questions (presets in
+  `QUESTIONS`, `PRESET_ITEM_DEFAULTS`). Receipt lines can make an item from the picker
+  (`quick/NewItem.svelte`); Record a sale picks serials from those in stock.
 - **Recording a sale** (`/dashboard/sales/new`, `sales.record`) is the everyday way to sell
   without the till: it goes through the till's own `checkout`, with a location instead of a shift.
 - **Packages and subscriptions** (`src/lib/billing.ts`, `src/lib/server/billing/`). A `package`
@@ -290,6 +303,21 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   voided, never deleted. Uploaded files are served only to the business that owns them
   (`routes/dashboard/files/[name]`).
 
+- **Expenses** (optional feature; `/dashboard/expenses`, `src/lib/server/expenses.ts`): rent,
+  salaries, transport — a transaction with `purpose` expense and an `expense_category` (Settings →
+  Expense categories; ten in both languages to start, `DEFAULT_EXPENSE_CATEGORIES`). One dialog
+  records, corrects ("…" → Correct) and records again (this month's rent like last month's);
+  mistakes are voided, never deleted. What an expense costs is its amount plus any tax withheld,
+  less money given back. `expenses.view` / `expenses.manage` went in migration 0023 to whoever
+  held `transactions.view` / `.manage`.
+- **Profit** (`/dashboard/reports/profit`, `src/lib/server/profit.ts`, `profit.view`): sales
+  before VAT and TOT, less returns; less what the goods cost (the ledger's own figure per sale
+  line, kit components included); less stock lost (adjustments out but opening stock, transit
+  losses, less stock found on counts); less expenses; plus other income. Every figure is compared
+  with the same number of days just before. Broken down by item, category, seller, branch,
+  expense category and day or Ethiopian month; it flags goods sold with no cost on the books and
+  goods sold below cost. A branch's figures leave out expenses with no branch, and say how much.
+  Granted in 0023 to roles with `transactions.verify` (managers) — it shows what the goods cost.
 - **Business profile** (Settings → Business profile, `business.manage`, owners by default):
   name, TIN, phone, address and logo. The logo shows in the sidebar and on printed vouchers, is
   served only to its own business, and a replaced logo's file is deleted. The sidebar's

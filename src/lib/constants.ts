@@ -125,3 +125,6 @@ export const SUBSCRIPTION_PAYMENT_STATUSES = [
 ] as const;
 /** A message from the contact page: not yet looked at, or dealt with. */
 export const CONTACT_STATUSES = ['new', 'handled'] as const;
+
+/** The colours a warranty certificate's frame and headings can take (see `$lib/warranty`). */
+export const WARRANTY_ACCENTS = ['navy', 'green', 'maroon', 'teal', 'gold', 'charcoal'] as const;

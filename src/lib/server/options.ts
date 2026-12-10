@@ -78,13 +78,21 @@ export const unitOptions = (orgId: number) =>
 		.where(and(eq(uom.orgId, orgId), eq(uom.status, true), isNull(uom.deletedAt)))
 		.orderBy(asc(uom.name));
 
+/**
+ * An item as a picker card: its name (with the variant), its code under it, and its photo. The
+ * item fields use the kit's image picker, whose search covers the code as well.
+ */
+const itemCard = {
+	value: item.id,
+	name: sql<string>`IF(${item.variantLabel} IS NULL, ${item.name}, CONCAT(${item.name}, ' (', ${item.variantLabel}, ')'))`,
+	description: item.sku,
+	image: item.image
+};
+
 /** Everything that can go on a sale: stocked items, services and kits (which have no stock of their own). */
 export const saleItemOptions = (orgId: number) =>
 	db
-		.select({
-			value: item.id,
-			name: sql<string>`CONCAT(${item.name}, IF(${item.variantLabel} IS NULL, '', CONCAT(' (', ${item.variantLabel}, ')')), ' — ', ${item.sku})`
-		})
+		.select(itemCard)
 		.from(item)
 		.where(
 			and(
@@ -98,7 +106,7 @@ export const saleItemOptions = (orgId: number) =>
 
 export const itemOptions = (orgId: number) =>
 	db
-		.select({ value: item.id, name: sql<string>`CONCAT(${item.name}, ' — ', ${item.sku})` })
+		.select(itemCard)
 		.from(item)
 		.where(
 			and(
@@ -109,6 +117,20 @@ export const itemOptions = (orgId: number) =>
 			)
 		)
 		.orderBy(asc(item.name));
+
+/** The same, for a picker built from rows already loaded: kit components, a variant's parent. */
+export const itemCardOf = (row: {
+	id: number;
+	name: string;
+	variantLabel?: string | null;
+	sku: string;
+	image: string | null;
+}) => ({
+	value: row.id,
+	name: row.variantLabel ? `${row.name} (${row.variantLabel})` : row.name,
+	description: row.sku,
+	image: row.image
+});
 
 /** Lots that still exist in some quantity, labelled with their item and expiry. */
 export const lotOptions = (orgId: number) =>

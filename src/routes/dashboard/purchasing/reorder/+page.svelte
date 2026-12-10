@@ -240,7 +240,7 @@
 							>
 						{/if}
 					</h2>
-					<DataTable variant="sheet" data={g.rows} {columns} fileName={g.supplier ?? ''} />
+					<DataTable variant="sheet" search data={g.rows} {columns} fileName={g.supplier ?? ''} />
 				</section>
 			{/each}
 

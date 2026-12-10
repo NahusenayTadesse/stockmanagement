@@ -50,7 +50,7 @@ export async function move(
 		locationId: number;
 		lotId: number | null;
 		serialUnitId: number | null;
-		supplierId: number;
+		supplierId: number | null;
 		quantity: number;
 		cost: number;
 	}

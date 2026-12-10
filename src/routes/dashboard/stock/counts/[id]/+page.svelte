@@ -184,7 +184,7 @@
 						form={foundData}
 						errors={foundErrors}
 						name="itemId"
-						type="combo"
+						type="imagePicker"
 						label={m.common_item()}
 						items={data.items}
 						required

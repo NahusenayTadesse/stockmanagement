@@ -538,7 +538,7 @@ describe('suppliers', () => {
 		expect(result).toEqual({ unit: result.other, out: result.other, other: result.other });
 	});
 
-	it('credits stock found on a count to the item’s main supplier', async () => {
+	it('credits stock found on a count to the item’s main supplier, or to nobody', async () => {
 		const result = await inRollback(async (tx) => {
 			const biz = await business(tx);
 			const a = await newItem(tx, biz, { name: 'Gloves' });
@@ -547,17 +547,30 @@ describe('suppliers', () => {
 			]);
 			await postDocument(tx, { orgId: biz.orgId, documentId: adj, today: TODAY });
 			const [m] = await tx.select().from(stockMovement).where(eq(stockMovement.documentId, adj));
-			const noSupplier = await newItem(tx, biz, { name: 'Legacy thing', supplierId: null });
-			const refused = await tryPost(
-				tx,
-				biz.orgId,
-				await draft(tx, biz, 'adjustment', { from: biz.store }, [
-					{ itemId: noSupplier, quantity: 1 }
-				])
-			);
-			return { supplierId: m.supplierId, main: biz.supplier, refused };
+
+			// An item need not have a main supplier: its opening stock is from nobody known, and it
+			// still sells.
+			const noSupplier = await newItem(tx, biz, { name: 'Phone case', supplierId: null });
+			const found = await draft(tx, biz, 'adjustment', { from: biz.store }, [
+				{ itemId: noSupplier, quantity: 2 }
+			]);
+			const foundRefused = await tryPost(tx, biz.orgId, found);
+			const sold = await draft(tx, biz, 'issue', { from: biz.store }, [
+				{ itemId: noSupplier, quantity: 1 }
+			]);
+			const soldRefused = await tryPost(tx, biz.orgId, sold);
+			const moves = await tx
+				.select({ supplierId: stockMovement.supplierId, quantity: stockMovement.quantity })
+				.from(stockMovement)
+				.where(eq(stockMovement.itemId, noSupplier));
+			return { supplierId: m.supplierId, main: biz.supplier, foundRefused, soldRefused, moves };
 		});
 		expect(result.supplierId).toBe(result.main);
-		expect(result.refused).toMatch(/no main supplier/);
+		expect(result.foundRefused).toBeNull();
+		expect(result.soldRefused).toBeNull();
+		expect(result.moves.map((m) => [m.supplierId, Number(m.quantity)])).toEqual([
+			[null, 2],
+			[null, -1]
+		]);
 	});
 });

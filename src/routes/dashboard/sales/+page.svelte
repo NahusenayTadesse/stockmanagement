@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import {
 		dateCell,
 		longText,
@@ -24,10 +25,11 @@
 	import { renderComponent } from '@nahu/admin-kit/components/ui/data-table/index.js';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { formatETB } from '@nahu/admin-kit/global';
-	import { EINVOICE_STATUS_LABELS } from '$lib/format';
+	import { DOCUMENT_STATUS_LABELS, EINVOICE_STATUS_LABELS } from '$lib/format';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 	const kit = useKit();
 	type Row = (typeof data.sales)[number];
 	const f = $derived(data.filters);
@@ -97,6 +99,19 @@
 					? renderComponent(DataTableLinks, {
 							id: `${row.original.id}/invoice`,
 							name: m.sales_invoice(),
+							entity: 'sale',
+							target: '_blank'
+						})
+					: ''
+		},
+		{
+			id: 'warranty',
+			header: '',
+			cell: ({ row }) =>
+				row.original.status === 'posted' && Number(row.original.warranty) > 0
+					? renderComponent(DataTableLinks, {
+							id: `${row.original.id}/warranty`,
+							name: m.sales_warranty_link(),
 							entity: 'sale',
 							target: '_blank'
 						})
@@ -181,6 +196,11 @@
 		{columns}
 		variant="list"
 		fileName={m.sales_file_range({ from: f.from, to: f.to })}
-		facetKeys={['kind', 'channel', 'status']}
+		facetKeys={['kind', 'channel', 'status', 'einvoiceStatus']}
+		facetLabels={{ kind: m.sales_kind(), channel: m.sales_where(), status: m.common_status() }}
+		facetValueLabels={{ status: DOCUMENT_STATUS_LABELS, einvoiceStatus: EINVOICE_STATUS_LABELS }}
+		tabs="kind"
+		charts
+		rowHref={(r) => rowLink('document', r.id)}
 	/>
 </div>

@@ -19,6 +19,7 @@
 	import KitComponents from './KitComponents.svelte';
 	import Variants from './Variants.svelte';
 	import ReorderRules from './ReorderRules.svelte';
+	import { itemFieldOn } from '$lib/itemFields';
 
 	let { data } = $props();
 	const kit = useKit();
@@ -28,6 +29,8 @@
 	const title = $derived(getLocale() === 'am' && it.nameAm ? it.nameAm : it.name);
 	const total = $derived(data.stock.reduce((sum, r) => sum + Number(r.quantity), 0));
 	let viewing = $state(false);
+	/** Whether a field's feature is on: the details of features turned off are left out. */
+	const shown = (field: string) => itemFieldOn(field, (feature) => kit.has(feature));
 
 	const flags = $derived(
 		(
@@ -37,69 +40,85 @@
 				it.trackLots && m.stock_flag_lots(),
 				it.trackExpiry && m.stock_flag_expiry(),
 				it.trackSerials && m.stock_flag_serials(),
-				it.sellable && m.stock_f_sold(),
-				it.purchasable && m.stock_f_bought(),
-				it.leasable && m.stock_f_rented(),
-				it.consumable && m.stock_f_consumable(),
-				it.perishable && m.stock_f_perishable(),
-				it.prescriptionOnly && m.stock_f_prescription(),
-				it.controlledSubstance && m.stock_flag_controlled()
+				shown('sellable') && it.sellable && m.stock_f_sold(),
+				shown('purchasable') && it.purchasable && m.stock_f_bought(),
+				shown('leasable') && it.leasable && m.stock_f_rented(),
+				shown('consumable') && it.consumable && m.stock_f_consumable(),
+				shown('perishable') && it.perishable && m.stock_f_perishable(),
+				shown('prescriptionOnly') && it.prescriptionOnly && m.stock_f_prescription(),
+				shown('controlledSubstance') && it.controlledSubstance && m.stock_flag_controlled()
 			] as (string | false | null | 0)[]
 		).filter((f): f is string => Boolean(f))
 	);
 
-	const details = $derived([
-		{ name: m.stock_col_code(), value: it.sku },
-		...(data.parent
-			? [
-					{
-						name: m.stock_variant_of(),
-						value: `${data.parent.name} — ${data.parent.sku}`,
-						href: resolve('/dashboard/items/[id]', { id: String(data.parent.id) })
-					}
-				]
-			: []),
-		{ name: m.stock_amharic_name(), value: it.nameAm || '—' },
-		{ name: m.stock_col_category(), value: data.category ?? '—' },
-		{
-			name: m.stock_f_main_supplier(),
-			value: data.supplier
-				? `${data.supplier.name}${data.supplier.phone ? ` · ${data.supplier.phone}` : ''}`
-				: '—',
-			href: data.supplier
-				? resolve('/dashboard/suppliers/[id]', { id: String(data.supplier.id) })
-				: null
-		},
-		{
-			name: m.stock_f_counted_in(),
-			value: data.base ? `${data.base.name} (${data.base.symbol})` : '—'
-		},
-		{
-			name: m.stock_f_storage(),
-			value:
-				STORAGE_CHOICES.find((c) => c.value === it.storageCondition)?.name ?? it.storageCondition
-		},
-		{ name: m.stock_on_hand(), value: qty(total, data.base?.symbol) },
-		{ name: m.stock_average_cost(), value: formatETB(it.avgCost) },
-		{ name: m.stock_stock_value(), value: formatETB(total * it.avgCost) },
-		{ name: m.stock_sale_price(), value: it.salePrice == null ? '—' : formatETB(it.salePrice) },
-		{ name: m.stock_f_vat(), value: TAX_CODE_LABELS[it.taxCode] ?? it.taxCode },
-		{
-			name: m.stock_warranty(),
-			value: it.warrantyMonths ? m.stock_warranty_months({ months: it.warrantyMonths }) : '—'
-		},
-		{
-			name: m.stock_weight(),
-			value:
-				it.weightKg == null
-					? '—'
-					: m.stock_weight_per({ kg: it.weightKg, unit: data.base?.symbol ?? m.stock_unit_word() })
-		},
-		{
-			name: m.stock_reorder_at(),
-			value: it.reorderLevel == null ? '—' : qty(it.reorderLevel, data.base?.symbol)
-		}
-	]);
+	const details = $derived(
+		(
+			[
+				{ name: m.stock_col_code(), value: it.sku },
+				...(data.parent
+					? [
+							{
+								name: m.stock_variant_of(),
+								value: `${data.parent.name} — ${data.parent.sku}`,
+								href: resolve('/dashboard/items/[id]', { id: String(data.parent.id) })
+							}
+						]
+					: []),
+				{ field: 'nameAm', name: m.stock_amharic_name(), value: it.nameAm || '—' },
+				{ name: m.stock_col_category(), value: data.category ?? '—' },
+				{
+					name: m.stock_f_main_supplier(),
+					value: data.supplier
+						? `${data.supplier.name}${data.supplier.phone ? ` · ${data.supplier.phone}` : ''}`
+						: '—',
+					href: data.supplier
+						? resolve('/dashboard/suppliers/[id]', { id: String(data.supplier.id) })
+						: null
+				},
+				{
+					name: m.stock_f_counted_in(),
+					value: data.base ? `${data.base.name} (${data.base.symbol})` : '—'
+				},
+				{
+					field: 'storageCondition',
+					name: m.stock_f_storage(),
+					value:
+						STORAGE_CHOICES.find((c) => c.value === it.storageCondition)?.name ??
+						it.storageCondition
+				},
+				{ name: m.stock_on_hand(), value: qty(total, data.base?.symbol) },
+				{ name: m.stock_average_cost(), value: formatETB(it.avgCost) },
+				{ name: m.stock_stock_value(), value: formatETB(total * it.avgCost) },
+				{ name: m.stock_sale_price(), value: it.salePrice == null ? '—' : formatETB(it.salePrice) },
+				{
+					field: 'taxCode',
+					name: m.stock_f_vat(),
+					value: TAX_CODE_LABELS[it.taxCode] ?? it.taxCode
+				},
+				{
+					field: 'warrantyMonths',
+					name: m.stock_warranty(),
+					value: it.warrantyMonths ? m.stock_warranty_months({ months: it.warrantyMonths }) : '—'
+				},
+				{
+					field: 'weightKg',
+					name: m.stock_weight(),
+					value:
+						it.weightKg == null
+							? '—'
+							: m.stock_weight_per({
+									kg: it.weightKg,
+									unit: data.base?.symbol ?? m.stock_unit_word()
+								})
+				},
+				{
+					field: 'reorderLevel',
+					name: m.stock_reorder_at(),
+					value: it.reorderLevel == null ? '—' : qty(it.reorderLevel, data.base?.symbol)
+				}
+			] as { field?: string; name: string; value: string; href?: string | null }[]
+		).filter((d) => !d.field || shown(d.field))
+	);
 
 	const unitOptions = $derived({ uomId: data.unitList });
 	const barcodeUnitOptions = $derived({
@@ -138,45 +157,48 @@
 		</Card.Root>
 
 		<div class="flex flex-col gap-6">
-			<Card.Root>
-				<Card.Header>
-					<Card.Title>{m.stock_pack_units()}</Card.Title>
-					<Card.Description>
-						{m.stock_pack_units_hint({ base: data.base?.symbol ?? m.stock_base_units() })}
-					</Card.Description>
-				</Card.Header>
-				<Card.Content>
-					<LookupSection
-						config={{
-							entity: m.stock_unit(),
-							plural: m.stock_units(),
-							fields: [
-								{
-									name: 'uomId',
-									label: m.stock_unit(),
-									type: 'reference',
-									options: 'unitList',
-									display: 'unit',
-									picker: 'select'
-								},
-								{
-									name: 'factor',
-									label: m.stock_in_one({ unit: data.base?.symbol ?? m.stock_base_units() }),
-									type: 'number'
-								}
-							]
-						}}
-						rows={data.units.rows}
-						addForm={data.units.addForm}
-						editForm={data.units.editForm}
-						canDelete={data.canManage}
-						options={unitOptions}
-						actions={{ add: '?/addUnit', edit: '?/editUnit', delete: '?/deleteUnit' }}
-						schemas={{ add: unitAdd, edit: unitEdit }}
-						readonly={!data.canManage}
-					/>
-				</Card.Content>
-			</Card.Root>
+			<!-- Packs already on an item stay in view, so they can still be changed or removed. -->
+			{#if kit.has('packs') || data.units.rows.length}
+				<Card.Root>
+					<Card.Header>
+						<Card.Title>{m.stock_pack_units()}</Card.Title>
+						<Card.Description>
+							{m.stock_pack_units_hint({ base: data.base?.symbol ?? m.stock_base_units() })}
+						</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<LookupSection
+							config={{
+								entity: m.stock_unit(),
+								plural: m.stock_units(),
+								fields: [
+									{
+										name: 'uomId',
+										label: m.stock_unit(),
+										type: 'reference',
+										options: 'unitList',
+										display: 'unit',
+										picker: 'select'
+									},
+									{
+										name: 'factor',
+										label: m.stock_in_one({ unit: data.base?.symbol ?? m.stock_base_units() }),
+										type: 'number'
+									}
+								]
+							}}
+							rows={data.units.rows}
+							addForm={data.units.addForm}
+							editForm={data.units.editForm}
+							canDelete={data.canManage}
+							options={unitOptions}
+							actions={{ add: '?/addUnit', edit: '?/editUnit', delete: '?/deleteUnit' }}
+							schemas={{ add: unitAdd, edit: unitEdit }}
+							readonly={!data.canManage}
+						/>
+					</Card.Content>
+				</Card.Root>
+			{/if}
 
 			{#if kit.has('barcodes')}
 				<Card.Root>
@@ -209,6 +231,7 @@
 							actions={{ add: '?/addBarcode', edit: '?/editBarcode', delete: '?/deleteBarcode' }}
 							schemas={{ add: barcodeAdd, edit: barcodeEdit }}
 							readonly={!data.canManage}
+							table={{ search: true }}
 						/>
 					</Card.Content>
 				</Card.Root>
@@ -237,7 +260,7 @@
 		</PageSection>
 	{/if}
 
-	{#if it.stockTracked}
+	{#if it.stockTracked && kit.has('reorder')}
 		<PageSection title={m.stock_reorder_by_location()}>
 			<ReorderRules
 				rules={data.rules}
@@ -252,6 +275,7 @@
 		<PageSection title={m.stock_held()} hint={m.stock_held_hint()}>
 			<DataTable
 				variant="compact"
+				search
 				data={data.held}
 				columns={heldColumns(data.base?.symbol ?? '')}
 			/>

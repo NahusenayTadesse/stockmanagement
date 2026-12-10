@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import { m } from '$lib/paraglide/messages.js';
+	import { DOCUMENT_LABELS, DOCUMENT_STATUS_LABELS } from '$lib/format';
 	import Plus from '@lucide/svelte/icons/plus';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
@@ -10,10 +12,35 @@
 	import { createForm } from '@nahu/admin-kit/forms/createForm';
 	import { documentHeader } from '$lib/schemas/stock';
 	import DocumentHeaderFields from './DocumentHeaderFields.svelte';
-	import { columns } from './columns';
+	import { columns as documentColumns } from './columns';
+	import { selectColumn } from '@nahu/admin-kit/components/Table/select-column';
+	import BulkActions from '$lib/components/BulkActions.svelte';
+	import type { BulkAction } from '$lib/bulk';
+	import Ban from '@lucide/svelte/icons/ban';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 	let open = $state(false);
+
+	type Row = (typeof data.documents)[number];
+	/** Ticked documents: drafts among them can be cancelled together, by someone who may post. */
+	let selected = $state<Row[]>([]);
+	const columns = $derived(
+		data.canCancel
+			? [selectColumn<Row>((row) => row.number ?? `#${row.id}`), ...documentColumns]
+			: documentColumns
+	);
+	const bulkActions = $derived<BulkAction<Row>[]>([
+		{
+			action: '?/bulkCancel',
+			label: (count) => m.stock_bulk_cancel({ count }),
+			title: (count) => m.stock_bulk_cancel_title({ count }),
+			description: m.stock_bulk_cancel_desc(),
+			icon: Ban,
+			variant: 'destructive',
+			applies: (row) => row.status === 'draft'
+		}
+	]);
 
 	// svelte-ignore state_referenced_locally
 	const { form, errors, enhance, delayed, allErrors } = createForm(data.form, documentHeader);
@@ -55,12 +82,19 @@
 		{/snippet}
 	</PageHeader>
 
-	<div data-tour="documents-list">
+	<div data-tour="documents-list" class="flex flex-col gap-2">
+		{#if data.canCancel}<BulkActions bind:selected actions={bulkActions} />{/if}
 		<DataTable
 			data={data.documents}
 			{columns}
+			bind:selected
+			getRowId={(row) => String(row.id)}
 			fileName={m.stock_docs_title()}
-			facetKeys={['type', 'status']}
+			facetKeys={['type', 'status', 'from', 'to', 'createdBy']}
+			facetValueLabels={{ type: DOCUMENT_LABELS, status: DOCUMENT_STATUS_LABELS }}
+			tabs="status"
+			charts
+			rowHref={(r) => rowLink('document', r.id)}
 		/>
 	</div>
 </div>

@@ -164,6 +164,14 @@
 			: []
 	);
 
+	/** The figures of features the business has off are left out: expiry, reorder points. */
+	const tileShown = (key: string) =>
+		key === 'expiring' || key === 'expired'
+			? kit.has('lots')
+			: key === 'low'
+				? kit.has('reorder')
+				: true;
+
 	const tiles = $derived<Stat[]>(
 		stats
 			? [
@@ -290,7 +298,7 @@
 	{:else}
 		<p class="text-sm text-muted-foreground">{m.admin_home_stock_scope()}</p>
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-			{#each tiles as stat (stat.key)}
+			{#each tiles.filter((t) => tileShown(t.key)) as stat (stat.key)}
 				{#if kit.canOpen(stockHref(stat.key).split('?')[0])}<a href={stockHref(stat.key)}
 						><StatCard {stat} /></a
 					>{:else}<StatCard {stat} />{/if}
@@ -298,49 +306,53 @@
 		</div>
 
 		<div class="grid gap-6 xl:grid-cols-2">
-			<Card.Root>
-				<Card.Header>
-					<Card.Title>{m.admin_home_expiry()}</Card.Title>
-					<a class="text-sm underline" href="/dashboard/stock/expiry?branch={data.selectedBranch}"
-						>{m.common_view_all()}</a
-					>
-					<Card.Description>{m.admin_home_expiry_desc()}</Card.Description>
-				</Card.Header>
-				<Card.Content>
-					{#if stats.expiring.length === 0}
-						<p class="text-muted-foreground">{m.admin_home_nothing_expiring()}</p>
-					{:else}
-						<p class="mb-3 text-sm text-muted-foreground">
-							{m.admin_home_preview_count({
-								shown: stats.expiring.length,
-								total: stats.expiredCount + stats.expiringSoonCount
-							})}
-						</p>
-						<DataTable variant="compact" data={stats.expiring} columns={expiringColumns} />
-					{/if}
-				</Card.Content>
-			</Card.Root>
+			{#if kit.has('lots')}
+				<Card.Root>
+					<Card.Header>
+						<Card.Title>{m.admin_home_expiry()}</Card.Title>
+						<a class="text-sm underline" href="/dashboard/stock/expiry?branch={data.selectedBranch}"
+							>{m.common_view_all()}</a
+						>
+						<Card.Description>{m.admin_home_expiry_desc()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						{#if stats.expiring.length === 0}
+							<p class="text-muted-foreground">{m.admin_home_nothing_expiring()}</p>
+						{:else}
+							<p class="mb-3 text-sm text-muted-foreground">
+								{m.admin_home_preview_count({
+									shown: stats.expiring.length,
+									total: stats.expiredCount + stats.expiringSoonCount
+								})}
+							</p>
+							<DataTable variant="compact" data={stats.expiring} columns={expiringColumns} />
+						{/if}
+					</Card.Content>
+				</Card.Root>
+			{/if}
 
-			<Card.Root>
-				<Card.Header>
-					<Card.Title>{m.admin_home_reorder()}</Card.Title>
-					<a class="text-sm underline" href={stockHref('low')}>{m.common_view_all()}</a>
-					<Card.Description>{m.admin_home_reorder_desc()}</Card.Description>
-				</Card.Header>
-				<Card.Content>
-					{#if stats.lowStock.length === 0}
-						<p class="text-muted-foreground">{m.admin_home_nothing_reorder()}</p>
-					{:else}
-						<p class="mb-3 text-sm text-muted-foreground">
-							{m.admin_home_preview_count({
-								shown: stats.lowStock.length,
-								total: stats.lowStockCount
-							})}
-						</p>
-						<DataTable variant="compact" data={stats.lowStock} columns={lowStockColumns} />
-					{/if}
-				</Card.Content>
-			</Card.Root>
+			{#if kit.has('reorder')}
+				<Card.Root>
+					<Card.Header>
+						<Card.Title>{m.admin_home_reorder()}</Card.Title>
+						<a class="text-sm underline" href={stockHref('low')}>{m.common_view_all()}</a>
+						<Card.Description>{m.admin_home_reorder_desc()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						{#if stats.lowStock.length === 0}
+							<p class="text-muted-foreground">{m.admin_home_nothing_reorder()}</p>
+						{:else}
+							<p class="mb-3 text-sm text-muted-foreground">
+								{m.admin_home_preview_count({
+									shown: stats.lowStock.length,
+									total: stats.lowStockCount
+								})}
+							</p>
+							<DataTable variant="compact" data={stats.lowStock} columns={lowStockColumns} />
+						{/if}
+					</Card.Content>
+				</Card.Root>
+			{/if}
 		</div>
 
 		<Card.Root>

@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import { resolve } from '$app/paths';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Clock from '@lucide/svelte/icons/clock';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
+	import { selectColumn } from '@nahu/admin-kit/components/Table/select-column';
+	import BulkActions from '$lib/components/BulkActions.svelte';
+	import { activeActions } from '$lib/bulk';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import StatCard from '$lib/components/StatCard.svelte';
 	import type { Stat } from '@nahu/admin-kit/components/reports/types';
@@ -13,10 +17,19 @@
 	import { createForm } from '@nahu/admin-kit/forms/createForm';
 	import CustomerFields from '$lib/components/CustomerFields.svelte';
 	import { customerSchema } from '$lib/schemas/customers';
-	import { columns } from './columns';
+	import { columns as customerColumns } from './columns';
+	import { ACTIVE_LABELS } from '$lib/table';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
+
+	type Row = (typeof data.customers)[number];
+	/** Ticked customers, to switch on or off together — for someone who may change them. */
+	let selected = $state<Row[]>([]);
+	const columns = $derived(
+		data.canManage ? [selectColumn<Row>((row) => row.name), ...customerColumns] : customerColumns
+	);
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -94,5 +107,18 @@
 		{#each tiles as stat (stat.key)}<StatCard {stat} />{/each}
 	</div>
 
-	<DataTable data={data.customers} {columns} variant="list" fileName={m.sales_customers_title()} />
+	{#if data.canManage}<BulkActions bind:selected actions={activeActions<Row>()} />{/if}
+
+	<DataTable
+		data={data.customers}
+		{columns}
+		bind:selected
+		getRowId={(row) => String(row.id)}
+		variant="list"
+		fileName={m.sales_customers_title()}
+		facetKeys={['status']}
+		facetValueLabels={{ status: ACTIVE_LABELS }}
+		tabs="status"
+		rowHref={(r) => rowLink('customer', r.id)}
+	/>
 </div>

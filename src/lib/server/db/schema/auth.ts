@@ -118,6 +118,15 @@ export const organization = mysqlTable('organization', {
 	setupAnswers: jsonText('setup_answers').$type<Record<string, string | string[]>>(),
 	/** When the features were last chosen. Empty: never — a new business is asked first. */
 	featuresChosenAt: datetime('features_chosen_at'),
+	/**
+	 * What a new item starts with (Settings → Features → New items): tracking ticked already, and
+	 * the unit it is counted in. See `ItemDefaults` in `$lib/features`.
+	 */
+	itemDefaults: jsonText('item_defaults').$type<{
+		trackSerials?: boolean;
+		trackExpiry?: boolean;
+		baseUomId?: number;
+	}>(),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at')
 		.default(sql`CURRENT_TIMESTAMP(3) on update CURRENT_TIMESTAMP(3)`)

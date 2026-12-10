@@ -55,7 +55,8 @@
 			label: m.common_item(),
 			type: 'reference',
 			options: 'items',
-			display: 'item'
+			display: 'item',
+			picker: 'images'
 		},
 		{ name: 'quantity', label: m.common_quantity(), type: 'number' },
 		{
@@ -225,6 +226,7 @@
 			actions={{ add: '?/addLine', edit: '?/editLine', delete: '?/deleteLine' }}
 			schemas={{ add: quoteLineAdd, edit: quoteLineEdit }}
 			readonly={!data.editable || !data.canManage}
+			table={{ search: true }}
 		/>
 		<dl class="ml-auto grid w-full max-w-xs grid-cols-2 gap-1 text-sm">
 			<dt class="text-muted-foreground">{m.sales_pos_before_tax()}</dt>

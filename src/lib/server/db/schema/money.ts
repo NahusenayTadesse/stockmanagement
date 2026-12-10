@@ -41,6 +41,23 @@ export const paymentMethod = mysqlTable(
 );
 
 /**
+ * What an expense was for: rent, salaries, transport. Each business keeps its own list, starting
+ * from `DEFAULT_EXPENSE_CATEGORIES`, so the profit report can say where the money went.
+ */
+export const expenseCategory = mysqlTable(
+	'expense_category',
+	{
+		id: int('id').autoincrement().primaryKey(),
+		orgId: orgRef(),
+		name: varchar('name', { length: 100 }).notNull(),
+		/** Shown instead of `name` to someone reading the app in Amharic. Optional. */
+		nameAm: varchar('name_am', { length: 100 }),
+		...lesserFields
+	},
+	(table) => [uniqueIndex('expense_category_org_name_idx').on(table.orgId, table.name)]
+);
+
+/**
  * One movement of money, in or out. Anything that involves money — a stock document now, sales
  * and purchase invoices, expenses and leases later — points here with a nullable
  * `transaction_id`, so every birr the business moved can be listed, filtered and totalled in one
@@ -65,6 +82,10 @@ export const transactions = mysqlTable(
 			onDelete: 'set null'
 		}),
 		purpose: mysqlEnum('purpose', TRANSACTION_PURPOSES).notNull().default('other'),
+		/** An expense's category (`purpose` = expense). Empty on anything else, and on old expenses. */
+		expenseCategoryId: int('expense_category_id').references(() => expenseCategory.id, {
+			onDelete: 'set null'
+		}),
 		/** The receipt or invoice number on the paper: a fiscal receipt, a supplier's invoice. */
 		receiptNumber: varchar('receipt_number', { length: 60 }),
 		/** The payment's own reference: a bank FT number, a Telebirr transaction ID, a cheque number. */
@@ -107,7 +128,8 @@ export const transactions = mysqlTable(
 		index('transactions_org_date_idx').on(table.orgId, table.occurredOn),
 		index('transactions_org_reference_idx').on(table.orgId, table.reference),
 		index('transactions_supplier_idx').on(table.supplierId),
-		index('transactions_customer_idx').on(table.customerId)
+		index('transactions_customer_idx').on(table.customerId),
+		index('transactions_expense_category_idx').on(table.expenseCategoryId)
 	]
 );
 

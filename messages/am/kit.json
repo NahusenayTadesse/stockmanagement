@@ -309,5 +309,11 @@
 	"kit_quiz_review_title": "የምንጠቁመው ይህ ነው",
 	"kit_quiz_review_hint": "የበሩት አገልግሎቶች መልሶችዎ የሚያመለክቷቸው ናቸው። የፈለጉትን ይቀይሩ፤ አገልግሎቶችን በማንኛውም ጊዜ በቅንብሮች ውስጥ ማብራት ወይም ማጥፋት ይችላሉ።",
 	"kit_quiz_finish": "በእነዚህ ጀምር",
-	"kit_srv_feature_off": "ይህ የመተግበሪያው ክፍል ለድርጅትዎ ጠፍቷል። በቅንብሮች → አገልግሎቶች ውስጥ መልሶ ማብራት ይቻላል።"
+	"kit_srv_feature_off": "ይህ የመተግበሪያው ክፍል ለድርጅትዎ ጠፍቷል። በቅንብሮች → አገልግሎቶች ውስጥ መልሶ ማብራት ይቻላል።",
+	"kit_features_ask_title": "ከማብራትዎ በፊት",
+	"kit_features_ask_confirm": "አስቀምጥ",
+	"kit_features_hides": "ሲጠፋ የሚደበቀው፦ {what}",
+	"kit_quiz_to_review": "የቀረበውን ሀሳብ እይ",
+	"kit_lookup_more_details": "ተጨማሪ ዝርዝሮች",
+	"kit_more_matches": "ከ{total} ውስጥ {shown} ይታያሉ። ዝርዝሩን ለማጥበብ ይጻፉ።"
 }

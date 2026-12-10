@@ -228,6 +228,7 @@
 		<ActionForm action="?/draft" submit={submitting} class="flex flex-col gap-3">
 			<DataTable
 				variant="sheet"
+				search
 				data={shown}
 				{columns}
 				rowClass={(r) =>

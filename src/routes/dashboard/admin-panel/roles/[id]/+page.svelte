@@ -126,7 +126,7 @@
 	/>
 	<PageSection title={m.admin_roles_on_this()}>
 		{#if data.userList.length}
-			<DataTable variant="compact" data={data.userList} columns={peopleColumns} />
+			<DataTable variant="compact" search data={data.userList} columns={peopleColumns} />
 		{:else}
 			<p class="rounded-md border px-4 py-2 text-muted-foreground">{m.admin_roles_nobody()}</p>
 		{/if}

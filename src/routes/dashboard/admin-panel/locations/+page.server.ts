@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { WriteRefused } from '@nahu/admin-kit/server/childCrud';
 import { db } from '$lib/server/db';
 import { branch, location } from '$lib/server/db/schema';
@@ -22,6 +22,7 @@ const crud = orgCrud({
 	editSchema: edit,
 	permission: 'settings.manage',
 	audit: 'location',
+	bulkOnly: ne(location.kind, 'transit'),
 	transform: async (values, event, before) => {
 		if ((before as typeof location.$inferSelect | undefined)?.kind === 'transit') {
 			throw new WriteRefused('name', TRANSIT());
@@ -67,5 +68,8 @@ export const actions: Actions = {
 	delete: async (event) => {
 		if (await isTransit(event)) return refuseAction(event, TRANSIT());
 		return crud.actions.delete(event);
-	}
+	},
+	bulkActivate: crud.actions.bulkActivate,
+	bulkDeactivate: crud.actions.bulkDeactivate,
+	bulkDelete: crud.actions.bulkDelete
 };

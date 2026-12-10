@@ -67,7 +67,8 @@
 			label: m.common_item(),
 			type: 'reference',
 			options: 'items',
-			display: 'item'
+			display: 'item',
+			picker: 'images'
 		},
 		{ name: 'quantity', label: m.common_quantity(), type: 'number' },
 		{
@@ -303,13 +304,14 @@
 				actions={{ add: '?/addLine', edit: '?/editLine', delete: '?/deleteLine' }}
 				schemas={{ add: requisitionLineAdd, edit: requisitionLineEdit }}
 				readonly={!data.canRequest}
+				table={{ search: true }}
 			/>
 		{:else if canDecide}
 			<ActionForm action="?/approve" {submit} class="flex flex-col gap-3">
 				<p class="text-sm text-muted-foreground">
 					{m.purchasing_approve_hint()}
 				</p>
-				<DataTable variant="sheet" data={data.lines.rows} columns={approveColumns} />
+				<DataTable variant="sheet" search data={data.lines.rows} columns={approveColumns} />
 				<label class="flex flex-col gap-1 text-sm">
 					{m.purchasing_note_reject()}
 					<Textarea name="note" rows={2} placeholder={m.purchasing_note_reject_ph()} />
@@ -328,6 +330,7 @@
 		{:else}
 			<DataTable
 				variant="compact"
+				search
 				data={data.lines.rows}
 				columns={lineColumns}
 				fileName={req.number ?? ''}
@@ -337,7 +340,7 @@
 
 	{#if data.issues.length}
 		<PageSection title={m.purchasing_issued_heading()}>
-			<DataTable variant="compact" data={data.issues} columns={issueColumns} />
+			<DataTable variant="compact" search data={data.issues} columns={issueColumns} />
 		</PageSection>
 	{/if}
 </div>

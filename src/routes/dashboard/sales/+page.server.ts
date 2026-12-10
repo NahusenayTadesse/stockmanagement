@@ -7,6 +7,8 @@ import { orgIdOf } from '$lib/server/tenant';
 import { branchScope, scopeWhere } from '$lib/server/scope';
 import { datePresets } from '$lib/server/transactions';
 import { lineNetSql, lineTotSql, lineVatSql } from '$lib/server/tax';
+import { hasFeature } from '$lib/server/features';
+import { warrantyLineCount } from '$lib/server/warranty';
 import { m } from '$lib/paraglide/messages.js';
 import type { PageServerLoad } from './$types';
 
@@ -59,7 +61,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			paid,
 			priced,
 			fsNumber: stockDocument.fiscalReceiptNumber,
-			einvoiceStatus: stockDocument.einvoiceStatus
+			einvoiceStatus: stockDocument.einvoiceStatus,
+			// Lines with a warranty: the sale can print a certificate.
+			warranty: hasFeature(locals, 'warranty') ? warrantyLineCount : sql<number>`0`
 		})
 		.from(stockDocument)
 		.leftJoin(customer, eq(customer.id, stockDocument.customerId))

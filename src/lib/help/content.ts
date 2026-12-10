@@ -308,24 +308,24 @@ export const HELP_TOPICS: HelpTopic[] = [
 		section: 'items',
 		title: t('Adding an item', 'ዕቃ መጨመር'),
 		summary: t(
-			'Everything the business stocks or sells is an item: its code, name, unit, price and main supplier.',
-			'ድርጅቱ የሚያከማቸው ወይም የሚሸጠው ሁሉ ዕቃ ነው፦ ኮዱ፣ ስሙ፣ መለኪያው፣ ዋጋው እና ዋና አቅራቢው።'
+			'Everything the business stocks or sells is an item. A name, a price and a unit are enough; the rest is optional.',
+			'ድርጅቱ የሚያከማቸው ወይም የሚሸጠው ሁሉ ዕቃ ነው። ስም፣ ዋጋ እና መለኪያ በቂ ናቸው፤ ሌላው አማራጭ ነው።'
 		),
 		path: '/dashboard/items',
 		tour: 'items',
 		steps: [
 			t('Open **Items**.', '**ዕቃዎች**ን ይክፈቱ።'),
 			t(
-				'Click the **add** button above the list and fill in the SKU (your code), the name and the base unit: the smallest unit you count in.',
-				'ከዝርዝሩ በላይ ያለውን የ**መጨመሪያ** ቁልፍ ይጫኑ፤ SKU (የእርስዎ ኮድ)፣ ስሙን እና መሠረታዊ መለኪያውን (የሚቆጥሩበትን ትንሹን መለኪያ) ይሙሉ።'
+				'Click the **add** button above the list and fill in the name, the sale price and the unit you count it in. The unit starts at the one most of your items use.',
+				'ከዝርዝሩ በላይ ያለውን የ**መጨመሪያ** ቁልፍ ይጫኑ፤ ስሙን፣ የመሸጫ ዋጋውን እና የሚቆጥሩበትን መለኪያ ይሙሉ። መለኪያው አብዛኞቹ ዕቃዎችዎ በሚጠቀሙት ይጀምራል።'
 			),
 			t(
-				'Choose the **main supplier**. If they are not listed yet, add them with **+ New supplier** without leaving the form.',
-				'**ዋና አቅራቢውን** ይምረጡ። ገና ካልተዘረዘሩ ቅጹን ሳይለቁ በ**+ አዲስ አቅራቢ** ይጨምሩ።'
+				'Tick what applies, if your business uses it: serial numbers, expiry dates.',
+				'ድርጅትዎ የሚጠቀምበት ከሆነ የሚመለከተውን ምልክት ያድርጉ፦ ሲሪያል ቁጥሮች፣ የሚያበቃበት ቀን።'
 			),
 			t(
-				'Tick what applies: tracks lots, has an expiry date, has serial numbers.',
-				'የሚመለከተውን ምልክት ያድርጉ፦ ሎት ይከታተላል፣ የሚያበቃበት ቀን አለው፣ ሲሪያል ቁጥር አለው።'
+				'Need a code of your own, a main supplier or a description? Open **More details**. Left empty, the code is numbered for you (ITM-0001).',
+				'የራስዎ ኮድ፣ ዋና አቅራቢ ወይም መግለጫ ይፈልጋሉ? **ተጨማሪ ዝርዝሮች**ን ይክፈቱ። ባዶ ከተተወ ኮዱ በራሱ ይቆጠራል (ITM-0001)።'
 			),
 			t('Save. The item now appears in every picker.', 'ያስቀምጡ። ዕቃው አሁን በእያንዳንዱ መምረጫ ላይ ይታያል።')
 		],
@@ -333,6 +333,10 @@ export const HELP_TOPICS: HelpTopic[] = [
 			t(
 				"Click an item's name to open its page: packs, barcodes, the bin card, reorder levels and variants.",
 				'የዕቃውን ገጽ ለመክፈት ስሙን ይጫኑ፦ ጥቅሎች፣ ባርኮዶች፣ የቢን ካርድ፣ የማዘዣ ደረጃዎች እና ዓይነቶች።'
+			),
+			t(
+				'Fields your business does not use — VAT codes, weights, storage, rentals, medicines — are switched off in **Settings → Features**, and leave the form.',
+				'ድርጅትዎ የማይጠቀምባቸው መስኮች — የቫት ኮድ፣ ክብደት፣ አያያዝ፣ ኪራይ፣ መድሃኒት — በ**ቅንብሮች → ባህሪያት** ይጠፋሉ፣ ከቅጹም ይወጣሉ።'
 			)
 		],
 		keywords: ['product', 'sku', 'new item', 'catalogue', 'ዕቃ', 'ምርት'],
@@ -923,6 +927,98 @@ export const HELP_TOPICS: HelpTopic[] = [
 			'ግብይት'
 		],
 		roles: HANDLES_MONEY
+	},
+	{
+		id: 'expenses',
+		section: 'money',
+		title: t('Recording expenses', 'ወጪዎችን መመዝገብ'),
+		summary: t(
+			'Rent, salaries, transport and the other running costs, each under a category, so the profit report shows what you really made.',
+			'ኪራይ፣ ደመወዝ፣ ትራንስፖርትና ሌሎች የሥራ ማስኬጃ ወጪዎች፣ እያንዳንዱ በምድቡ ስር፣ የትርፍ ሪፖርቱ በእውነት ያተረፉትን እንዲያሳይ።'
+		),
+		path: '/dashboard/expenses',
+		steps: [
+			t('Open **Expenses** and click **Record an expense**.', '**ወጪዎች**ን ይክፈቱና **ወጪ መዝግብ**ን ይጫኑ።'),
+			t(
+				'Type how much, choose what it was for, and check the date. Who was paid, a note and a photo of the receipt are optional.',
+				'መጠኑን ይጻፉ፣ ለምን እንደነበር ይምረጡ፣ ቀኑን ያረጋግጡ። የተከፈለው ሰው፣ ማስታወሻና የደረሰኙ ፎቶ አማራጭ ናቸው።'
+			),
+			t(
+				'No category fits? Type a new name in **What was it for?** and choose **Create**.',
+				'የሚስማማ ምድብ የለም? በ**ለምን ነበር?** ውስጥ አዲስ ስም ይጻፉና **ፍጠር**ን ይምረጡ።'
+			),
+			t(
+				"Paying the same thing every month, like rent? Open the **…** menu on last month's and choose **Record again**.",
+				'እንደ ኪራይ በየወሩ ተመሳሳይ ነገር ይከፍላሉ? ባለፈው ወር ያለውን **…** ምናሌ ይክፈቱና **እንደገና መዝግብ**ን ይምረጡ።'
+			)
+		],
+		notes: [
+			t(
+				'A mistake is corrected or **voided** from the same **…** menu, never deleted: a voided expense stops counting and stays on the list, struck through.',
+				'ስህተት ከዚያው **…** ምናሌ ይስተካከላል ወይም **ውድቅ ይደረጋል** እንጂ አይጠፋም፤ ውድቅ የተደረገ ወጪ መቆጠሩን ያቆማል፣ ተሰርዞም በዝርዝሩ ላይ ይቆያል።'
+			),
+			t(
+				'Every expense is also in **Transactions**, with the rest of the money.',
+				'እያንዳንዱ ወጪ ከሌላው ገንዘብ ጋር በ**ግብይቶች** ውስጥም አለ።'
+			),
+			t(
+				'The categories are kept under **Settings → Expense categories**.',
+				'ምድቦቹ በ**ቅንብሮች → የወጪ ምድቦች** ስር ይቀመጣሉ።'
+			)
+		],
+		keywords: [
+			'expense',
+			'expenses',
+			'rent',
+			'salary',
+			'transport',
+			'electricity',
+			'cost',
+			'ወጪ',
+			'ኪራይ',
+			'ደመወዝ'
+		],
+		roles: HANDLES_MONEY
+	},
+	{
+		id: 'profit',
+		section: 'money',
+		title: t('Seeing your profit', 'ትርፍዎን ማየት'),
+		summary: t(
+			'What sales earned after what the goods cost, then what was left after expenses: for any period, branch, item or seller.',
+			'ሽያጭ ከዕቃዎቹ ወጪ ዋጋ በኋላ ያስገኘው፣ ከዚያም ከወጪዎች በኋላ የቀረው፦ ለማንኛውም ጊዜ፣ ቅርንጫፍ፣ ዕቃ ወይም ሻጭ።'
+		),
+		path: '/dashboard/reports/profit',
+		steps: [
+			t(
+				"Open **Profit**. It starts on this Ethiopian month; pick another period above, or **Today** for a day's closing.",
+				'**ትርፍ**ን ይክፈቱ። በዚህ የኢትዮጵያ ወር ይጀምራል፤ ከላይ ሌላ ጊዜ ይምረጡ፣ ወይም ለአንድ ቀን መዝጊያ **ዛሬ**ን ይምረጡ።'
+			),
+			t(
+				'The top card reads like a sum on paper: sales, less what the goods cost, less stock lost and expenses, plus other income.',
+				'ከላይ ያለው ካርድ እንደ ወረቀት ላይ ሂሳብ ይነበባል፦ ሽያጭ፣ የዕቃዎቹ ወጪ ዋጋ ተቀንሶ፣ የጠፋ ክምችትና ወጪዎች ተቀንሰው፣ ሌላ ገቢ ተደምሮ።'
+			),
+			t(
+				'Below, see which items, categories, sellers and branches made the most, and a closing for each day or month.',
+				'ከታች፣ የትኞቹ ዕቃዎች፣ ምድቦች፣ ሻጮችና ቅርንጫፎች ብዙ እንዳስገኙ፣ እና የእያንዳንዱን ቀን ወይም ወር መዝጊያ ይመልከቱ።'
+			)
+		],
+		notes: [
+			t(
+				'Sales are before VAT and TOT: that money belongs to the tax office.',
+				'ሽያጭ ከተ.እ.ታ እና ከTOT በፊት ነው፤ ያ ገንዘብ የግብር ቢሮው ነው።'
+			),
+			t(
+				'Goods sold with no cost on the books show too much profit; the report lists them so you can put the cost right.',
+				'ወጪ ዋጋቸው ሳይመዘገብ የተሸጡ ዕቃዎች ከልክ በላይ ትርፍ ያሳያሉ፤ ሪፖርቱ ወጪ ዋጋቸውን እንዲያስተካክሉ ይዘረዝራቸዋል።'
+			),
+			t(
+				'Only people whose role has **See the profit report** can open it, because it shows what the goods cost.',
+				'የዕቃዎቹን ወጪ ዋጋ ስለሚያሳይ፣ ሚናቸው **የትርፍ ሪፖርቱን ማየት** ያለው ሰዎች ብቻ ሊከፍቱት ይችላሉ።'
+			)
+		],
+		keywords: ['profit', 'margin', 'loss', 'earned', 'income', 'closing', 'ትርፍ', 'ኪሳራ'],
+		roles: RUNS_THE_BUSINESS
 	},
 	{
 		id: 'verify',

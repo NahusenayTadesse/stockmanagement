@@ -406,6 +406,7 @@
 				data={credit.recent}
 				columns={activityColumns}
 				variant="compact"
+				search
 				fileName={m.sales_recent_activity()}
 			/>
 		</Card.Content>

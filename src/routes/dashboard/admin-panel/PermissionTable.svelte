@@ -36,7 +36,7 @@
 
 <PageSection {title}>
 	{#if permissions.length}
-		<DataTable variant="compact" paginate={false} data={permissions} {columns} />
+		<DataTable variant="compact" search paginate={false} data={permissions} {columns} />
 	{:else}
 		<p class="rounded-md border px-4 py-2 text-muted-foreground">{empty}</p>
 	{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import { ethiopianDay } from '$lib/format';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import PostButton from '$lib/components/PostButton.svelte';
@@ -11,6 +12,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 
 	const owed = $derived(data.rows.reduce((s, r) => s + Math.max(0, r.balance), 0));
 	const overdue = $derived(data.rows.reduce((s, r) => s + r.overdue, 0));
@@ -95,6 +97,7 @@
 			{columns}
 			variant="list"
 			fileName={m.sales_ageing_file({ date: data.today })}
+			rowHref={(r) => rowLink('customer', r.id)}
 		/>
 	{:else}
 		<p class="rounded-md border p-6 text-center text-muted-foreground">

@@ -15,7 +15,7 @@
 	import { createForm } from '@nahu/admin-kit/forms/createForm';
 	import { smsSettingsSchema, smsWriteSchema } from '$lib/schemas/sms';
 	import type { Stat } from '@nahu/admin-kit/components/reports/types';
-	import { columns } from './columns';
+	import { columns, KIND_TEXT, STATUS_TEXT } from './columns';
 
 	let { data } = $props();
 
@@ -187,6 +187,14 @@
 	</div>
 
 	<PageSection title={m.admin_sms_messages()} hint={m.admin_sms_last_500()}>
-		<DataTable data={data.log} {columns} fileName={m.admin_sms_export_name()} />
+		<DataTable
+			data={data.log}
+			{columns}
+			fileName={m.admin_sms_export_name()}
+			facetKeys={['status', 'kind']}
+			facetValueLabels={{ status: STATUS_TEXT, kind: KIND_TEXT }}
+			tabs="status"
+			charts
+		/>
 	</PageSection>
 </div>

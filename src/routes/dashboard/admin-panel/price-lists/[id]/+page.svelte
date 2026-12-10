@@ -24,7 +24,8 @@
 					label: m.common_item(),
 					type: 'reference',
 					options: 'items',
-					display: 'item'
+					display: 'item',
+					picker: 'images'
 				},
 				{
 					name: 'uomId',
@@ -45,5 +46,6 @@
 		options={{ itemId: data.items, uomId: data.units }}
 		actions={{ add: '?/addPrice', edit: '?/editPrice', delete: '?/deletePrice' }}
 		schemas={{ add: itemAdd, edit: itemEdit }}
+		table={{ search: true }}
 	/>
 </div>

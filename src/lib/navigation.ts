@@ -35,7 +35,10 @@ import MessageSquare from '@lucide/svelte/icons/message-square';
 import CreditCard from '@lucide/svelte/icons/credit-card';
 import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import ToggleRight from '@lucide/svelte/icons/toggle-right';
+import BadgeCheck from '@lucide/svelte/icons/badge-check';
 import Plus from '@lucide/svelte/icons/plus';
+import HandCoins from '@lucide/svelte/icons/hand-coins';
+import TrendingUp from '@lucide/svelte/icons/trending-up';
 import type { Component } from 'svelte';
 import { m } from '$lib/paraglide/messages.js';
 import type { IconProps } from '@lucide/svelte';
@@ -70,6 +73,13 @@ export const SETTINGS_SECTIONS: {
 				},
 				url: '/dashboard/admin-panel/features',
 				icon: ToggleRight
+			},
+			{
+				get title() {
+					return m.sales_warranty_nav();
+				},
+				url: '/dashboard/admin-panel/warranty',
+				icon: BadgeCheck
 			},
 			{
 				get title() {
@@ -152,6 +162,13 @@ export const SETTINGS_SECTIONS: {
 				},
 				url: '/dashboard/admin-panel/payment-methods',
 				icon: Wallet
+			},
+			{
+				get title() {
+					return m.nav_expense_categories();
+				},
+				url: '/dashboard/admin-panel/expense-categories',
+				icon: HandCoins
 			},
 			{
 				get title() {
@@ -419,6 +436,18 @@ export const APPS: KitApp[] = [
 		url: '/dashboard/apps/money',
 		navigation: [
 			screen(
+				'/dashboard/expenses',
+				HandCoins,
+				() => m.nav_expenses(),
+				() => m.nav_desc_expenses()
+			),
+			screen(
+				'/dashboard/reports/profit',
+				TrendingUp,
+				() => m.nav_profit(),
+				() => m.nav_desc_profit()
+			),
+			screen(
 				'/dashboard/transactions',
 				Banknote,
 				() => m.nav_transactions(),
@@ -448,6 +477,7 @@ export const APPS: KitApp[] = [
 		color: '#7c3aed',
 		navigation: [
 			screen('/dashboard/overview', LayoutDashboard, () => m.nav_business_overview()),
+			screen('/dashboard/reports/profit', TrendingUp, () => m.nav_profit()),
 			screen('/dashboard/reports', ChartColumn, () => m.nav_reports_overview()),
 			screen('/dashboard/reports/slow-moving', Snail, () => m.nav_slow_moving()),
 			screen('/dashboard/reports/abc', ChartPie, () => m.nav_abc()),

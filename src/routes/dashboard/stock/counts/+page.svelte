@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import { m } from '$lib/paraglide/messages.js';
+	import { labels } from '$lib/format';
 	import Plus from '@lucide/svelte/icons/plus';
 	import type { ColumnDef } from '@tanstack/table-core';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
@@ -16,6 +18,7 @@
 	import { countOpen } from '$lib/schemas/counts';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -23,6 +26,11 @@
 
 	type Row = (typeof data.counts)[number];
 	const STATUS_WORD = { open: 'pending', posted: 'confirmed', cancelled: 'cancelled' } as const;
+	const STATUS_LABELS = labels({
+		open: m.stock_count_status_open,
+		posted: m.stock_count_status_posted,
+		cancelled: m.stock_count_status_cancelled
+	});
 
 	const columns: ColumnDef<Row>[] = [
 		{
@@ -70,14 +78,7 @@
 			accessorKey: 'status',
 			header: m.common_status(),
 			cell: ({ row }) =>
-				statusCell(
-					STATUS_WORD[row.original.status],
-					{
-						open: m.stock_count_status_open,
-						posted: m.stock_count_status_posted,
-						cancelled: m.stock_count_status_cancelled
-					}[row.original.status]()
-				)
+				statusCell(STATUS_WORD[row.original.status], STATUS_LABELS[row.original.status])
 		},
 		textColumn('openedBy', m.stock_opened_by)
 	];
@@ -148,5 +149,13 @@
 		{/snippet}
 	</PageHeader>
 
-	<DataTable data={data.counts} {columns} fileName={m.stock_counts_title()} />
+	<DataTable
+		data={data.counts}
+		{columns}
+		fileName={m.stock_counts_title()}
+		facetKeys={['status', 'location', 'category', 'openedBy']}
+		facetValueLabels={{ status: STATUS_LABELS }}
+		tabs="status"
+		rowHref={(r) => rowLink('count', r.id)}
+	/>
 </div>

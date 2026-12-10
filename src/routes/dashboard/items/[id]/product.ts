@@ -4,7 +4,7 @@
  */
 import { m } from '$lib/paraglide/messages.js';
 import type { RequestEvent } from '@sveltejs/kit';
-import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne } from 'drizzle-orm';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { childActions, childCrud, WriteRefused } from '@nahu/admin-kit/server/childCrud';
@@ -21,6 +21,7 @@ import {
 	variantsOf
 } from '$lib/server/items';
 import { componentAdd, componentEdit, variantAdd } from '$lib/schemas/items';
+import { itemCardOf } from '$lib/server/options';
 
 const components = childCrud({
 	table: kitComponent,
@@ -63,7 +64,13 @@ async function kitSection(orgId: number, it: Item) {
 		kitComponents(orgId, it.id),
 		// What can go into a kit: stocked or service items, never a kit or a serial-tracked item.
 		db
-			.select({ value: item.id, name: sql<string>`CONCAT(${item.name}, ' — ', ${item.sku})` })
+			.select({
+				id: item.id,
+				name: item.name,
+				variantLabel: item.variantLabel,
+				sku: item.sku,
+				image: item.image
+			})
 			.from(item)
 			.where(
 				and(
@@ -94,7 +101,7 @@ async function kitSection(orgId: number, it: Item) {
 	return {
 		...section,
 		rows,
-		componentList: choices,
+		componentList: choices.map(itemCardOf),
 		cost,
 		margin: it.salePrice != null ? Math.round((it.salePrice - cost) * 100) / 100 : null,
 		/** How many kits the stock on hand could make, everywhere. Null: nothing limits it. */

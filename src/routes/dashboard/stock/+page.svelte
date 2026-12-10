@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import { m } from '$lib/paraglide/messages.js';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
@@ -6,6 +7,7 @@
 	import { columns } from './columns';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 
 	const total = $derived(data.rows.reduce((sum, r) => sum + Number(r.value), 0));
 </script>
@@ -23,5 +25,6 @@
 		fileName={m.stock_onhand_title()}
 		facetKeys={['branch', 'location', 'category']}
 		charts
+		rowHref={(r) => rowLink('item', r.itemId)}
 	/>
 </div>

@@ -716,10 +716,9 @@ async function bringIn(
 		lotId = resolved.id;
 		supplierId ??= resolved.supplierId;
 	}
+	// Stock with nobody behind it (opening stock of an item with no main supplier) is from an
+	// unknown supplier: an item need not have one.
 	supplierId ??= it.supplierId;
-	if (!supplierId) {
-		throw new StockError(m.stock_err_no_main_supplier({ item: it.name }), line.id);
-	}
 
 	// The item's value takes this in: the moving average, or a new FIFO layer.
 	await valueIn(ctx, it, quantity, cost);
@@ -864,7 +863,7 @@ async function takeOut(
 					.where(eq(lot.id, unit.lotId));
 				unitSupplier = l?.supplierId ?? null;
 			}
-			const supplierId = requireSupplier(unitSupplier ?? it.supplierId, it, line);
+			const supplierId = unitSupplier ?? it.supplierId;
 
 			await move(ctx, {
 				kind,
@@ -964,7 +963,7 @@ async function takeOut(
 		// A lot knows who delivered it. Stock without lots is credited to the item's main supplier —
 		// the one place this is an approximation, since such stock is not kept apart by supplier.
 		const lotSupplier = rows.find((r) => r.lotId === take.lotId)?.lotSupplierId ?? null;
-		const supplierId = requireSupplier(lotSupplier ?? it.supplierId, it, line);
+		const supplierId = lotSupplier ?? it.supplierId;
 
 		await move(ctx, {
 			kind,
@@ -991,13 +990,6 @@ async function takeOut(
 			});
 		}
 	}
-}
-
-function requireSupplier(supplierId: number | null, it: Item, line: Line): number {
-	if (!supplierId) {
-		throw new StockError(m.stock_err_no_main_supplier({ item: it.name }), line.id);
-	}
-	return supplierId;
 }
 
 /**
@@ -1058,7 +1050,7 @@ async function receiveSerial(
 	serialNumber: string,
 	locationId: number,
 	lotId: number | null,
-	supplierId: number,
+	supplierId: number | null,
 	lineId: number
 ): Promise<number> {
 	const { tx, orgId } = ctx;

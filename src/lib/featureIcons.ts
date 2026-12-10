@@ -14,9 +14,22 @@ import Building2 from '@lucide/svelte/icons/building-2';
 import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 import Banknote from '@lucide/svelte/icons/banknote';
+import HandCoins from '@lucide/svelte/icons/hand-coins';
 import Receipt from '@lucide/svelte/icons/receipt';
 import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import MessageSquare from '@lucide/svelte/icons/message-square';
+import Package from '@lucide/svelte/icons/package';
+import TrendingDown from '@lucide/svelte/icons/trending-down';
+import Wrench from '@lucide/svelte/icons/wrench';
+import Boxes from '@lucide/svelte/icons/boxes';
+import BadgeCheck from '@lucide/svelte/icons/badge-check';
+import Percent from '@lucide/svelte/icons/percent';
+import KeyRound from '@lucide/svelte/icons/key-round';
+import Pill from '@lucide/svelte/icons/pill';
+import ThermometerSnowflake from '@lucide/svelte/icons/thermometer-snowflake';
+import Weight from '@lucide/svelte/icons/weight';
+import SprayCan from '@lucide/svelte/icons/spray-can';
+import Languages from '@lucide/svelte/icons/languages';
 import type { Component } from 'svelte';
 import type { IconProps } from '@lucide/svelte';
 import type { Feature } from '@nahu/admin-kit/features';
@@ -34,14 +47,27 @@ const ICONS: Record<FeatureId, Component<IconProps>> = {
 	lots: CalendarClock,
 	serials: ScanSearch,
 	variants: Layers,
+	kits: Package,
+	reorder: TrendingDown,
 	counts: ClipboardCheck,
 	branches: Building2,
 	requisitions: ClipboardList,
 	purchasing: ShoppingCart,
 	money: Banknote,
+	expenses: HandCoins,
 	fiscal: Receipt,
 	approvals: ShieldCheck,
-	sms: MessageSquare
+	sms: MessageSquare,
+	services: Wrench,
+	packs: Boxes,
+	warranty: BadgeCheck,
+	itemTax: Percent,
+	rentals: KeyRound,
+	medicines: Pill,
+	storage: ThermometerSnowflake,
+	weights: Weight,
+	supplies: SprayCan,
+	secondName: Languages
 };
 
 /**
@@ -56,6 +82,10 @@ export const FEATURES_WITH_ICONS: Feature[] = FEATURES.map((feature) => ({
 	get group() {
 		return feature.group;
 	},
+	get hides() {
+		return feature.hides;
+	},
+
 	get title() {
 		return feature.title;
 	},

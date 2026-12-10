@@ -6,6 +6,8 @@ import { db } from '$lib/server/db';
 import {
 	approvalRequest,
 	barcode,
+	itemUnit,
+	reorderRule,
 	branch,
 	customer,
 	fiscalDevice,
@@ -22,7 +24,8 @@ import {
 	transactions
 } from '$lib/server/db/schema';
 import { creditSummary } from '$lib/server/credit';
-import type { FeatureId } from '$lib/features';
+import { qualified } from '$lib/server/db/sql';
+import type { FeatureId, ItemDefaults } from '$lib/features';
 import { m } from '$lib/paraglide/messages.js';
 
 /**
@@ -46,7 +49,10 @@ async function count(reader: Reader, table: MySqlTable, where: (SQL | undefined)
 /** The follow-ups, by the name the settings screen posts. */
 export const FEATURE_OPTIONS = {
 	stopLots: 'lots.stopTracking',
-	stopSerials: 'serials.stopTracking'
+	stopSerials: 'serials.stopTracking',
+	/** Turning on: tick the tracking on the new-item form from now on. */
+	newSerials: 'serials.newItems',
+	newExpiry: 'lots.newItems'
 } as const;
 
 export async function featureImpact(
@@ -105,7 +111,7 @@ export async function featureImpact(
 		count(reader, item, [
 			eq(item.orgId, orgId),
 			isNull(item.deletedAt),
-			or(sql`${item.parentItemId} IS NOT NULL`, eq(item.isKit, true))
+			sql`${item.parentItemId} IS NOT NULL`
 		]),
 		count(reader, stockCount, [eq(stockCount.orgId, orgId), eq(stockCount.status, 'open')]),
 		count(reader, branch, [
@@ -141,10 +147,13 @@ export async function featureImpact(
 			.from(organization)
 			.where(eq(organization.id, orgId))
 	]);
+	const marked = await itemMarks(reader, orgId);
 
 	const owed = credit.reduce((sum, c) => sum + Math.max(0, c.balance), 0);
 	/** The warnings that apply: a fact with nothing behind it is left out. */
 	const facts = (...lines: (string | false)[]) => lines.filter((l): l is string => Boolean(l));
+	/** Items with something in a field that is about to be hidden: it is kept, only out of view. */
+	const kept = (n: number) => facts(n > 0 && m.features_off_item_fields({ count: n }));
 
 	return {
 		sales: { warnings: [m.features_off_sales()] },
@@ -160,6 +169,9 @@ export async function featureImpact(
 		shifts: { warnings: facts(openShifts > 0 && m.features_off_shifts({ count: openShifts })) },
 		barcodes: { warnings: facts(codes > 0 && m.features_off_barcodes({ count: codes })) },
 		lots: {
+			whenOn: {
+				options: [{ name: FEATURE_OPTIONS.newExpiry, label: m.features_on_lots_option() }]
+			},
 			warnings: facts(lotItems > 0 && m.features_off_lots({ count: lotItems })),
 			options: lotItems
 				? [
@@ -172,6 +184,9 @@ export async function featureImpact(
 				: []
 		},
 		serials: {
+			whenOn: {
+				options: [{ name: FEATURE_OPTIONS.newSerials, label: m.features_on_serials_option() }]
+			},
 			warnings: facts(serialItems > 0 && m.features_off_serials({ count: serialItems })),
 			options: serialItems
 				? [
@@ -183,6 +198,24 @@ export async function featureImpact(
 				: []
 		},
 		variants: { warnings: facts(variants > 0 && m.features_off_variants({ count: variants })) },
+		kits: { warnings: facts(marked.kits > 0 && m.features_off_kits({ count: marked.kits })) },
+		reorder: {
+			warnings: facts(marked.reorder > 0 && m.features_off_reorder({ count: marked.reorder }))
+		},
+		services: {
+			warnings: facts(marked.services > 0 && m.features_off_services({ count: marked.services }))
+		},
+		packs: { warnings: facts(marked.packs > 0 && m.features_off_packs({ count: marked.packs })) },
+		itemTax: {
+			warnings: facts(marked.itemTax > 0 && m.features_off_item_tax({ count: marked.itemTax }))
+		},
+		warranty: { warnings: kept(marked.warranty) },
+		rentals: { warnings: kept(marked.rentals) },
+		medicines: { warnings: kept(marked.medicines) },
+		storage: { warnings: kept(marked.storage) },
+		weights: { warnings: kept(marked.weights) },
+		supplies: { warnings: kept(marked.supplies) },
+		secondName: { warnings: kept(marked.secondName) },
 		counts: { warnings: facts(openCounts > 0 && m.features_off_counts({ count: openCounts })) },
 		branches: {
 			warnings: facts(
@@ -204,6 +237,7 @@ export async function featureImpact(
 				unverified > 0 && m.features_off_money_unverified({ count: unverified })
 			)
 		},
+		expenses: { warnings: facts(m.features_off_expenses()) },
 		fiscal: {
 			warnings: facts((devices > 0 || Boolean(org?.einvoice)) && m.features_off_fiscal())
 		},
@@ -214,6 +248,48 @@ export async function featureImpact(
 			)
 		},
 		sms: { warnings: facts(Boolean(org?.sms) && m.features_off_sms()) }
+	};
+}
+
+/** How many items have something in the fields each item-details feature hides. */
+async function itemMarks(reader: Reader, orgId: number) {
+	const n = (condition: SQL) => sql<number>`SUM(CASE WHEN ${condition} THEN 1 ELSE 0 END)`;
+	const [row] = await reader
+		.select({
+			kits: n(sql`${item.isKit} = 1`),
+			reorder: n(
+				sql`${item.reorderLevel} IS NOT NULL OR EXISTS (SELECT 1 FROM ${reorderRule} WHERE ${qualified(reorderRule, reorderRule.itemId)} = ${qualified(item, item.id)})`
+			),
+			services: n(sql`${item.stockTracked} = 0 AND ${item.isKit} = 0`),
+			itemTax: n(sql`${item.taxCode} <> 'standard' OR ${item.totRate} IS NOT NULL`),
+			warranty: n(sql`${item.warrantyMonths} IS NOT NULL AND ${item.warrantyMonths} > 0`),
+			rentals: n(sql`${item.leasable} = 1`),
+			medicines: n(sql`${item.prescriptionOnly} = 1 OR ${item.controlledSubstance} = 1`),
+			storage: n(sql`${item.storageCondition} <> 'ambient' OR ${item.perishable} = 1`),
+			weights: n(sql`${item.weightKg} IS NOT NULL`),
+			supplies: n(sql`${item.sellable} = 0 OR ${item.purchasable} = 0 OR ${item.consumable} = 1`),
+			secondName: n(sql`${item.nameAm} IS NOT NULL AND ${item.nameAm} <> ''`)
+		})
+		.from(item)
+		.where(and(eq(item.orgId, orgId), isNull(item.deletedAt)));
+	const packs = await count(reader, itemUnit, [
+		eq(itemUnit.orgId, orgId),
+		isNull(itemUnit.deletedAt)
+	]);
+	const num = (v: unknown) => Number(v ?? 0);
+	return {
+		kits: num(row?.kits),
+		reorder: num(row?.reorder),
+		services: num(row?.services),
+		packs,
+		itemTax: num(row?.itemTax),
+		warranty: num(row?.warranty),
+		rentals: num(row?.rentals),
+		medicines: num(row?.medicines),
+		storage: num(row?.storage),
+		weights: num(row?.weights),
+		supplies: num(row?.supplies),
+		secondName: num(row?.secondName)
 	};
 }
 
@@ -240,4 +316,21 @@ export async function applyFeatureOptions(
 			.set({ trackSerials: false })
 			.where(and(eq(item.orgId, orgId), eq(item.trackSerials, true)));
 	}
+}
+
+/**
+ * The new-item defaults after a save: the tracking the owner asked to have ticked on new items
+ * when turning lots or serial numbers on, over what was there, and a kind of business's own
+ * defaults when the setup questions were answered (`preset`).
+ */
+export function itemDefaultsAfter(
+	current: ItemDefaults | null | undefined,
+	added: string[],
+	options: Record<string, boolean>,
+	preset?: ItemDefaults
+): ItemDefaults {
+	const next: ItemDefaults = { ...current, ...preset };
+	if (added.includes('serials') && options[FEATURE_OPTIONS.newSerials]) next.trackSerials = true;
+	if (added.includes('lots') && options[FEATURE_OPTIONS.newExpiry]) next.trackExpiry = true;
+	return next;
 }

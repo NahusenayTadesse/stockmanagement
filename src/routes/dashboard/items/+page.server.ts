@@ -2,11 +2,11 @@ import { m } from '$lib/paraglide/messages.js';
 import { hasPermission, requirePermission } from '@nahu/admin-kit/server/permissions';
 import { item } from '$lib/server/db/schema';
 import { orgCrud, orgIdOf } from '$lib/server/tenant';
-import { categoryOptions, supplierOptions, unitOptions } from '$lib/server/options';
+import { categoryOptions, itemCardOf, supplierOptions, unitOptions } from '$lib/server/options';
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { supplierSchema } from '$lib/schemas/suppliers';
-import { checkItem, keepHiddenFields } from '$lib/server/items';
+import { checkItem, keepHiddenFields, newItemDefaults } from '$lib/server/items';
 import { db } from '$lib/server/db';
 import { stockBalance, uom } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
@@ -33,18 +33,23 @@ const crud = orgCrud({
 
 export const load: PageServerLoad = async (event) => {
 	const orgId = orgIdOf(event.locals);
-	const [page, categoryList, unitList, totals, symbols, supplierList] = await Promise.all([
-		crud.load(event),
-		categoryOptions(orgId),
-		unitOptions(orgId),
-		db
-			.select({ itemId: stockBalance.itemId, onHand: sql<number>`SUM(${stockBalance.quantity})` })
-			.from(stockBalance)
-			.where(eq(stockBalance.orgId, orgId))
-			.groupBy(stockBalance.itemId),
-		db.select({ id: uom.id, symbol: uom.symbol }).from(uom).where(eq(uom.orgId, orgId)),
-		supplierOptions(orgId)
-	]);
+	const [page, categoryList, unitList, totals, symbols, supplierList, defaults] = await Promise.all(
+		[
+			crud.load(event),
+			categoryOptions(orgId),
+			unitOptions(orgId),
+			db
+				.select({ itemId: stockBalance.itemId, onHand: sql<number>`SUM(${stockBalance.quantity})` })
+				.from(stockBalance)
+				.where(eq(stockBalance.orgId, orgId))
+				.groupBy(stockBalance.itemId),
+			db.select({ id: uom.id, symbol: uom.symbol }).from(uom).where(eq(uom.orgId, orgId)),
+			supplierOptions(orgId),
+			newItemDefaults(orgId, event.locals.features)
+		]
+	);
+	// A new item starts in the usual unit, with the tracking the business chose already ticked.
+	Object.assign(page.addForm.data, defaults);
 	const suppliers = new Map(supplierList.map((s) => [s.value, s.name]));
 
 	const categories = new Map(categoryList.map((c) => [c.value, c.name]));
@@ -56,7 +61,7 @@ export const load: PageServerLoad = async (event) => {
 	const itemName = new Map(itemRows.map((r) => [r.id, r.name]));
 	const parentList = itemRows
 		.filter((r) => !r.parentItemId && !r.deletedAt)
-		.map((r) => ({ value: r.id, name: `${r.name} — ${r.sku}` }))
+		.map(itemCardOf)
 		.sort((a, b) => a.name.localeCompare(b.name));
 
 	return {
@@ -81,7 +86,7 @@ export const load: PageServerLoad = async (event) => {
 		parentList: [{ value: 0, name: '— Not a variant —' }, ...parentList],
 		categoryList: [{ value: 0, name: '— None —' }, ...categoryList],
 		unitList,
-		supplierList: [{ value: 0, name: '— None (services only) —' }, ...supplierList],
+		supplierList: [{ value: 0, name: m.stock_no_main_supplier() }, ...supplierList],
 		supplierForm: hasPermission(event.locals, 'suppliers.manage')
 			? await superValidate(zod4(supplierSchema))
 			: undefined,

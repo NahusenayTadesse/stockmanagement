@@ -27,6 +27,8 @@ import {
 import { z } from 'zod/v4';
 import { LANDED_COST_KINDS, LANDED_COST_METHODS } from '$lib/constants';
 import { orgIdOf } from '$lib/server/tenant';
+import { hasFeature } from '$lib/server/features';
+import { saleHasWarranty } from '$lib/server/warranty';
 import {
 	belongsToOrg,
 	itemOptions,
@@ -48,17 +50,17 @@ import { ApprovalRequired, postDocument, StockError } from '$lib/server/stock/po
 import { receiveTransfer } from '$lib/server/stock/transit';
 import {
 	approvalState,
-	closePendingFor,
 	pendingFor,
 	requestApproval,
 	withdrawApproval
 } from '$lib/server/approvals';
-import { releaseQuote } from '$lib/server/reservations';
+import { cancelDraft } from '$lib/server/stock/cancel';
 import { branchScope, inScope, locationBranches, requireBranch } from '$lib/server/scope';
 import { createReturn, ReturnError, returnable } from '$lib/server/returns';
 import { documentTotals } from '$lib/server/tax';
 import { afterSale } from '$lib/server/afterSale';
 import { smsTransferDispatched } from '$lib/server/sms';
+import { newItemDefaults, stillTracked } from '$lib/server/items';
 import { deviceFor, printFiscal, recordManualFiscal } from '$lib/server/fiscal';
 import { submitEinvoice } from '$lib/server/einvoice';
 import QRCode from 'qrcode';
@@ -419,6 +421,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		returnsMade,
 		original: original ?? null,
 		canReturn,
+		// A posted sale of anything with a warranty prints a certificate.
+		hasWarranty:
+			doc.type === 'issue' &&
+			doc.status === 'posted' &&
+			hasFeature(locals, 'warranty') &&
+			(await saleHasWarranty(orgId, doc.id)),
 		fiscal: await fiscalPanel(orgId, doc),
 		unpriced: doc.type === 'issue' ? lineSection.rows.length - priced.length : 0,
 		credit: credit && {
@@ -432,6 +440,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		approval,
 		lines: { ...lineSection, rows },
 		items,
+		tracks: await stillTracked(orgId),
+		// A draft receipt may make an item that arrived before anyone entered it.
+		newItem:
+			doc.type === 'receipt' && doc.status === 'draft' && hasPermission(locals, 'items.manage')
+				? { units, defaults: await newItemDefaults(orgId, locals.features) }
+				: null,
 		units: [{ value: 0, name: m.stock_base_unit() }, ...units],
 		lots: [{ value: 0, name: m.stock_fefo() }, ...lots],
 		locations,
@@ -763,18 +777,7 @@ export const actions: Actions = {
 			setFlash({ type: 'error', message: m.stock_only_draft_cancel() }, event.cookies);
 			return fail(409);
 		}
-		await db.transaction(async (tx) => {
-			await tx
-				.update(stockDocument)
-				.set({ status: 'cancelled', updatedBy: event.locals.user?.id })
-				.where(eq(stockDocument.id, doc.id));
-			// A sale made from a proforma is not going ahead: nothing is held for it any more.
-			if (doc.type === 'issue' && doc.quoteId) await releaseQuote(tx, doc.quoteId);
-		});
-		// Nothing left to approve.
-		if (doc.type === 'adjustment') {
-			await closePendingFor(doc.orgId, { kind: 'adjustment', documentId: doc.id });
-		}
+		await cancelDraft(doc, event.locals.user?.id);
 		flashDone(event, m.stock_draft_cancelled());
 		return { done: true };
 	}

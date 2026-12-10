@@ -309,5 +309,11 @@
 	"kit_quiz_review_title": "Here is what we suggest",
 	"kit_quiz_review_hint": "The features turned on are the ones your answers point to. Change anything you like: features can be turned on or off at any time in the settings.",
 	"kit_quiz_finish": "Start with these",
-	"kit_srv_feature_off": "This part of the app is turned off for your business. It can be turned on again in Settings → Features."
+	"kit_srv_feature_off": "This part of the app is turned off for your business. It can be turned on again in Settings → Features.",
+	"kit_features_ask_title": "Before you turn these on",
+	"kit_features_ask_confirm": "Save",
+	"kit_features_hides": "When off, hides {what}",
+	"kit_quiz_to_review": "See the suggestion",
+	"kit_lookup_more_details": "More details",
+	"kit_more_matches": "Showing {shown} of {total}. Type to narrow the list."
 }

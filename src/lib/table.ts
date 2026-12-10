@@ -17,7 +17,7 @@ import { formatETB } from '@nahu/admin-kit/global';
 import NameCell from '$lib/components/NameCell.svelte';
 import CalendarDate from '$lib/components/CalendarDate.svelte';
 import StackedText from '$lib/components/StackedText.svelte';
-import { DOCUMENT_STATUS_BADGE, DOCUMENT_STATUS_LABELS, qty } from '$lib/format';
+import { DOCUMENT_STATUS_BADGE, DOCUMENT_STATUS_LABELS, labels, qty } from '$lib/format';
 import { m } from '$lib/paraglide/messages.js';
 
 type Label = () => string;
@@ -45,13 +45,20 @@ export function textColumn<Row>(key: keyof Row & string, label: Label): ColumnDe
  * entry cannot stretch the table.
  */
 export function longText<Row>(max?: number) {
-	return (info: CellContext<Row, unknown>) => max === NAME_LENGTH
-		? renderComponent(NameCell, { text: info.getValue() as string | null })
-		: renderComponent(BigText, { text: info.getValue() as string | null, max });
+	return (info: CellContext<Row, unknown>) =>
+		max === NAME_LENGTH
+			? renderComponent(NameCell, { text: info.getValue() as string | null })
+			: renderComponent(BigText, { text: info.getValue() as string | null, max });
 }
 
 /** Names typed in freely (a party, a buyer, a department): long enough that most show whole. */
 export const NAME_LENGTH = 24;
+
+/**
+ * A yes/no `status` in words, for a table's `facetValueLabels`: its filter and tabs then read
+ * "Active · Inactive", and the search finds rows by those words.
+ */
+export const ACTIVE_LABELS = labels({ true: m.common_active, false: m.common_inactive });
 
 /** A day, on the Ethiopian calendar like every date the app shows. */
 export function dateCell<Row>(info: CellContext<Row, unknown>) {

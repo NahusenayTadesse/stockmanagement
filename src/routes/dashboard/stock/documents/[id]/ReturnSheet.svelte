@@ -94,7 +94,7 @@
 	class="flex flex-col gap-3"
 >
 	{#if lines.length}
-		<DataTable variant="sheet" data={lines} {columns} />
+		<DataTable variant="sheet" search data={lines} {columns} />
 	{:else}
 		<p class="rounded-md border px-3 py-6 text-center text-sm text-muted-foreground">
 			{m.stock_no_lines_left()}

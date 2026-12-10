@@ -24,6 +24,7 @@ import {
 	takeCart
 } from '$lib/server/pos';
 import { hasFeature } from '$lib/server/features';
+import { saleHasWarranty } from '$lib/server/warranty';
 import { afterSale } from '$lib/server/afterSale';
 import { attempt, refusal } from '$lib/server/actions';
 import { checkoutPayload } from '$lib/schemas/pos';
@@ -235,7 +236,9 @@ export const actions: Actions = {
 					smsTo: payload.smsTo,
 					userId
 				});
-		return { sale: { ...sale, notes, notesFailed: failed } };
+		const hasWarranty =
+			hasFeature(event.locals, 'warranty') && (await saleHasWarranty(orgId, sale.documentId));
+		return { sale: { ...sale, notes, notesFailed: failed, hasWarranty } };
 	},
 
 	/**

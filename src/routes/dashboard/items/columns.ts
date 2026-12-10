@@ -5,15 +5,18 @@ import DataTableLinks from '@nahu/admin-kit/components/Table/data-table-links.sv
 import type { LookupRow } from '@nahu/admin-kit/components/lookup/types';
 import { qty } from '$lib/format';
 
-/** How an item is tracked, in a few words. */
-function tracking(row: LookupRow): string {
+/**
+ * How an item is tracked, in a few words: a column of the list, so it is searched and filtered.
+ * Marks of features the business has off (`has`) are left out.
+ */
+export function tracking(row: LookupRow, has: (feature: string) => boolean = () => true): string {
 	if (row.isKit) return m.stock_t_kit();
 	if (!row.stockTracked) return m.stock_t_service();
 	const parts = [
 		row.trackSerials && m.stock_t_serial(),
 		row.trackExpiry ? m.stock_t_lot_expiry() : row.trackLots && m.stock_t_lot(),
-		row.leasable && m.stock_t_rentable(),
-		row.controlledSubstance && m.stock_t_controlled()
+		has('rentals') && row.leasable && m.stock_t_rentable(),
+		has('medicines') && row.controlledSubstance && m.stock_t_controlled()
 	].filter(Boolean);
 	return parts.length ? parts.join(' · ') : m.stock_t_quantity();
 }
@@ -23,8 +26,7 @@ export const extraColumns: ColumnDef<LookupRow>[] = [
 		accessorKey: 'tracking',
 		get header() {
 			return m.stock_tracking();
-		},
-		cell: ({ row }) => tracking(row.original)
+		}
 	},
 	{
 		accessorKey: 'onHand',

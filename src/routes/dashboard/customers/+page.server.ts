@@ -4,6 +4,7 @@ import { hasPermission, requirePermission } from '@nahu/admin-kit/server/permiss
 import { db } from '$lib/server/db';
 import { customer } from '$lib/server/db/schema';
 import { orgIdOf } from '$lib/server/tenant';
+import { bulkActions } from '$lib/server/bulk';
 import { customerList, customerValues, duplicateCustomer } from '$lib/server/customers';
 import { creditSummary } from '$lib/server/credit';
 import { priceListOptions } from '$lib/server/options';
@@ -37,7 +38,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 	};
 };
 
+/** Ticked customers switched on or off together. Never deleted: their sales and payments stay theirs. */
+const bulk = bulkActions({ table: customer, permission: 'customers.manage', audit: 'customer' });
+
 export const actions: Actions = {
+	bulkActivate: (event) => bulk.bulkActivate(event, orgIdOf(event.locals)),
+	bulkDeactivate: (event) => bulk.bulkDeactivate(event, orgIdOf(event.locals)),
+
 	/**
 	 * Adds a customer. Also the target of "+ New customer" on the issue and payment forms, which is
 	 * why it returns the new customer as a picker option.

@@ -1,10 +1,15 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import LookupSection from '@nahu/admin-kit/components/lookup/LookupSection.svelte';
-	import type { LookupField } from '@nahu/admin-kit/components/lookup/types';
+	import type { LookupField, LookupRow } from '@nahu/admin-kit/components/lookup/types';
+	import BulkActions from '$lib/components/BulkActions.svelte';
+	import { activeActions, deleteAction } from '$lib/bulk';
 	import { itemAdd, itemEdit, STORAGE_CHOICES, TAX_CODE_CHOICES } from '$lib/schemas/items';
-	import { extraColumns } from './columns';
+	import { extraColumns, tracking } from './columns';
+	import { itemFieldOn } from '$lib/itemFields';
+	import { ACTIVE_LABELS } from '$lib/table';
 	import { useKit } from '@nahu/admin-kit/context';
 	import NewCategory from '$lib/components/quick/NewCategory.svelte';
 	import NewUnit from '$lib/components/quick/NewUnit.svelte';
@@ -16,6 +21,7 @@
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 
 	/*
 	 * A category, unit or supplier missing from the item form is made from its picker, without
@@ -29,136 +35,175 @@
 	const canAddUnit = $derived(kit.canOpen('/dashboard/admin-panel/units'));
 	const canAddSupplier = $derived(Boolean(data.canManage && data.supplierForm));
 
-	const flag = (name: string, label: string): LookupField => ({
+	const flag = (name: string, label: string, more = true): LookupField => ({
 		name,
 		label,
 		type: 'checkbox',
 		required: false,
 		inTable: false,
+		more,
 		trueLabel: m.common_yes(),
 		falseLabel: m.common_no()
 	});
 
-	const fields = $derived<LookupField[]>([
-		{ name: 'name', label: m.common_name(), type: 'text' },
-		{ name: 'image', label: m.stock_f_image(), type: 'image', required: false },
-		{ name: 'sku', label: m.stock_f_code_sku(), type: 'text' },
-		// The Amharic name shows as a column when the interface is in Amharic.
-		{
-			name: 'nameAm',
-			label: m.stock_f_name_am(),
-			type: 'text',
-			required: false,
-			inTable: getLocale() === 'am'
-		},
-		...(kit.has('variants')
-			? ([
-					{ name: 'variantLabel', label: m.stock_f_variant(), type: 'text', required: false },
-					{
-						name: 'parentItemId',
-						label: m.stock_f_variant_of(),
-						type: 'reference',
-						options: 'parentList',
-						display: 'parent',
-						required: false,
-						inTable: false
-					}
-				] satisfies LookupField[])
-			: []),
-		{
-			name: 'categoryId',
-			label: m.stock_col_category(),
-			type: 'reference',
-			options: 'categoryList',
-			display: 'category',
-			required: false,
-			create: canAddCategory ? async (typed) => newCategory?.open(typed) : undefined
-		},
-		{
-			name: 'supplierId',
-			label: m.stock_f_main_supplier(),
-			type: 'reference',
-			options: 'supplierList',
-			display: 'supplier',
-			// The server insists for stock-tracked items; services may leave it empty.
-			required: false,
-			create: canAddSupplier ? async (typed) => newSupplier?.open(typed) : undefined
-		},
-		{
-			name: 'baseUomId',
-			label: m.stock_f_counted_in(),
-			type: 'reference',
-			options: 'unitList',
-			display: 'unit',
-			create: canAddUnit ? async (typed) => newUnit?.open(typed) : undefined
-		},
-		{ name: 'salePrice', label: m.stock_f_sale_price(), type: 'money', required: false },
-		{
-			name: 'taxCode',
-			label: m.stock_f_vat(),
-			type: 'select',
-			choices: TAX_CODE_CHOICES,
-			inTable: false
-		},
-		{
-			name: 'totRate',
-			label: m.stock_f_tot(),
-			type: 'number',
-			required: false,
-			inTable: false
-		},
-		{
-			name: 'reorderLevel',
-			label: m.stock_f_reorder(),
-			type: 'number',
-			required: false,
-			inTable: false
-		},
-		{
-			name: 'warrantyMonths',
-			label: m.stock_f_warranty(),
-			type: 'number',
-			required: false,
-			inTable: false
-		},
-		{
-			name: 'weightKg',
-			label: m.stock_f_weight(),
-			type: 'number',
-			required: false,
-			inTable: false
-		},
-		{
-			name: 'storageCondition',
-			label: m.stock_f_storage(),
-			type: 'select',
-			choices: STORAGE_CHOICES,
-			inTable: false
-		},
-		flag('stockTracked', m.stock_f_stock_tracked()),
-		// The fields of features the business turned off are hidden; the server keeps them as they
-		// were on an item that has them.
-		...(kit.has('variants') ? [flag('isKit', m.stock_f_is_kit())] : []),
-		...(kit.has('lots')
-			? [flag('trackLots', m.stock_f_track_lots()), flag('trackExpiry', m.stock_f_track_expiry())]
-			: []),
-		...(kit.has('serials') ? [flag('trackSerials', m.stock_f_track_serials())] : []),
-		flag('sellable', m.stock_f_sold()),
-		flag('purchasable', m.stock_f_bought()),
-		flag('leasable', m.stock_f_rented()),
-		flag('consumable', m.stock_f_consumable()),
-		flag('perishable', m.stock_f_perishable()),
-		flag('prescriptionOnly', m.stock_f_prescription()),
-		flag('controlledSubstance', m.stock_f_controlled()),
-		{
-			name: 'description',
-			label: m.stock_f_description(),
-			type: 'textarea',
-			rows: 3,
-			required: false,
-			inTable: false
-		},
-		{ name: 'status', label: m.common_status(), type: 'boolean' }
+	/*
+	 * The short form is what every item needs — a name, a price, a unit, and the tracking the
+	 * business uses; the rest folds under "More details". A field of a feature the business has
+	 * off is left out altogether (`$lib/itemFields`); the server keeps what an item had in it.
+	 */
+	const fields = $derived<LookupField[]>(
+		(
+			[
+				{ name: 'name', label: m.common_name(), type: 'text' },
+				{ name: 'salePrice', label: m.stock_f_sale_price(), type: 'money', required: false },
+				{
+					name: 'baseUomId',
+					label: m.stock_f_counted_in(),
+					type: 'reference',
+					options: 'unitList',
+					display: 'unit',
+					create: canAddUnit ? async (typed) => newUnit?.open(typed) : undefined
+				},
+				{
+					name: 'categoryId',
+					label: m.stock_col_category(),
+					type: 'reference',
+					options: 'categoryList',
+					display: 'category',
+					required: false,
+					create: canAddCategory ? async (typed) => newCategory?.open(typed) : undefined
+				},
+				{ name: 'image', label: m.stock_f_image(), type: 'image', required: false },
+				flag('trackSerials', m.stock_f_track_serials(), false),
+				flag('trackExpiry', m.stock_f_track_expiry(), false),
+				{
+					name: 'warrantyMonths',
+					label: m.stock_f_warranty(),
+					type: 'number',
+					required: false,
+					inTable: false
+				},
+				{
+					name: 'sku',
+					label: m.stock_f_code_sku(),
+					type: 'text',
+					required: false,
+					placeholder: m.stock_f_code_auto(),
+					more: true
+				},
+				// The Amharic name shows as a column when the interface is in Amharic.
+				{
+					name: 'nameAm',
+					label: m.stock_f_name_am(),
+					type: 'text',
+					required: false,
+					inTable: getLocale() === 'am',
+					more: true
+				},
+				{
+					name: 'supplierId',
+					label: m.stock_f_main_supplier(),
+					type: 'reference',
+					options: 'supplierList',
+					display: 'supplier',
+					required: false,
+					more: true,
+					create: canAddSupplier ? async (typed) => newSupplier?.open(typed) : undefined
+				},
+				{
+					name: 'variantLabel',
+					label: m.stock_f_variant(),
+					type: 'text',
+					required: false,
+					more: true
+				},
+				{
+					name: 'parentItemId',
+					label: m.stock_f_variant_of(),
+					type: 'reference',
+					options: 'parentList',
+					display: 'parent',
+					picker: 'images',
+					required: false,
+					inTable: false,
+					more: true
+				},
+				{
+					name: 'reorderLevel',
+					label: m.stock_f_reorder(),
+					type: 'number',
+					required: false,
+					inTable: false,
+					more: true
+				},
+				{
+					name: 'taxCode',
+					label: m.stock_f_vat(),
+					type: 'select',
+					choices: TAX_CODE_CHOICES,
+					inTable: false,
+					more: true
+				},
+				{
+					name: 'totRate',
+					label: m.stock_f_tot(),
+					type: 'number',
+					required: false,
+					inTable: false,
+					more: true
+				},
+				{
+					name: 'weightKg',
+					label: m.stock_f_weight(),
+					type: 'number',
+					required: false,
+					inTable: false,
+					more: true
+				},
+				{
+					name: 'storageCondition',
+					label: m.stock_f_storage(),
+					type: 'select',
+					choices: STORAGE_CHOICES,
+					inTable: false,
+					more: true
+				},
+				flag('stockTracked', m.stock_f_stock_tracked()),
+				flag('isKit', m.stock_f_is_kit()),
+				flag('trackLots', m.stock_f_track_lots()),
+				flag('sellable', m.stock_f_sold()),
+				flag('purchasable', m.stock_f_bought()),
+				flag('consumable', m.stock_f_consumable()),
+				flag('leasable', m.stock_f_rented()),
+				flag('perishable', m.stock_f_perishable()),
+				flag('prescriptionOnly', m.stock_f_prescription()),
+				flag('controlledSubstance', m.stock_f_controlled()),
+				{
+					name: 'description',
+					label: m.stock_f_description(),
+					type: 'textarea',
+					rows: 3,
+					required: false,
+					inTable: false,
+					more: true
+				},
+				{ name: 'status', label: m.common_status(), type: 'boolean', more: true }
+			] satisfies LookupField[]
+		).filter((f) => itemFieldOn(f.name, (feature) => kit.has(feature)))
+	);
+
+	/** How each item is tracked, worked out once so the list can search and filter on it. */
+	const rows = $derived(
+		data.rows.map((row) => ({ ...row, tracking: tracking(row, (f) => kit.has(f)) }))
+	);
+
+	/** Ticked items, for switching many on or off at once (and deleting, for a super admin). */
+	// Bound only for someone who may change items: the kit adds the tick-box column for a list.
+	// svelte-ignore state_referenced_locally
+	let selected = $state<LookupRow[] | undefined>(data.canManage ? [] : undefined);
+	const bulkActions = $derived([
+		...activeActions<LookupRow>(),
+		...(data.isSuperAdmin ? [deleteAction<LookupRow>()] : [])
 	]);
 
 	const options = $derived({
@@ -203,7 +248,7 @@
 	<div data-tour="items-list">
 		<LookupSection
 			config={{ entity: m.stock_item(), plural: m.common_items(), fields, extraColumns }}
-			rows={data.rows}
+			{rows}
 			addForm={data.addForm}
 			editForm={data.editForm}
 			canDelete={data.isSuperAdmin}
@@ -211,6 +256,24 @@
 			actions={{ add: '?/add', edit: '?/edit', delete: '?/delete' }}
 			schemas={{ add: itemAdd, edit: itemEdit }}
 			readonly={!data.canManage}
-		/>
+			bind:selected
+			table={{
+				search: true,
+				facetKeys: ['category', 'supplier', 'tracking', 'status'],
+				facetLabels: {
+					category: m.stock_col_category(),
+					supplier: m.stock_f_main_supplier(),
+					tracking: m.stock_tracking()
+				},
+				facetValueLabels: { status: ACTIVE_LABELS },
+				tabs: 'status',
+				charts: true,
+				rowHref: (row) => rowLink('item', row.id)
+			}}
+		>
+			{#snippet aboveTable()}
+				{#if selected}<BulkActions bind:selected actions={bulkActions} />{/if}
+			{/snippet}
+		</LookupSection>
 	</div>
 </div>

@@ -121,12 +121,13 @@ export async function appTasks(locals: App.Locals, only?: string): Promise<AppTa
 				href: '/dashboard/stock/expiry?status=soon',
 				tone: 'warning'
 			},
-			stats !== null && {
-				title: m.admin_home_low(),
-				count: stats.lowStockCount,
-				href: '/dashboard/stock/low',
-				tone: 'warning'
-			},
+			stats !== null &&
+				hasFeature(locals, 'reorder') && {
+					title: m.admin_home_low(),
+					count: stats.lowStockCount,
+					href: '/dashboard/stock/low',
+					tone: 'warning'
+				},
 			stats !== null && {
 				title: m.admin_home_in_transit(),
 				count: await inTransit(orgId, scope),
@@ -159,7 +160,8 @@ export async function appTasks(locals: App.Locals, only?: string): Promise<AppTa
 	if (wanted('purchasing')) {
 		tasks.purchasing = some([
 			can('purchasing.view') &&
-				stats !== null && {
+				stats !== null &&
+				hasFeature(locals, 'reorder') && {
 					title: m.admin_task_reorder(),
 					count: stats.lowStockCount,
 					href: '/dashboard/purchasing/reorder',

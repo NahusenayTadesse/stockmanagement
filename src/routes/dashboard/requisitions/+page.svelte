@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import { dateCell, longText, NAME_LENGTH, statusCell, textColumn } from '$lib/table';
 	import Plus from '@lucide/svelte/icons/plus';
 	import type { ColumnDef } from '@tanstack/table-core';
@@ -20,6 +21,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -126,6 +128,10 @@
 		data={data.requisitions}
 		{columns}
 		fileName={m.purchasing_requisitions_title()}
-		facetKeys={['status', 'department']}
+		facetKeys={['status', 'department', 'branch', 'location']}
+		facetValueLabels={{ status: REQUISITION_STATUS_LABELS }}
+		tabs="status"
+		charts
+		rowHref={(r) => rowLink('requisition', r.id)}
 	/>
 </div>

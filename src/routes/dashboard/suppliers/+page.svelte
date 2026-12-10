@@ -1,6 +1,10 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import Plus from '@lucide/svelte/icons/plus';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
+	import { selectColumn } from '@nahu/admin-kit/components/Table/select-column';
+	import BulkActions from '$lib/components/BulkActions.svelte';
+	import { activeActions } from '$lib/bulk';
 	import StatCard from '$lib/components/StatCard.svelte';
 	import type { Stat } from '@nahu/admin-kit/components/reports/types';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
@@ -13,11 +17,21 @@
 	import SupplierFields from '$lib/components/SupplierFields.svelte';
 	import { supplierSchema } from '$lib/schemas/suppliers';
 	import { columns as supplierColumns } from './columns';
+	import { ACTIVE_LABELS } from '$lib/table';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
+
+	type Row = (typeof data.suppliers)[number];
+	/** Ticked suppliers, to switch on or off together — for someone who may change them. */
+	let selected = $state<Row[]>([]);
 	let open = $state(false);
-	const columns = supplierColumns();
+	const columns = $derived(
+		data.canManage
+			? [selectColumn<Row>((row) => row.name), ...supplierColumns()]
+			: supplierColumns()
+	);
 
 	// svelte-ignore state_referenced_locally
 	const { form, errors, enhance, delayed, allErrors } = createForm(data.form, supplierSchema, {
@@ -106,5 +120,17 @@
 		{#each tiles as stat (stat.key)}<StatCard {stat} />{/each}
 	</div>
 
-	<DataTable data={data.suppliers} {columns} fileName={m.purchasing_suppliers_title()} />
+	{#if data.canManage}<BulkActions bind:selected actions={activeActions<Row>()} />{/if}
+
+	<DataTable
+		data={data.suppliers}
+		{columns}
+		bind:selected
+		getRowId={(row) => String(row.id)}
+		fileName={m.purchasing_suppliers_title()}
+		facetKeys={['status']}
+		facetValueLabels={{ status: ACTIVE_LABELS }}
+		tabs="status"
+		rowHref={(r) => rowLink('supplier', r.id)}
+	/>
 </div>

@@ -123,6 +123,7 @@
 						columns={eventColumns}
 						fileName={u.serialNumber}
 						variant="compact"
+						search
 					/>
 				{:else}
 					<p class="text-sm text-muted-foreground">{m.reports_no_movements()}</p>

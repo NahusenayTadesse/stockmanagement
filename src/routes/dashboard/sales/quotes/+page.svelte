@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { useRowLink } from '$lib/rowLink';
 	import { dateCell, longText, moneyCell, NAME_LENGTH, sortable, statusCell } from '$lib/table';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -16,6 +17,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
+	const rowLink = useRowLink();
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -104,5 +106,8 @@
 		variant="list"
 		fileName={m.sales_quotes_title()}
 		facetKeys={['status']}
+		facetValueLabels={{ status: QUOTE_STATUS_LABELS }}
+		tabs="status"
+		rowHref={(r) => rowLink('quote', r.id)}
 	/>
 </div>

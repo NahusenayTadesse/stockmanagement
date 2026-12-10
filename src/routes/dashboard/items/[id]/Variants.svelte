@@ -63,7 +63,7 @@
 
 <div class="flex flex-col gap-3">
 	{#if variants.length}
-		<DataTable variant="compact" data={variants} {columns} />
+		<DataTable variant="compact" search data={variants} {columns} />
 	{:else}
 		<p class="text-sm text-muted-foreground">
 			{m.stock_no_variants()}

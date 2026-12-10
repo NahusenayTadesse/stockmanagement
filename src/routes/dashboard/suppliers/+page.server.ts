@@ -5,6 +5,7 @@ import { hasPermission, requirePermission } from '@nahu/admin-kit/server/permiss
 import { db } from '$lib/server/db';
 import { supplier } from '$lib/server/db/schema';
 import { orgIdOf } from '$lib/server/tenant';
+import { bulkActions } from '$lib/server/bulk';
 import { supplierList, supplierValues } from '$lib/server/suppliers';
 import { supplierSchema } from '$lib/schemas/suppliers';
 import { invalidForm } from '$lib/server/actions';
@@ -17,7 +18,13 @@ export const load: PageServerLoad = async ({ locals }) => ({
 	canManage: hasPermission(locals, 'suppliers.manage')
 });
 
+/** Ticked suppliers switched on or off together. Never deleted: their sales and payments stay theirs. */
+const bulk = bulkActions({ table: supplier, permission: 'suppliers.manage', audit: 'supplier' });
+
 export const actions: Actions = {
+	bulkActivate: (event) => bulk.bulkActivate(event, orgIdOf(event.locals)),
+	bulkDeactivate: (event) => bulk.bulkDeactivate(event, orgIdOf(event.locals)),
+
 	/**
 	 * Adds a supplier. Also the target of the "+ New supplier" dialog on other pages, which is why
 	 * it returns the new supplier as a picker option: the form that asked selects it straight away.
