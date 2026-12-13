@@ -27,6 +27,7 @@
 	import { ethiopianDateTime } from '@nahu/admin-kit/tableCells';
 	import { lineAmounts, saleTotRate, saleVatRate, type TaxCode } from '$lib/taxRules';
 	import ReceiptInput from '$lib/components/receipts/ReceiptInput.svelte';
+	import MissingStock from '$lib/components/sales/MissingStock.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -222,17 +223,46 @@
 		tot: sum('tot'),
 		gross: sum('gross')
 	});
-	const stockProblems = $derived(
+	/** By item: the seller has the goods though the system shows too few, and the date on them. */
+	let found = $state<Record<number, { add: boolean; expiryDate: string }>>({});
+	/**
+	 * By stocked item: what the cart needs beyond what the system shows here, in the base unit, or
+	 * the serial numbers it has never seen here. The seller may say they have it (see `found`).
+	 */
+	const shortages = $derived.by(() => {
+		const out: [number, { short: number; needed: number; unknown: string[] }][] = [];
+		for (const id of new Set(cart.map((l) => l.itemId))) {
+			const it = byId.get(id);
+			if (!it || it.kind !== 'stock' || it.onHand === null) continue;
+			const mine = cart.filter((l) => l.itemId === id);
+			if (it.trackSerials) {
+				const here = new Set(data.serials?.[id] ?? []);
+				const unknown = mine.flatMap(serialList).filter((n) => !here.has(n));
+				if (unknown.length) out.push([id, { short: unknown.length, needed: 0, unknown }]);
+				continue;
+			}
+			const needed = mine.reduce(
+				(sum, l) => sum + l.quantity * (it.units.find((u) => u.uomId === l.uomId)?.factor ?? 1),
+				0
+			);
+			const short = Math.round((needed - it.onHand) * 10000) / 10000;
+			if (short > 0) out.push([id, { short, needed, unknown: [] }]);
+		}
+		return new Map(out);
+	});
+	/** The first line of each short item: the one that asks. */
+	const asksOn = $derived(
+		new Set([...shortages.keys()].map((id) => cart.find((l) => l.itemId === id)?.key))
+	);
+	/** A kit can only be made from what is here: its components are not added at a sale. */
+	const kitProblems = $derived(
 		[...new Set(cart.map((l) => l.itemId))].flatMap((id) => {
 			const it = byId.get(id);
-			if (!it || it.onHand === null) return [];
+			if (!it || it.kind !== 'kit' || it.onHand === null) return [];
 			const needed = cart
 				.filter((l) => l.itemId === id)
 				.reduce(
-					(sum, l) =>
-						sum +
-						(it.trackSerials ? serialList(l).length : l.quantity) *
-							(it.units.find((u) => u.uomId === l.uomId)?.factor ?? 1),
+					(sum, l) => sum + l.quantity * (it.units.find((u) => u.uomId === l.uomId)?.factor ?? 1),
 					0
 				);
 			return needed > it.onHand + 0.00001
@@ -240,8 +270,22 @@
 				: [];
 		})
 	);
+	/** Short, and the seller has not said they have it (or not the date an expiring item needs). */
+	const unanswered = $derived(
+		[...shortages.keys()].filter((id) => {
+			const f = found[id];
+			return !f?.add || (byId.get(id)?.trackExpiry && !f.expiryDate);
+		})
+	);
 	const problems = $derived([
-		...stockProblems,
+		...kitProblems,
+		...(unanswered.length
+			? [
+					m.sales_missing_unanswered({
+						names: unanswered.map((id) => nameOf(byId.get(id)!)).join(', ')
+					})
+				]
+			: []),
 		...rows.flatMap((r) => [
 			...(r.it.trackSerials && r.qty === 0
 				? [m.sales_pos_problem_serials({ name: nameOf(r.it) })]
@@ -363,12 +407,15 @@
 			lines: cart.map((l) => {
 				const it = byId.get(l.itemId)!;
 				const serials = it.trackSerials ? serialList(l) : [];
+				const missing = shortages.has(l.itemId) && found[l.itemId]?.add;
 				return {
 					itemId: l.itemId,
 					uomId: l.uomId,
 					quantity: it.trackSerials ? serials.length : l.quantity,
 					unitPrice: l.unitPrice,
-					serials
+					serials,
+					addMissing: Boolean(missing),
+					expiryDate: missing && it.trackExpiry ? found[l.itemId]?.expiryDate || null : null
 				};
 			}),
 			payments: payments.map((p) => ({ ...p, amount: Number(p.amount) || 0 }))
@@ -382,6 +429,7 @@
 		receipts = [];
 		notice = '';
 		cart = [];
+		found = {};
 		customerId = 0;
 		note = '';
 		smsTo = '';
@@ -540,8 +588,13 @@
 								reserved: it.reserved,
 								available: it.onHand ?? 0
 							})}
-							disabled={it.onHand !== null && it.onHand <= 0}
-							class="flex flex-col items-start gap-1 rounded-lg border p-3 text-left text-sm transition hover:border-primary hover:shadow-sm disabled:opacity-40"
+							disabled={it.kind === 'kit' && it.onHand !== null && it.onHand <= 0}
+							class="flex flex-col items-start gap-1 rounded-lg border p-3 text-left text-sm transition hover:border-primary hover:shadow-sm disabled:opacity-40 {it.kind ===
+								'stock' &&
+							it.onHand !== null &&
+							it.onHand <= 0
+								? 'opacity-50 grayscale hover:opacity-100 hover:grayscale-0'
+								: ''}"
 						>
 							{#if it.image}
 								<img
@@ -562,7 +615,9 @@
 								{:else}
 									<span
 										class="text-xs {it.onHand <= 0 ? 'text-destructive' : 'text-muted-foreground'}"
-										>{it.onHand} {it.kind === 'kit' ? m.sales_pos_can_be_made() : it.unit}</span
+										>{it.kind === 'stock' && it.onHand <= 0
+											? m.sales_out_of_stock()
+											: `${it.onHand} ${it.kind === 'kit' ? m.sales_pos_can_be_made() : it.unit}`}</span
 									>
 								{/if}
 							</span>
@@ -685,6 +740,27 @@
 								<span class="text-xs {r.tooMuch ? 'text-destructive' : 'text-muted-foreground'}"
 									>{m.sales_pos_percent_off({ off: r.off, list: formatETB(r.list) })}</span
 								>
+							{/if}
+							{#if asksOn.has(r.line.key)}
+								{@const id = r.it.id}
+								<MissingStock
+									id="cart-found-{r.line.key}"
+									name={nameOf(r.it)}
+									unit={r.it.unit}
+									onHand={r.it.onHand ?? 0}
+									{...shortages.get(id)!}
+									trackExpiry={r.it.trackExpiry}
+									checked={data.stockChecked ?? false}
+									compact
+									bind:add={
+										() => found[id]?.add ?? false,
+										(add) => (found[id] = { expiryDate: found[id]?.expiryDate ?? '', add })
+									}
+									bind:expiryDate={
+										() => found[id]?.expiryDate ?? '',
+										(expiryDate) => (found[id] = { add: found[id]?.add ?? false, expiryDate })
+									}
+								/>
 							{/if}
 						</li>
 					{:else}

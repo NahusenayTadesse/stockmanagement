@@ -687,5 +687,21 @@
 	"stock_f_code_auto": "Leave empty to number it automatically",
 	"stock_no_main_supplier": "— None —",
 	"stock_new_item": "New item",
-	"stock_new_item_hint": "It is chosen on this line once saved. The code is numbered for you; add the rest on the item's page later."
+	"stock_new_item_hint": "It is chosen on this line once saved. The code is numbered for you; add the rest on the item's page later.",
+	"stock_added_at_sale_title": "Added at a sale",
+	"stock_added_at_sale_intro": "Goods sold though the system showed too few here. The seller said they had them, so the missing stock was added just before the sale. Look each one over: often it is a delivery nobody entered.",
+	"stock_added_at_sale_note": "Added at a sale: the seller had more on the shelf than the system showed.",
+	"stock_added_at_sale_not_own": "You added this stock yourself: someone else checks it.",
+	"stock_added_at_sale_checked": "{count} marked as checked",
+	"stock_added_at_sale_to_check": "To check",
+	"stock_added_at_sale_checked_state": "Checked",
+	"stock_added_at_sale_added": "Added",
+	"stock_added_at_sale_value": "Value at cost",
+	"stock_added_at_sale_sold_by": "Sold by",
+	"stock_added_at_sale_sale": "Sale",
+	"stock_added_at_sale_adjustment": "Adjustment",
+	"stock_added_at_sale_checked_by": "Checked by",
+	"stock_added_at_sale_check": "Mark checked ({count})",
+	"stock_added_at_sale_check_title": "Mark {count} as checked?",
+	"stock_added_at_sale_check_desc": "Say you have looked these over: a delivery nobody entered, a miscount, or something you have asked the seller about. Any you added yourself are left for someone else."
 }

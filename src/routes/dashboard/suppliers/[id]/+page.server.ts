@@ -6,6 +6,7 @@ import { hasPermission, requirePermission } from '@nahu/admin-kit/server/permiss
 import { recordAudit } from '@nahu/admin-kit/server/audit';
 import { db } from '$lib/server/db';
 import { supplier } from '$lib/server/db/schema';
+import { historyOf } from '$lib/server/history';
 import { orgIdOf } from '$lib/server/tenant';
 import { orgSupplier, supplierDetail, supplierValues } from '$lib/server/suppliers';
 import { supplierEdit } from '$lib/schemas/suppliers';
@@ -35,7 +36,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			{ errors: false }
 		)
 	]);
-	return { supplier: s, ...detail, form, canManage: hasPermission(locals, 'suppliers.manage') };
+	return {
+		supplier: s,
+		...detail,
+		form,
+		canManage: hasPermission(locals, 'suppliers.manage'),
+		history: await historyOf(orgId, 'supplier', s.id)
+	};
 };
 
 export const actions: Actions = {

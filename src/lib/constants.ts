@@ -51,8 +51,17 @@ export const TRANSACTION_PURPOSES = [
 	'sale',
 	'expense',
 	'other_income',
-	'other'
+	'other',
+	// Made by their own screens, never chosen on a form: money moved between the business's own
+	// methods, tax paid to the tax office, and a staff member paid back for what they paid.
+	'transfer',
+	'tax',
+	'reimbursement'
 ] as const;
+/** The purposes someone may choose when recording a transaction by hand. */
+export const CHOSEN_PURPOSES = ['purchase', 'sale', 'expense', 'other_income', 'other'] as const;
+/** What a tax payment was for. */
+export const TAX_KINDS = ['withholding', 'vat', 'tot', 'other'] as const;
 export const PAYMENT_KINDS = ['cash', 'mobile_money', 'bank', 'cheque', 'other'] as const;
 
 export const COUNT_STATUSES = ['open', 'posted', 'cancelled'] as const;

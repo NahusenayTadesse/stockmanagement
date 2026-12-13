@@ -1616,3 +1616,43 @@ export async function assignPriceList(tx: Tx, biz: Business, listId: number, nam
 			)
 		);
 }
+
+/**
+ * What each payment method held when the business started using the app: just enough that its
+ * balance (Money → Balances) never went below zero over the demo's history, plus a round
+ * cushion — the cash counted in the drawer on day one, the bank balance that morning. Dated the
+ * day of its first payment.
+ */
+export async function openingBalances(tx: Tx, biz: Business) {
+	const methods = await tx
+		.select({ id: paymentMethod.id, kind: paymentMethod.kind })
+		.from(paymentMethod)
+		.where(eq(paymentMethod.orgId, biz.orgId));
+	const rows = await tx
+		.select({
+			methodId: transactions.paymentMethodId,
+			occurredOn: transactions.occurredOn,
+			direction: transactions.direction,
+			amount: transactions.amount,
+			status: transactions.status
+		})
+		.from(transactions)
+		.where(and(eq(transactions.orgId, biz.orgId), isNotNull(transactions.paymentMethodId)))
+		.orderBy(transactions.occurredOn, transactions.id);
+	for (const method of methods) {
+		const own = rows.filter((r) => r.methodId === method.id && r.status !== 'void');
+		if (!own.length) continue;
+		let running = 0;
+		let lowest = 0;
+		for (const r of own) {
+			running += r.direction === 'in' ? r.amount : -r.amount;
+			lowest = Math.min(lowest, running);
+		}
+		const cushion = method.kind === 'cash' ? 5_000 : 50_000;
+		const opening = Math.ceil((-lowest + cushion) / 1_000) * 1_000;
+		await tx
+			.update(paymentMethod)
+			.set({ openingBalance: opening, openingDate: own[0].occurredOn })
+			.where(eq(paymentMethod.id, method.id));
+	}
+}

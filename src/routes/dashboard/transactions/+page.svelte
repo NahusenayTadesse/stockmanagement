@@ -22,7 +22,7 @@
 	import { createForm } from '@nahu/admin-kit/forms/createForm';
 	import { moneyCell } from '$lib/table';
 	import TransactionFields from '$lib/components/TransactionFields.svelte';
-	import { PURPOSE_CHOICES, transactionAdd } from '$lib/schemas/transactions';
+	import { PURPOSE_FILTER_CHOICES, transactionAdd } from '$lib/schemas/transactions';
 	import { columns, statusText } from './columns';
 	import { PURPOSE_LABELS } from '$lib/schemas/transactions';
 	import { m } from '$lib/paraglide/messages.js';
@@ -194,7 +194,7 @@
 			label={m.sales_for()}
 			value={f.purpose}
 			anyLabel={m.sales_anything()}
-			options={PURPOSE_CHOICES}
+			options={PURPOSE_FILTER_CHOICES}
 		/>
 		<FilterSelect
 			name="status"

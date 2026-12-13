@@ -870,5 +870,14 @@
 	"sales_review_status_waiting": "በመጠባበቅ ላይ",
 	"sales_review_for_document": "ለ{kind}",
 	"sales_review_yours": "ይህን ክፍያ እርስዎ መዝግበውታል፤ ስለዚህ ሌላ ሰው ማረጋገጥ አለበት።",
-	"sales_review_yours_owner": "ይህን ክፍያ እርስዎ ራስዎ መዝግበውታል። ባለቤት እንደመሆንዎ ማረጋገጥ ይችላሉ፣ ግን ሁለተኛ ሰው ቢያረጋግጠው ይሻላል።"
+	"sales_review_yours_owner": "ይህን ክፍያ እርስዎ ራስዎ መዝግበውታል። ባለቤት እንደመሆንዎ ማረጋገጥ ይችላሉ፣ ግን ሁለተኛ ሰው ቢያረጋግጠው ይሻላል።",
+	"sales_out_of_stock": "ክምችት የለም",
+	"sales_missing_shows": "ሲስተሙ እዚህ {shown} {name} ያሳያል፤ ይህ ሽያጭ ግን {selling} ነው።",
+	"sales_missing_serials": "{name}፦ ሲስተሙ እዚህ የ{serials} መዝገብ የለውም።",
+	"sales_missing_add": "እቃው አለኝ፦ የጎደለውን {quantity} ወደ ክምችት ጨምር",
+	"sales_missing_add_serials": "እቃው አለኝ፦ እነዚህን {count} ወደ ክምችት ጨምር",
+	"sales_missing_expiry": "በእቃው ላይ ያለው የማብቂያ ቀን",
+	"sales_missing_hint_trusted": "በዚህ ሽያጭ ላይ እንደተገኘ ክምችት ይመዘገባል።",
+	"sales_missing_hint_review": "በዚህ ሽያጭ ላይ እንደተገኘ ክምችት ይመዘገባል፤ ሥራ አስኪያጅ በኋላ ይመለከተዋል። ሽያጩ በማንኛውም ሁኔታ ይፈጸማል።",
+	"sales_missing_unanswered": "ሲስተሙ የሚያሳየው {names} ያነሰ ነው። ለመሸጥ “እቃው አለኝ”ን ምልክት ያድርጉ፣ ወይም ብዛቱን ይቀይሩ።"
 }

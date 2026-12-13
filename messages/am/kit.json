@@ -315,5 +315,9 @@
 	"kit_features_hides": "ሲጠፋ የሚደበቀው፦ {what}",
 	"kit_quiz_to_review": "የቀረበውን ሀሳብ እይ",
 	"kit_lookup_more_details": "ተጨማሪ ዝርዝሮች",
-	"kit_more_matches": "ከ{total} ውስጥ {shown} ይታያሉ። ዝርዝሩን ለማጥበብ ይጻፉ።"
+	"kit_more_matches": "ከ{total} ውስጥ {shown} ይታያሉ። ዝርዝሩን ለማጥበብ ይጻፉ።",
+	"kit_previous_year": "ያለፈው ዓመት",
+	"kit_next_year": "የሚቀጥለው ዓመት",
+	"kit_no_months_picked": "እስካሁን ምንም ወር አልተመረጠም።",
+	"kit_remove_month": "{month}ን አስወግድ"
 }

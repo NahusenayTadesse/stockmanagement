@@ -18,6 +18,7 @@ import {
 	quoteLine,
 	roles,
 	stockDocument,
+	serialUnit,
 	stockBalance,
 	stockDocumentLine,
 	stockMovement,
@@ -31,6 +32,7 @@ import { postDocument, StockError } from '$lib/server/stock/post';
 import { customerStatement } from './credit';
 import { priceTable } from './pricing';
 import { checkout, closeShift, openShift, shiftSummary } from './pos';
+import { addedAtSaleList, markAddedAtSaleChecked } from './addedAtSale';
 import { convertQuote } from './quotes';
 
 beforeAll(() => configureKit({ db }));
@@ -410,5 +412,149 @@ describe('selling', () => {
 		expect(r.sale).toMatchObject({ total: 678.5, paid: 678.5, onCredit: 0 });
 		expect(r.moved).toEqual([{ itemId: r.s.cup, quantity: -6 }]);
 		expect(r.left.quantity).toBe(94);
+	});
+
+	it('adds what the shelf has and the system does not, when the seller says so, then sells it', async () => {
+		const r = await inRollback(async (tx) => {
+			const s = await shop(tx);
+			// Enough on the shelf: nothing is added. That leaves 99.
+			const plenty = await s.sell({
+				lines: [{ itemId: s.cup, uomId: s.pcs, quantity: 1, unitPrice: 100, addMissing: true }],
+				customerId: s.buyer,
+				allowOverLimit: true
+			});
+			// 102 cups against the 99 the system knows of.
+			const lines = [{ itemId: s.cup, uomId: s.pcs, quantity: 102, unitPrice: 100 }];
+			const refused = await refusal(tx.transaction(() => s.sell({ lines, customerId: s.buyer })));
+			const sale = await s.sell({
+				lines: [{ ...lines[0], addMissing: true }],
+				customerId: s.buyer,
+				allowOverLimit: true
+			});
+			const [added] = await tx
+				.select()
+				.from(stockDocument)
+				.where(eq(stockDocument.id, sale.addedStockId!));
+			const [saleDoc] = await tx
+				.select()
+				.from(stockDocument)
+				.where(eq(stockDocument.id, sale.documentId));
+			const [addedLine] = await tx
+				.select()
+				.from(stockDocumentLine)
+				.where(eq(stockDocumentLine.documentId, added.id));
+			const [left] = await tx
+				.select()
+				.from(stockBalance)
+				.where(and(eq(stockBalance.itemId, s.cup), eq(stockBalance.locationId, s.store)));
+			const list = await addedAtSaleList(s.orgId, tx);
+			return { s, refused, sale, added, saleDoc, addedLine, left, plenty, list };
+		});
+		expect(r.refused).toBeTruthy();
+		expect(r.added).toMatchObject({
+			type: 'adjustment',
+			status: 'posted',
+			reason: 'found',
+			forSaleId: r.sale.documentId,
+			reference: r.saleDoc.number,
+			fromLocationId: r.s.store,
+			checkedAt: null
+		});
+		expect(r.addedLine.quantity).toBe(3);
+		expect(r.left.quantity).toBe(0);
+		expect(r.plenty.addedStockId).toBeNull();
+		// At the average cost, 40 a cup.
+		expect(r.list).toEqual([
+			expect.objectContaining({
+				id: r.added.id,
+				quantity: 3,
+				value: 120,
+				saleId: r.sale.documentId
+			})
+		]);
+	});
+
+	it('needs no check when the seller may post adjustments, and never lets a seller check their own', async () => {
+		const r = await inRollback(async (tx) => {
+			const s = await shop(tx);
+			const over = [
+				{ itemId: s.cup, uomId: s.pcs, quantity: 101, unitPrice: 100, addMissing: true }
+			];
+			// On credit, so no payment is needed.
+			const owed = { customerId: s.buyer, allowOverLimit: true };
+			const trusted = await s.sell({ lines: over, stockChecked: true, ...owed });
+			const [trustedDoc] = await tx
+				.select({ checkedAt: stockDocument.checkedAt, checkedBy: stockDocument.checkedBy })
+				.from(stockDocument)
+				.where(eq(stockDocument.id, trusted.addedStockId!));
+			const flagged = await s.sell({ lines: over, ...owed });
+			const ids = [flagged.addedStockId!];
+			const own = await refusal(
+				tx.transaction((t) =>
+					markAddedAtSaleChecked(t as typeof tx, {
+						orgId: s.orgId,
+						userId: s.userId,
+						ids,
+						branches: null
+					})
+				)
+			);
+			const [role] = await tx.select().from(roles).where(eq(roles.orgId, s.orgId)).limit(1);
+			const managerId = `${s.userId}-manager`;
+			await tx.insert(user).values({
+				id: managerId,
+				name: 'Manager',
+				email: `${managerId}@example.com`,
+				emailVerified: true,
+				orgId: s.orgId,
+				roleId: role.id
+			});
+			const marked = await markAddedAtSaleChecked(tx, {
+				orgId: s.orgId,
+				userId: managerId,
+				ids,
+				branches: null
+			});
+			return { s, trustedDoc, own, marked };
+		});
+		expect(r.trustedDoc).toMatchObject({ checkedBy: r.s.userId });
+		expect(r.trustedDoc.checkedAt).toBeInstanceOf(Date);
+		expect(r.own).toBeTruthy();
+		expect(r.marked).toBe(1);
+	});
+
+	it('adds a serial number the system has never seen here, and sells that unit', async () => {
+		const r = await inRollback(async (tx) => {
+			const s = await shop(tx);
+			const [{ id: phone }] = await tx
+				.insert(item)
+				.values({
+					orgId: s.orgId,
+					sku: 'PH',
+					name: 'Phone',
+					baseUomId: s.pcs,
+					salePrice: 5000,
+					trackSerials: true
+				})
+				.$returningId();
+			const line = {
+				itemId: phone,
+				uomId: s.pcs,
+				quantity: 1,
+				unitPrice: 5000,
+				serials: ['IMEI-1']
+			};
+			const owed = { customerId: s.buyer, allowOverLimit: true };
+			const refused = await refusal(tx.transaction(() => s.sell({ lines: [line], ...owed })));
+			const sale = await s.sell({ lines: [{ ...line, addMissing: true }], ...owed });
+			const [unit] = await tx
+				.select({ status: serialUnit.status })
+				.from(serialUnit)
+				.where(and(eq(serialUnit.itemId, phone), eq(serialUnit.serialNumber, 'IMEI-1')));
+			return { refused, sale, unit };
+		});
+		expect(r.refused).toBeTruthy();
+		expect(r.sale.addedStockId).toBeTruthy();
+		expect(r.unit.status).toBe('issued');
 	});
 });

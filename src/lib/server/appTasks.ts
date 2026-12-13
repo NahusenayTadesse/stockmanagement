@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import type { MySqlTable } from 'drizzle-orm/mysql-core';
 import { hasPermission } from '@nahu/admin-kit/server/permissions';
@@ -19,6 +19,10 @@ import {
 import { dashboardStats } from '$lib/server/stock/queries';
 import { pendingApprovals } from '$lib/server/approvals';
 import { creditSummary } from '$lib/server/credit';
+import { methodBalances, overdrawn } from '$lib/server/balances';
+import { withholdingOwed } from '$lib/server/taxOwed';
+import { byPerson, owedToStaff } from '$lib/server/reimbursements';
+import { localToday } from '@nahu/admin-kit/time';
 import { hasFeature } from '$lib/server/features';
 import { branchScope, scopeWhere, type Scope } from '$lib/server/scope';
 import { orgIdOf } from '$lib/server/tenant';
@@ -133,6 +137,18 @@ export async function appTasks(locals: App.Locals, only?: string): Promise<AppTa
 				count: await inTransit(orgId, scope),
 				href: '/dashboard/stock/transfers'
 			},
+			// Goods sold though the system showed too few: someone who posts adjustments looks them over.
+			can('stock.post') && {
+				title: m.admin_task_added_at_sale(),
+				count: await count(stockDocument, eq(stockDocument.orgId, orgId), [
+					isNotNull(stockDocument.forSaleId),
+					eq(stockDocument.status, 'posted'),
+					isNull(stockDocument.checkedAt),
+					scopeWhere(scope, stockDocument.branchId)
+				]),
+				href: '/dashboard/stock/added-at-sale',
+				tone: 'warning'
+			},
 			stats !== null && {
 				title: m.admin_task_drafts(),
 				count: stats.draftCount,
@@ -203,7 +219,29 @@ export async function appTasks(locals: App.Locals, only?: string): Promise<AppTa
 				count: credit.filter((c) => c.overdue > 0).length,
 				href: '/dashboard/customers/credit?overdue=1',
 				tone: 'warning'
-			}
+			},
+			// Withholding kept back from suppliers is the tax office's money until it is paid on.
+			can('transactions.view') &&
+				hasFeature(locals, 'money') && {
+					title: m.tax_task_withholding(),
+					count: (await withholdingOwed(orgId)).length,
+					href: '/dashboard/tax'
+				},
+			// Staff who paid expenses themselves, waiting to be paid back.
+			can('expenses.view') &&
+				hasFeature(locals, 'expenses') && {
+					title: m.reimburse_task(),
+					count: byPerson(await owedToStaff(orgId)).length,
+					href: '/dashboard/expenses/owed'
+				},
+			// A method below zero: money recorded leaving that was never recorded arriving.
+			can('transactions.view') &&
+				hasFeature(locals, 'money') && {
+					title: m.balances_task_overdrawn(),
+					count: overdrawn(await methodBalances(orgId, localToday())).length,
+					href: '/dashboard/balances',
+					tone: 'warning'
+				}
 		]);
 	}
 

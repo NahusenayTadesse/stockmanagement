@@ -20,6 +20,7 @@ import { posShift } from './sales';
 import { deletionFields, lesserFields, orgRef, secureFields } from './fields';
 import {
 	PAYMENT_KINDS,
+	TAX_KINDS,
 	TRANSACTION_DIRECTIONS,
 	TRANSACTION_PURPOSES,
 	TRANSACTION_STATUSES
@@ -35,6 +36,16 @@ export const paymentMethod = mysqlTable(
 		kind: mysqlEnum('kind', PAYMENT_KINDS).notNull().default('other'),
 		/** The business's own account or wallet number, for matching statements. */
 		accountNumber: varchar('account_number', { length: 60 }),
+		/**
+		 * What it held on `openingDate`, before the first movement counted here: the cash in the
+		 * drawer, the bank balance on the day the business started using the app. The balance is
+		 * this plus money in less money out from that day on — never stored.
+		 */
+		openingBalance: decimal('opening_balance', { precision: 14, scale: 2, mode: 'number' })
+			.notNull()
+			.default(0),
+		/** Empty: the opening balance is from the start, and every movement counts. */
+		openingDate: date('opening_date', { mode: 'string' }),
 		...lesserFields
 	},
 	(table) => [uniqueIndex('payment_method_org_name_idx').on(table.orgId, table.name)]
@@ -130,6 +141,34 @@ export const transactions = mysqlTable(
 			onDelete: 'set null'
 		}),
 		rejectedAt: datetime('rejected_at'),
+		/**
+		 * Money moved between two of the business's own methods (`purpose` transfer) is two rows,
+		 * out of one and into the other, each pointing at its other half. Voiding one voids both.
+		 */
+		transferId: int('transfer_id').references((): AnyMySqlColumn => transactions.id, {
+			onDelete: 'set null'
+		}),
+		/** A tax payment (`purpose` tax): what it was for, and the Ethiopian month (`2019-04`) it covers. */
+		taxKind: mysqlEnum('tax_kind', TAX_KINDS),
+		taxMonth: varchar('tax_month', { length: 7 }),
+		/**
+		 * Tax we withheld from a supplier, paid on to the tax office by this tax payment. Empty while
+		 * it is still owed. Voiding the tax payment puts the withholding back on the owed list.
+		 */
+		remittanceId: int('remittance_id').references((): AnyMySqlColumn => transactions.id, {
+			onDelete: 'set null'
+		}),
+		/**
+		 * A staff member who paid this out of their own pocket: no method of the business moved, and
+		 * the business owes it to them until it pays them back (`reimbursementId`).
+		 */
+		paidByUserId: varchar('paid_by_user_id', { length: 255 }).references(() => user.id, {
+			onDelete: 'set null'
+		}),
+		/** The payment (`purpose` reimbursement) that paid the staff member back. */
+		reimbursementId: int('reimbursement_id').references((): AnyMySqlColumn => transactions.id, {
+			onDelete: 'set null'
+		}),
 		...secureFields
 	},
 	(table) => [
@@ -137,7 +176,8 @@ export const transactions = mysqlTable(
 		index('transactions_org_reference_idx').on(table.orgId, table.reference),
 		index('transactions_supplier_idx').on(table.supplierId),
 		index('transactions_customer_idx').on(table.customerId),
-		index('transactions_expense_category_idx').on(table.expenseCategoryId)
+		index('transactions_expense_category_idx').on(table.expenseCategoryId),
+		index('transactions_paid_by_idx').on(table.orgId, table.paidByUserId)
 	]
 );
 

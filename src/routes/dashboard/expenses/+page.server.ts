@@ -21,6 +21,8 @@ import {
 	previousExpenseTotal
 } from '$lib/server/expenses';
 import { periodBuckets } from '$lib/server/reports';
+import { staffOptions } from '$lib/server/reimbursements';
+import { nameOf, notify } from '$lib/server/notify';
 import { attemptForm, invalidForm } from '$lib/server/actions';
 import { expenseSave, expenseVoid } from '$lib/schemas/expenses';
 import { amountText, cents } from '$lib/money';
@@ -50,13 +52,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const filters = parseExpenseFilters(url, today);
 	const viewer = { scope: await branchScope(locals), userId: locals.user?.id };
 
-	const [rows, previousTotal, categories, methods, allBranches, usual] = await Promise.all([
+	const [rows, previousTotal, categories, methods, allBranches, usual, staff] = await Promise.all([
 		expenseList(orgId, filters, viewer),
 		previousExpenseTotal(orgId, filters, viewer),
 		expenseCategoryOptions(orgId),
 		methodOptions(orgId),
 		branchOptions(orgId),
-		lastMethod(orgId)
+		lastMethod(orgId),
+		staffOptions(orgId)
 	]);
 	const branches = hasFeature(locals, 'branches') ? allBranches : [];
 	const method = methods.find((x) => x.value === usual)?.value ?? methods[0]?.value ?? 0;
@@ -89,6 +92,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		categories,
 		methods,
 		branches,
+		staff,
 		today,
 		defaultMethod: method,
 		form,
@@ -147,6 +151,24 @@ export const actions: Actions = {
 					action: 'create',
 					after: values
 				});
+				// Whoever paid it from their own pocket hears that it is owed to them.
+				if (values.paidByUserId) {
+					await notify(
+						tx,
+						orgId,
+						[values.paidByUserId],
+						{
+							kind: 'reimbursement.owed',
+							params: {
+								amount: values.amount,
+								what: values.description || values.party || '',
+								by: await nameOf(tx, event.locals.user?.id)
+							},
+							href: null
+						},
+						event.locals.user?.id
+					);
+				}
 			});
 			return m.expenses_recorded({ amount: amountText(values.amount) });
 		});

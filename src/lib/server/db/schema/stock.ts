@@ -165,6 +165,21 @@ export const stockDocument = mysqlTable(
 			onDelete: 'restrict'
 		}),
 		reason: mysqlEnum('reason', ADJUSTMENT_REASONS),
+		/**
+		 * Adjustments made while selling: the sale this added the missing stock for, when the seller
+		 * had more on the shelf than the system showed.
+		 */
+		forSaleId: int('for_sale_id').references((): AnyMySqlColumn => stockDocument.id, {
+			onDelete: 'restrict'
+		}),
+		/**
+		 * Stock added at a sale: when someone who may post adjustments looked it over. Empty: still
+		 * to check. Set at once when the seller could have posted the adjustment themselves.
+		 */
+		checkedAt: datetime('checked_at'),
+		checkedBy: varchar('checked_by', { length: 255 }).references(() => user.id, {
+			onDelete: 'set null'
+		}),
 		note: text('note'),
 		/**
 		 * The money that went with it: what was paid for a delivery, taken for a sale. Nullable —

@@ -46,7 +46,7 @@ import {
 	orgDocument,
 	recostForeignLines
 } from '$lib/server/stock/documents';
-import { ApprovalRequired, postDocument, StockError } from '$lib/server/stock/post';
+import { ApprovalRequired, postDocument, StockError, type Tx } from '$lib/server/stock/post';
 import { receiveTransfer } from '$lib/server/stock/transit';
 import {
 	approvalState,
@@ -60,6 +60,7 @@ import { createReturn, ReturnError, returnable } from '$lib/server/returns';
 import { documentTotals } from '$lib/server/tax';
 import { afterSale } from '$lib/server/afterSale';
 import { smsTransferDispatched } from '$lib/server/sms';
+import { nameOf, notifyHolders } from '$lib/server/notify';
 import { newItemDefaults, stillTracked } from '$lib/server/items';
 import { deviceFor, printFiscal, recordManualFiscal } from '$lib/server/fiscal';
 import { submitEinvoice } from '$lib/server/einvoice';
@@ -521,14 +522,17 @@ export const actions: Actions = {
 		const answer = await attempt(event, async () => {
 			let posted;
 			try {
-				posted = await db.transaction((tx) =>
-					postDocument(tx, {
+				posted = await db.transaction(async (tx) => {
+					const result = await postDocument(tx, {
 						orgId,
 						documentId,
 						userId: event.locals.user?.id,
 						allowOverLimit: hasPermission(event.locals, 'customers.credit')
-					})
-				);
+					});
+					// A transfer on its way: whoever receives stock at the other branch is told.
+					if (result.status === 'in_transit') await tellTransferSent(tx, orgId, documentId, event);
+					return result;
+				});
 			} catch (err) {
 				// Over the business's limits: not refused, but it waits for someone else.
 				if (err instanceof ApprovalRequired) {
@@ -782,3 +786,37 @@ export const actions: Actions = {
 		return { done: true };
 	}
 };
+
+/** Tells whoever posts stock at the receiving branch that a transfer is on its way to them. */
+async function tellTransferSent(tx: Tx, orgId: number, documentId: number, event: RequestEvent) {
+	const fromLoc = alias(location, 'sent_from');
+	const toLoc = alias(location, 'sent_to');
+	const [doc] = await tx
+		.select({
+			number: stockDocument.number,
+			from: fromLoc.name,
+			to: toLoc.name,
+			toBranchId: toLoc.branchId
+		})
+		.from(stockDocument)
+		.innerJoin(fromLoc, eq(fromLoc.id, stockDocument.fromLocationId))
+		.innerJoin(toLoc, eq(toLoc.id, stockDocument.toLocationId))
+		.where(and(eq(stockDocument.id, documentId), eq(stockDocument.orgId, orgId)));
+	if (!doc) return;
+	await notifyHolders(
+		tx,
+		orgId,
+		'stock.post',
+		{
+			kind: 'transfer.sent',
+			params: {
+				number: doc.number,
+				from: doc.from,
+				to: doc.to,
+				by: await nameOf(tx, event.locals.user?.id)
+			},
+			href: `/dashboard/stock/documents/${documentId}`
+		},
+		{ except: event.locals.user?.id, branchId: doc.toBranchId }
+	);
+}

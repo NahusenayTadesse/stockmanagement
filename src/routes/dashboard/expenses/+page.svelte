@@ -8,6 +8,7 @@
 	import Banknote from '@lucide/svelte/icons/banknote';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import HandCoins from '@lucide/svelte/icons/hand-coins';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
@@ -29,6 +30,7 @@
 	import DateRangeFields from '$lib/components/filters/DateRangeFields.svelte';
 	import DatePresets from '$lib/components/filters/DatePresets.svelte';
 	import NewExpenseCategory from '$lib/components/quick/NewExpenseCategory.svelte';
+	import ShowWhenRefused from '$lib/components/ShowWhenRefused.svelte';
 	import StatGrid from '../reports/StatGrid.svelte';
 	import { column, dateCell, moneyColumn, longText, stackedCell } from '$lib/table';
 	import { ethiopianDay } from '$lib/format';
@@ -59,6 +61,8 @@
 		reference: '',
 		receiptNumber: '',
 		branchId: 0,
+		paidByUserId: '',
+		confirmDuplicate: false,
 		file: undefined
 	});
 
@@ -79,7 +83,8 @@
 			paymentMethodId: row.paymentMethodId ?? data.defaultMethod,
 			party: row.party ?? '',
 			description: row.description ?? '',
-			branchId: row.branchId ?? 0
+			branchId: row.branchId ?? 0,
+			paidByUserId: row.paidByUserId ?? ''
 		};
 		more = false;
 		open = true;
@@ -98,6 +103,8 @@
 			reference: row.reference ?? '',
 			receiptNumber: row.receiptNumber ?? '',
 			branchId: row.branchId ?? 0,
+			paidByUserId: row.paidByUserId ?? '',
+			confirmDuplicate: false,
 			file: undefined
 		};
 		more = Boolean(row.reference || row.receiptNumber || row.branchId);
@@ -120,6 +127,16 @@
 	);
 	const methods = $derived([{ value: 0, name: m.sales_not_said_option() }, ...data.methods]);
 	const branches = $derived([{ value: 0, name: m.sales_whole_business() }, ...data.branches]);
+	const payers = $derived([{ value: '', name: m.expenses_business_paid() }, ...data.staff]);
+
+	/** How it was paid: the method, or the staff member who paid it themselves and whether they were paid back. */
+	function paidWith(row: Row) {
+		if (!row.paidByUserId) return row.method ?? '';
+		return stackedCell(
+			m.expenses_own_pocket({ name: row.paidBy ?? '' }),
+			row.reimbursementId ? m.expenses_paid_back() : m.expenses_owed_back()
+		);
+	}
 
 	// ── Figures ───────────────────────────────────────────────────────────────────────────────
 	const top = $derived(data.summary.categories[0]);
@@ -194,7 +211,7 @@
 		moneyColumn<Row>('total', m.expenses_amount),
 		column<Row>('party', m.expenses_paid_to, (i) => i.getValue() ?? ''),
 		column<Row>('description', m.common_note, longText()),
-		column<Row>('method', m.sales_paid_by, (i) => i.getValue() ?? ''),
+		column<Row>('method', m.sales_paid_by, ({ row }) => paidWith(row.original)),
 		column<Row>('recordedBy', m.expenses_recorded_by, ({ row }) =>
 			stackedCell(
 				row.original.recordedBy,
@@ -281,6 +298,12 @@
 		description={m.expenses_intro({ from: ethiopianDay(f.from), to: ethiopianDay(f.to) })}
 	>
 		{#snippet actions()}
+			{#if kit.canOpen('/dashboard/expenses/owed')}
+				<Button href={resolve('/dashboard/expenses/owed')} variant="outline">
+					<HandCoins class="size-4" />
+					{m.expenses_see_owed()}
+				</Button>
+			{/if}
 			{#if kit.canOpen('/dashboard/reports/profit')}
 				<Button href={resolve('/dashboard/reports/profit')} variant="outline">
 					<TrendingUp class="size-4" />
@@ -413,7 +436,18 @@
 			year
 			required
 		/>
-		{#if data.methods.length > 1}
+		{#if data.staff.length}
+			<InputComp
+				{form}
+				{errors}
+				name="paidByUserId"
+				type="select"
+				label={m.expenses_who_paid()}
+				items={payers}
+				description={values.paidByUserId ? m.expenses_who_paid_hint() : undefined}
+			/>
+		{/if}
+		{#if data.methods.length > 1 && !values.paidByUserId}
 			<InputComp
 				{form}
 				{errors}
@@ -437,6 +471,15 @@
 			label={m.expenses_note_optional()}
 			placeholder={m.expenses_note_placeholder()}
 		/>
+		<ShowWhenRefused {form} {errors} name="confirmDuplicate">
+			<InputComp
+				{form}
+				{errors}
+				name="confirmDuplicate"
+				type="checkboxSingle"
+				placeholder={m.expenses_record_anyway()}
+			/>
+		</ShowWhenRefused>
 		{#if !values.id}
 			<InputComp
 				{form}

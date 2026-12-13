@@ -4,6 +4,7 @@ import { env } from '$env/dynamic/private';
 import { localToday } from '@nahu/admin-kit/time';
 import { sendExpiryDigests } from '$lib/server/expiry';
 import { sendSmsDigests } from '$lib/server/sms';
+import { pruneRead } from '$lib/server/notify';
 import type { RequestHandler } from './$types';
 
 /**
@@ -28,5 +29,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	const sent = await sendExpiryDigests(today, env.ORIGIN || url.origin);
 	// The same morning, a short text to each business's alert numbers (when it sends SMS).
 	const sms = await sendSmsDigests(today);
-	return json({ sent, sms });
+	// Notifications read three months ago are of no more use to anyone.
+	const pruned = await pruneRead(90);
+	return json({ sent, sms, pruned });
 };

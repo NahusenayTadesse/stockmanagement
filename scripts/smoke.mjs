@@ -23,7 +23,14 @@ try {
 		'/dashboard/pos',
 		'/dashboard/expenses',
 		'/dashboard/reports/profit',
-		'/dashboard/transactions/verify'
+		'/dashboard/transactions/verify',
+		'/dashboard/stock/added-at-sale',
+		'/dashboard/sales/new',
+		'/dashboard/notifications',
+		'/dashboard/balances',
+		'/dashboard/tax',
+		'/dashboard/expenses/owed',
+		'/dashboard/admin-panel/books'
 	]) {
 		const page = await fetch(new URL(path, origin), { headers: { cookie }, redirect: 'manual' });
 		if (page.status !== 200)

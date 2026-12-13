@@ -27,6 +27,9 @@ import {
 import { scopeWhere, type Scope } from '$lib/server/scope';
 import { qualified } from '$lib/server/db/sql';
 import type { Tx } from '$lib/server/stock/post';
+import { nameOf, notify } from '$lib/server/notify';
+import { afterVoid, voidBlocker } from '$lib/server/voids';
+import { closedReason } from '$lib/server/books';
 import { m } from '$lib/paraglide/messages.js';
 
 export const REVIEW_TABS = ['waiting', 'verified', 'rejected', 'all'] as const;
@@ -339,6 +342,8 @@ export async function rejectPayment(
 ) {
 	const [row] = await decidable(tx, input.orgId, input.scope, [input.id], event);
 	if (!row) return false;
+	if (await closedReason(input.orgId, row.occurredOn, tx)) return false;
+	if (voidBlocker(row)) return false;
 	const after = {
 		status: 'void' as const,
 		voidReason: m.sales_review_rejected_reason({ reason: input.reason }).slice(0, 255),
@@ -354,5 +359,24 @@ export async function rejectPayment(
 		before: row,
 		after
 	});
+	// A rejected deposit slip: the money never left the drawer either; and so on.
+	await afterVoid(tx, event, row, input.reason);
+	// Whoever recorded it hears why, so the money can be chased or the entry put right.
+	await notify(
+		tx,
+		input.orgId,
+		[row.createdBy],
+		{
+			kind: 'payment.rejected',
+			params: {
+				amount: row.amount,
+				date: row.occurredOn,
+				reason: input.reason.slice(0, 255),
+				by: await nameOf(tx, event.locals.user?.id)
+			},
+			href: `/dashboard/transactions/${row.id}`
+		},
+		event.locals.user?.id
+	);
 	return true;
 }

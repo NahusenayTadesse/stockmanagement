@@ -83,6 +83,7 @@
 			tone: data.totals.owed > 0 ? 'warning' : 'positive'
 		}
 	]);
+	import History from '$lib/components/History.svelte';
 </script>
 
 <div class="flex flex-col gap-6">
@@ -233,4 +234,5 @@
 			</Card.Content>
 		</Card.Root>
 	</div>
+	<History entries={data.history} />
 </div>

@@ -12,6 +12,7 @@
 	import AppSidebar from '$lib/components/AppSidebar.svelte';
 	import WorkContext from '$lib/components/WorkContext.svelte';
 	import TopBar from '$lib/components/TopBar.svelte';
+	import NotificationBell from '$lib/components/NotificationBell.svelte';
 	import HelpButton from '$lib/components/help/HelpButton.svelte';
 	import TourRunner from '$lib/components/help/TourRunner.svelte';
 	import { m } from '$lib/paraglide/messages.js';
@@ -75,6 +76,9 @@
 		/>
 		<main class="min-w-0 flex-1 px-2">
 			<TopBar user={data.user}>
+				{#snippet actions()}
+					<NotificationBell unread={data.notifications.unread} latest={data.notifications.latest} />
+				{/snippet}
 				{#snippet menu()}
 					<DropdownMenu.Item>
 						{#snippet child({ props })}

@@ -176,6 +176,20 @@
       "when": 1796932399547,
       "tag": "0024_receipt_review",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1796970667116,
+      "tag": "0025_stock_added_at_sale",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1797103388038,
+      "tag": "0026_money_books",
+      "breakpoints": true
     }
   ]
 }

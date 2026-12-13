@@ -11,6 +11,17 @@ export const ethiopianDay = (day: string) => formatEthiopianDate(dayNoon(day));
 /** For printed papers: the Ethiopian day, with the Gregorian one in brackets. */
 export const printedDay = (day: string) => `${ethiopianDay(day)} E.C. (${day} G.C.)`;
 
+/** How long ago something happened, for a notification: "just now", "5 min ago"; a date after a week. */
+export function timeAgo(when: Date | string, now = new Date()): string {
+	const at = typeof when === 'string' ? new Date(when) : when;
+	const minutes = Math.floor((now.getTime() - at.getTime()) / 60000);
+	if (minutes < 1) return m.common_just_now();
+	if (minutes < 60) return m.common_minutes_ago({ count: minutes });
+	if (minutes < 24 * 60) return m.common_hours_ago({ count: Math.floor(minutes / 60) });
+	if (minutes < 7 * 24 * 60) return m.common_days_ago({ count: Math.floor(minutes / 1440) });
+	return formatEthiopianDate(at);
+}
+
 const QTY = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 
 /** A quantity without trailing zeros: 12, 2.5, 0.125. */

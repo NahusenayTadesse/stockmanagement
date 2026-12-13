@@ -24,6 +24,7 @@ import {
 } from '$lib/server/db/schema';
 import { issueNumber, StockError, type Tx } from '$lib/server/stock/post';
 import { releaseRequisition, reserveRequisition } from '$lib/server/reservations';
+import { nameOf, notify, notifyHolders } from '$lib/server/notify';
 import { m } from '$lib/paraglide/messages.js';
 import { round4 } from '$lib/money';
 import { orgRowOr404 } from '$lib/server/org';
@@ -144,6 +145,18 @@ export async function submitRequisition(
 			submittedBy: input.userId ?? null
 		})
 		.where(eq(requisition.id, req.id));
+	// Whoever approves requisitions for the store's branch is told, in the app.
+	await notifyHolders(
+		tx,
+		input.orgId,
+		'requisitions.approve',
+		{
+			kind: 'requisition.submitted',
+			params: { number, department: req.department, lines: lines.length },
+			href: `/dashboard/requisitions/${req.id}`
+		},
+		{ except: input.userId, branchId: req.branchId }
+	);
 	return number;
 }
 
@@ -215,6 +228,24 @@ export async function decideRequisition(
 			userId: input.userId
 		});
 	}
+
+	// The person who submitted it hears the answer.
+	await notify(
+		tx,
+		input.orgId,
+		[req.submittedBy],
+		{
+			kind: 'requisition.decided',
+			params: {
+				number: req.number,
+				approved: input.approve ? 1 : 0,
+				note: input.note?.trim().slice(0, 255) || null,
+				by: await nameOf(tx, input.userId)
+			},
+			href: `/dashboard/requisitions/${req.id}`
+		},
+		input.userId
+	);
 }
 
 /**

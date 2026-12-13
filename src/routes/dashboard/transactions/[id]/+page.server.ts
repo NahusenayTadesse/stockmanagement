@@ -16,6 +16,7 @@ import {
 	transactions,
 	user
 } from '$lib/server/db/schema';
+import { historyOf } from '$lib/server/history';
 import { orgIdOf } from '$lib/server/tenant';
 import { branchOptions, methodOptions, supplierOptions } from '$lib/server/options';
 import { customerChoices } from '$lib/server/customers';
@@ -27,6 +28,9 @@ import {
 } from '$lib/server/transactions';
 import { attachmentAdd, transactionEdit, voidSchema } from '$lib/schemas/transactions';
 import { m } from '$lib/paraglide/messages.js';
+import { afterVoid, voidBlocker } from '$lib/server/voids';
+import { closedReason } from '$lib/server/books';
+import { CHOSEN_PURPOSES } from '$lib/constants';
 import { attemptForm, invalidForm } from '$lib/server/actions';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
@@ -75,7 +79,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 					amount: txn.amount,
 					occurredOn: txn.occurredOn,
 					paymentMethodId: txn.paymentMethodId ?? 0,
-					purpose: txn.purpose,
+					// A transfer, a tax payment or a refund is never edited here (`MADE_ELSEWHERE`).
+					purpose: (CHOSEN_PURPOSES as readonly string[]).includes(txn.purpose)
+						? (txn.purpose as (typeof CHOSEN_PURPOSES)[number])
+						: 'other',
 					receiptNumber: txn.receiptNumber ?? '',
 					reference: txn.reference ?? '',
 					party: txn.party ?? '',
@@ -96,6 +103,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const isRecorder = txn.createdBy === locals.user?.id;
 
 	return {
+		history: await historyOf(orgId, 'transactions', txn.id),
 		txn,
 		names,
 		files,
@@ -114,16 +122,27 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	};
 };
 
+/**
+ * Made by their own screens, in pairs or with rows that point at them: a transfer's two halves, a
+ * tax payment, a staff member paid back. Changed only by voiding and doing it again there.
+ */
+const MADE_ELSEWHERE = new Set(['transfer', 'tax', 'reimbursement']);
+
 /** The transaction, if it may still change: not voided, not verified. */
 async function editable(event: RequestEvent) {
 	requirePermission(event.locals, 'transactions.manage');
 	const txn = await orgTransaction(orgIdOf(event.locals), Number(event.params.id));
+	const closed = await closedReason(txn.orgId, txn.occurredOn);
 	const locked =
-		txn.status === 'void'
+		closed ??
+		voidBlocker(txn) ??
+		(txn.status === 'void'
 			? m.sales_tx_void_locked()
 			: txn.status === 'verified'
 				? m.sales_tx_verified_locked()
-				: null;
+				: MADE_ELSEWHERE.has(txn.purpose)
+					? m.balances_edit_own_screen()
+					: null);
 	return { txn, locked };
 }
 
@@ -241,6 +260,8 @@ export const actions: Actions = {
 		if (txn.status === 'void') {
 			return message(form, { type: 'error', text: m.sales_already_void() }, { status: 409 });
 		}
+		const blocked = (await closedReason(txn.orgId, txn.occurredOn)) ?? voidBlocker(txn);
+		if (blocked) return message(form, { type: 'error', text: blocked }, { status: 409 });
 		// A verified transaction is a fact someone checked; only an owner may undo it.
 		if (txn.status === 'verified' && !event.locals.isSuperAdmin) {
 			return message(form, { type: 'error', text: m.sales_only_owner_void() }, { status: 403 });
@@ -257,6 +278,8 @@ export const actions: Actions = {
 				before: txn,
 				after: { status: 'void', voidReason: form.data.reason }
 			});
+			// A transfer's other half, the withholding a tax payment paid on, what a refund covered.
+			await afterVoid(tx, event, txn, form.data.reason);
 		});
 		return message(form, { type: 'success', text: m.sales_voided_done() });
 	}

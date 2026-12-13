@@ -27,6 +27,10 @@ export const expenseSave = z.object({
 	receiptNumber: z.string().trim().max(60).default(''),
 	/** 0 = the whole business. */
 	branchId: z.coerce.number().int().min(0).default(0),
+	/** A staff member who paid it from their own pocket; empty: the business paid. */
+	paidByUserId: z.string().trim().max(255).default(''),
+	/** Recorded although it looks like one already recorded. */
+	confirmDuplicate: z.boolean().default(false),
 	/** A photo of the receipt. Only when recording: a correction leaves the files as they are. */
 	file: attachment.optional()
 });

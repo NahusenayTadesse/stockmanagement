@@ -29,6 +29,22 @@
 				required: false,
 				placeholder: m.admin_pm_account_placeholder()
 			},
+			{
+				name: 'openingBalance',
+				label: m.balances_opening(),
+				type: 'money',
+				required: false,
+				placeholder: m.balances_opening_hint(),
+				more: true
+			},
+			{
+				name: 'openingDate',
+				label: m.balances_opening_date(),
+				type: 'date',
+				required: false,
+				placeholder: m.balances_opening_date_hint(),
+				more: true
+			},
 			{ name: 'status', label: m.common_status(), type: 'boolean' }
 		]
 	}}

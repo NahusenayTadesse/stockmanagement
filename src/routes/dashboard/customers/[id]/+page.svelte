@@ -187,6 +187,7 @@
 			tone: 'positive'
 		}
 	]);
+	import History from '$lib/components/History.svelte';
 </script>
 
 <div class="flex flex-col gap-6">
@@ -446,4 +447,5 @@
 			</Card.Content>
 		</Card.Root>
 	{/if}
+	<History entries={data.history} />
 </div>

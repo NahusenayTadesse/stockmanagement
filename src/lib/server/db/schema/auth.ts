@@ -1,4 +1,5 @@
 import {
+	date,
 	decimal,
 	mysqlEnum,
 	mysqlTable,
@@ -127,6 +128,12 @@ export const organization = mysqlTable('organization', {
 		trackExpiry?: boolean;
 		baseUomId?: number;
 	}>(),
+	/**
+	 * The books are closed up to and including this day (Settings → Close the books): nothing
+	 * dated on or before it — money, stock documents — is recorded, changed or voided, so a month
+	 * whose VAT was filed or whose profit was reported stays as it was. Empty: nothing is closed.
+	 */
+	booksClosedUntil: date('books_closed_until', { mode: 'string' }),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at')
 		.default(sql`CURRENT_TIMESTAMP(3) on update CURRENT_TIMESTAMP(3)`)

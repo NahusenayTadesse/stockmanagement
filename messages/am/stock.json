@@ -687,5 +687,21 @@
 	"stock_f_code_auto": "በራሱ እንዲቆጠር ባዶ ይተዉት",
 	"stock_no_main_supplier": "— የለም —",
 	"stock_new_item": "አዲስ ዕቃ",
-	"stock_new_item_hint": "ሲቀመጥ በዚህ መስመር ላይ ይመረጣል። ኮዱ በራሱ ይቆጠራል፤ ቀሪውን በኋላ በዕቃው ገጽ ላይ ይጨምሩ።"
+	"stock_new_item_hint": "ሲቀመጥ በዚህ መስመር ላይ ይመረጣል። ኮዱ በራሱ ይቆጠራል፤ ቀሪውን በኋላ በዕቃው ገጽ ላይ ይጨምሩ።",
+	"stock_added_at_sale_title": "በሽያጭ ላይ የተጨመረ",
+	"stock_added_at_sale_intro": "ሲስተሙ እዚህ ያነሰ እያሳየ የተሸጡ እቃዎች። ሻጩ እቃው እንዳለው ስለገለጸ የጎደለው ክምችት ከሽያጩ በፊት ተጨምሯል። እያንዳንዱን ይመልከቱ፤ ብዙ ጊዜ ያልተመዘገበ ገቢ ነው።",
+	"stock_added_at_sale_note": "በሽያጭ ላይ የተጨመረ፦ ሻጩ ሲስተሙ ካሳየው በላይ በመደርደሪያው ላይ ነበረው።",
+	"stock_added_at_sale_not_own": "ይህን ክምችት እርስዎ ራስዎ ጨምረውታል፤ ሌላ ሰው ያረጋግጠዋል።",
+	"stock_added_at_sale_checked": "{count} እንደተረጋገጠ ተመዝግቧል",
+	"stock_added_at_sale_to_check": "የሚረጋገጥ",
+	"stock_added_at_sale_checked_state": "የተረጋገጠ",
+	"stock_added_at_sale_added": "የተጨመረ",
+	"stock_added_at_sale_value": "ዋጋ በወጪ",
+	"stock_added_at_sale_sold_by": "የሸጠው",
+	"stock_added_at_sale_sale": "ሽያጭ",
+	"stock_added_at_sale_adjustment": "ማስተካከያ",
+	"stock_added_at_sale_checked_by": "ያረጋገጠው",
+	"stock_added_at_sale_check": "እንደተረጋገጠ ምልክት አድርግ ({count})",
+	"stock_added_at_sale_check_title": "{count} እንደተረጋገጠ ይመዝገብ?",
+	"stock_added_at_sale_check_desc": "እነዚህን እንደተመለከቱ ይግለጹ፦ ያልተመዘገበ ገቢ፣ የቆጠራ ስህተት፣ ወይም ሻጩን የጠየቁት ነገር። እርስዎ ራስዎ የጨመሩት ለሌላ ሰው ይቀራል።"
 }

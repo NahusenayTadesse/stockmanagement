@@ -25,6 +25,7 @@ import type { ApprovalRequired } from '$lib/server/stock/errors';
 import { countLines, postCount } from '$lib/server/counts';
 import { markOrdered, orderLines } from '$lib/server/purchasing';
 import { smsApprovalWaiting } from '$lib/server/sms';
+import { nameOf, notify, notifyHolders, type NoticeParams } from '$lib/server/notify';
 import { m } from '$lib/paraglide/messages.js';
 import { ADJUSTMENT_REASONS } from '$lib/format';
 import { cents } from '$lib/money';
@@ -103,7 +104,7 @@ export async function lastDecision(orgId: number, subject: Subject) {
 /** Records that this waits for approval. Asking twice keeps the one request. */
 export async function requestApproval(
 	input: { orgId: number; userId?: string; subject: Subject; refusal: ApprovalRequired },
-	writer: Pick<typeof db, 'select' | 'insert'> = db
+	writer: Pick<typeof db, 'select' | 'selectDistinct' | 'insert'> = db
 ): Promise<number> {
 	const pending = await pendingFor(input.orgId, input.subject, writer);
 	if (pending) return pending.id;
@@ -121,6 +122,22 @@ export async function requestApproval(
 			requestedBy: input.userId ?? null
 		})
 		.$returningId();
+	// Everyone who may decide it is told in the app — never the person asking.
+	await notifyHolders(
+		writer,
+		input.orgId,
+		'approvals.decide',
+		{
+			kind: 'approval.waiting',
+			params: {
+				...subjectParams(input.subject),
+				value: input.refusal.value,
+				by: await nameOf(writer, input.userId)
+			},
+			href: '/dashboard/approvals'
+		},
+		{ except: input.userId }
+	);
 	// The approvers' phones hear of it, when the business sends alerts. After the commit when the
 	// caller wrote with the database itself; a seed inside its own transaction sends nothing.
 	if (writer === db) await smsApprovalWaiting(input.orgId, row.id);
@@ -202,7 +219,51 @@ export async function decideApproval(
 			decisionNote: input.note?.trim().slice(0, 255) || null
 		})
 		.where(eq(approvalRequest.id, req.id));
+
+	// The person who asked hears how it went.
+	await notify(
+		tx,
+		input.orgId,
+		[req.requestedBy],
+		{
+			kind: 'approval.decided',
+			params: {
+				...subjectParams(
+					req.kind === 'adjustment'
+						? { kind: 'adjustment', documentId: req.documentId! }
+						: req.kind === 'count'
+							? { kind: 'count', countId: req.countId! }
+							: { kind: 'purchase_order', purchaseOrderId: req.purchaseOrderId! }
+				),
+				approved: input.approve ? 1 : 0,
+				note: input.note?.trim().slice(0, 255) || null,
+				by: await nameOf(tx, input.userId)
+			},
+			href: subjectHref(req)
+		},
+		input.userId
+	);
 	return { done };
+}
+
+/** What a request is about, for a notification: its kind and a reference to show. */
+function subjectParams(subject: Subject): NoticeParams {
+	if (subject.kind === 'adjustment')
+		return { subject: 'adjustment', ref: `#${subject.documentId}` };
+	if (subject.kind === 'count') return { subject: 'count', ref: `#${subject.countId}` };
+	return { subject: 'purchase_order', ref: `#${subject.purchaseOrderId}` };
+}
+
+/** Where a decided request's subject lives. */
+function subjectHref(req: {
+	kind: string;
+	documentId: number | null;
+	countId: number | null;
+	purchaseOrderId: number | null;
+}) {
+	if (req.kind === 'adjustment') return `/dashboard/stock/documents/${req.documentId}`;
+	if (req.kind === 'count') return `/dashboard/stock/counts/${req.countId}`;
+	return `/dashboard/purchasing/${req.purchaseOrderId}`;
 }
 
 /** The person who asked takes it back (to change it, say). */

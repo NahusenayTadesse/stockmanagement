@@ -37,6 +37,8 @@
 
 	const txn = $derived(data.txn);
 	const open = $derived(txn.status === 'recorded');
+	/** A transfer, tax payment or refund is changed only by voiding it and doing it again. */
+	const editable = $derived(open && !['transfer', 'tax', 'reimbursement'].includes(txn.purpose));
 
 	let editOpen = $state(false);
 	let fileOpen = $state(false);
@@ -133,6 +135,7 @@
 
 	const isImage = (mime: string | null) => Boolean(mime?.startsWith('image/'));
 	const kb = (bytes: number | null) => (bytes ? `${Math.max(1, Math.round(bytes / 1024))} KB` : '');
+	import History from '$lib/components/History.svelte';
 </script>
 
 <div class="flex flex-col gap-6">
@@ -157,7 +160,7 @@
 			</Badge>
 		{/snippet}
 		{#snippet actions()}
-			{#if data.canManage && open}
+			{#if data.canManage && editable}
 				<DialogComp
 					bind:open={editOpen}
 					title={m.sales_edit_transaction()}
@@ -352,4 +355,5 @@
 			</Card.Root>
 		</div>
 	</div>
+	<History entries={data.history} />
 </div>

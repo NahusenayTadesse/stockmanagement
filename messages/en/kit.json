@@ -315,5 +315,9 @@
 	"kit_features_hides": "When off, hides {what}",
 	"kit_quiz_to_review": "See the suggestion",
 	"kit_lookup_more_details": "More details",
-	"kit_more_matches": "Showing {shown} of {total}. Type to narrow the list."
+	"kit_more_matches": "Showing {shown} of {total}. Type to narrow the list.",
+	"kit_previous_year": "Previous year",
+	"kit_next_year": "Next year",
+	"kit_no_months_picked": "No month picked yet.",
+	"kit_remove_month": "Remove {month}"
 }

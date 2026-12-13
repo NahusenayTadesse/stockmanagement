@@ -26,6 +26,8 @@ import { m } from '$lib/paraglide/messages.js';
 import { discountPercent, priceListOf, priceTable } from '$lib/server/pricing';
 import { cents } from '$lib/money';
 import { factorIn, packsOf } from '$lib/server/units';
+import { addMissingStock } from '$lib/server/addedAtSale';
+import { nameOf, notifyHolders } from '$lib/server/notify';
 
 type Reader = Pick<typeof db, 'select'>;
 
@@ -172,6 +174,10 @@ export type CartLine = {
 	unitPrice: number;
 	lotId?: number | null;
 	serials?: string[];
+	/** The seller has the goods though the system shows too few: add what is missing first. */
+	addMissing?: boolean;
+	/** With `addMissing`, on an item with expiry dates: the date on the goods found. */
+	expiryDate?: string | null;
 };
 export type CartPayment = { methodId: number; amount: number; reference?: string };
 
@@ -204,6 +210,10 @@ export async function checkout(
 		allowDiscount: boolean;
 		/** The business's limit, in percent. Empty: none. */
 		maxDiscountPercent: number | null;
+		/**
+		 * The seller may post adjustments: stock they add at this sale needs nobody else to check it.
+		 */
+		stockChecked?: boolean;
 	}
 ) {
 	let shift: { id: number | null; branchId: number; locationId: number };
@@ -408,6 +418,18 @@ export async function checkout(
 			.where(eq(stockDocument.id, doc.id));
 	}
 
+	// Goods the seller has though the system shows too few: brought in first, so the sale can take them.
+	const addedId = await addMissingStock(tx, {
+		orgId: input.orgId,
+		userId: input.userId,
+		saleId: doc.id,
+		branchId: shift.branchId,
+		locationId: shift.locationId,
+		today: input.today,
+		lines,
+		checked: input.stockChecked ?? false
+	});
+
 	const { number } = await postDocument(tx, {
 		orgId: input.orgId,
 		documentId: doc.id,
@@ -415,6 +437,27 @@ export async function checkout(
 		today: input.today,
 		allowOverLimit: input.allowOverLimit
 	});
+	if (addedId) {
+		await tx.update(stockDocument).set({ reference: number }).where(eq(stockDocument.id, addedId));
+		// Not the seller's to check: whoever posts stock at this branch is asked to look it over.
+		if (!input.stockChecked) {
+			await notifyHolders(
+				tx,
+				input.orgId,
+				'stock.post',
+				{
+					kind: 'stock.added_at_sale',
+					params: {
+						sale: number,
+						lines: lines.filter((l) => l.addMissing).length,
+						by: await nameOf(tx, input.userId)
+					},
+					href: '/dashboard/stock/added-at-sale'
+				},
+				{ except: input.userId, branchId: shift.branchId }
+			);
+		}
+	}
 
 	return {
 		documentId: doc.id,
@@ -423,7 +466,9 @@ export async function checkout(
 		paid,
 		change,
 		onCredit: cents(due - paid),
-		paymentIds
+		paymentIds,
+		/** The adjustment that brought in what the system was missing, if any. */
+		addedStockId: addedId
 	};
 }
 

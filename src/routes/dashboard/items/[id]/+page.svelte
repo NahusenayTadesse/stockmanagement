@@ -124,6 +124,7 @@
 	const barcodeUnitOptions = $derived({
 		uomId: [{ value: 0, name: m.stock_base_unit() }, ...data.unitList]
 	});
+	import History from '$lib/components/History.svelte';
 </script>
 
 <div class="flex flex-col gap-8">
@@ -309,4 +310,5 @@
 			<p class="text-muted-foreground">{m.stock_no_movements()}</p>
 		{/if}
 	</PageSection>
+	<History entries={data.history} />
 </div>

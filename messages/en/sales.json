@@ -870,5 +870,14 @@
 	"sales_review_status_waiting": "waiting",
 	"sales_review_for_document": "For {kind}",
 	"sales_review_yours": "You recorded this payment, so someone else must verify it.",
-	"sales_review_yours_owner": "You recorded this payment yourself. As the owner you may still verify it, but a second person is safer."
+	"sales_review_yours_owner": "You recorded this payment yourself. As the owner you may still verify it, but a second person is safer.",
+	"sales_out_of_stock": "Out of stock",
+	"sales_missing_shows": "The system shows {shown} of {name} here, but this sale is for {selling}.",
+	"sales_missing_serials": "{name}: the system has no record of {serials} here.",
+	"sales_missing_add": "I have them: add the missing {quantity} to stock",
+	"sales_missing_add_serials": "I have them: add these {count} to stock",
+	"sales_missing_expiry": "Expiry date on the goods",
+	"sales_missing_hint_trusted": "It is recorded as stock found at this sale.",
+	"sales_missing_hint_review": "It is recorded as stock found at this sale, for a manager to look over. The sale goes through either way.",
+	"sales_missing_unanswered": "The system shows too few of {names}. Tick “I have them” to sell anyway, or change the quantity."
 }

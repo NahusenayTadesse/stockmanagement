@@ -15,7 +15,11 @@ export const checkoutPayload = z.object({
 				uomId: z.number().int().positive(),
 				quantity: z.number().positive().max(1_000_000),
 				unitPrice: z.number().min(0),
-				serials: z.array(z.string().trim().min(1).max(60)).max(500).default([])
+				serials: z.array(z.string().trim().min(1).max(60)).max(500).default([]),
+				/** The seller has the goods though the system shows too few: add what is missing. */
+				addMissing: z.boolean().default(false),
+				/** With `addMissing`, on an item with expiry dates: the date on the goods found. */
+				expiryDate: z.iso.date().nullable().default(null)
 			})
 		)
 		.min(1, { error: () => m.sales_err_cart_empty() })

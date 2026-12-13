@@ -30,6 +30,7 @@ import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import Snail from '@lucide/svelte/icons/snail';
 import ChartPie from '@lucide/svelte/icons/chart-pie';
 import PackageX from '@lucide/svelte/icons/package-x';
+import PackagePlus from '@lucide/svelte/icons/package-plus';
 import ChartLine from '@lucide/svelte/icons/chart-line';
 import ScanSearch from '@lucide/svelte/icons/scan-search';
 import MessageSquare from '@lucide/svelte/icons/message-square';
@@ -40,6 +41,9 @@ import BadgeCheck from '@lucide/svelte/icons/badge-check';
 import Plus from '@lucide/svelte/icons/plus';
 import HandCoins from '@lucide/svelte/icons/hand-coins';
 import TrendingUp from '@lucide/svelte/icons/trending-up';
+import Landmark from '@lucide/svelte/icons/landmark';
+import Lock from '@lucide/svelte/icons/lock';
+import Percent from '@lucide/svelte/icons/percent';
 import type { Component } from 'svelte';
 import { m } from '$lib/paraglide/messages.js';
 import type { IconProps } from '@lucide/svelte';
@@ -170,6 +174,13 @@ export const SETTINGS_SECTIONS: {
 				},
 				url: '/dashboard/admin-panel/expense-categories',
 				icon: HandCoins
+			},
+			{
+				get title() {
+					return m.nav_books();
+				},
+				url: '/dashboard/admin-panel/books',
+				icon: Lock
 			},
 			{
 				get title() {
@@ -363,6 +374,12 @@ export const APPS: KitApp[] = [
 				() => m.nav_desc_documents()
 			),
 			screen(
+				'/dashboard/stock/added-at-sale',
+				PackagePlus,
+				() => m.nav_added_at_sale(),
+				() => m.nav_desc_added_at_sale()
+			),
+			screen(
 				'/dashboard/stock/transfers',
 				Route,
 				() => m.nav_transfers(),
@@ -447,6 +464,24 @@ export const APPS: KitApp[] = [
 				TrendingUp,
 				() => m.nav_profit(),
 				() => m.nav_desc_profit()
+			),
+			screen(
+				'/dashboard/balances',
+				Landmark,
+				() => m.nav_balances(),
+				() => m.nav_desc_balances()
+			),
+			screen(
+				'/dashboard/expenses/owed',
+				HandCoins,
+				() => m.nav_owed_staff(),
+				() => m.nav_desc_owed_staff()
+			),
+			screen(
+				'/dashboard/tax',
+				Percent,
+				() => m.nav_tax(),
+				() => m.nav_desc_tax()
 			),
 			screen(
 				'/dashboard/transactions',
@@ -594,6 +629,7 @@ export const ENTITIES: Record<string, string> = {
 	item: '/dashboard/items',
 	document: '/dashboard/stock/documents',
 	transaction: '/dashboard/transactions',
+	method: '/dashboard/balances',
 	supplier: '/dashboard/suppliers',
 	customer: '/dashboard/customers',
 	quote: '/dashboard/sales/quotes',

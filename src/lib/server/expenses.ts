@@ -17,6 +17,10 @@ import {
 	user
 } from '$lib/server/db/schema';
 import { checkTransaction, orgTransaction } from '$lib/server/transactions';
+import { assertOpen } from '$lib/server/books';
+import { voidBlocker } from '$lib/server/voidRules';
+import { ethiopianDay } from '$lib/format';
+import { alias } from 'drizzle-orm/mysql-core';
 import type { Scope } from '$lib/server/scope';
 import { cents } from '$lib/money';
 import { daysBetween } from '$lib/server/days';
@@ -130,6 +134,8 @@ const firstAttachment = sql<string | null>`(
 	ORDER BY ${transactionAttachment.id} LIMIT 1
 )`;
 
+const payer = alias(user, 'payer');
+
 /** The expenses, newest first, voided ones included (struck through on screen). */
 export async function expenseList(
 	orgId: number,
@@ -156,13 +162,18 @@ export async function expenseList(
 			status: transactions.status,
 			voidReason: transactions.voidReason,
 			recordedBy: user.name,
-			receipt: firstAttachment
+			receipt: firstAttachment,
+			/** Paid from a staff member's own pocket: owed to them until `reimbursementId`. */
+			paidByUserId: transactions.paidByUserId,
+			paidBy: payer.name,
+			reimbursementId: transactions.reimbursementId
 		})
 		.from(transactions)
 		.leftJoin(expenseCategory, eq(expenseCategory.id, transactions.expenseCategoryId))
 		.leftJoin(paymentMethod, eq(paymentMethod.id, transactions.paymentMethodId))
 		.leftJoin(branch, eq(branch.id, transactions.branchId))
 		.leftJoin(user, eq(user.id, transactions.createdBy))
+		.leftJoin(payer, eq(payer.id, transactions.paidByUserId))
 		.where(expenseWhere(orgId, f, viewer))
 		.orderBy(desc(transactions.occurredOn), desc(transactions.id))
 		.limit(3000);
@@ -220,6 +231,68 @@ export async function previousExpenseTotal(
 
 // ── Writing ───────────────────────────────────────────────────────────────────────────────────
 
+/** A person of this business: whoever is said to have paid from their own pocket. */
+export async function staffMember(reader: Reader, orgId: number, userId: string) {
+	const [person] = await reader
+		.select({ id: user.id, name: user.name })
+		.from(user)
+		.where(and(eq(user.id, userId), eq(user.orgId, orgId), isNull(user.deletedAt)));
+	if (!person) throw new WriteRefused('paidByUserId', m.reimburse_err_person());
+	return person;
+}
+
+/**
+ * Expenses that look like this one, not voided: the same receipt number from the same payee, or
+ * the same amount paid to the same payee (or for the same thing) on the same day. The same paper
+ * entered twice is the commonest way an expense is counted twice.
+ */
+export async function likelyDuplicates(
+	reader: Reader,
+	orgId: number,
+	e: {
+		amount: number;
+		occurredOn: string;
+		party: string | null;
+		receiptNumber: string | null;
+		expenseCategoryId: number;
+	},
+	excludeId?: number
+) {
+	const party = e.party?.trim().toLowerCase() || null;
+	const receipt = e.receiptNumber?.trim().toLowerCase() || null;
+	const samePaper = receipt
+		? and(
+				sql`LOWER(TRIM(${transactions.receiptNumber})) = ${receipt}`,
+				party ? sql`LOWER(TRIM(${transactions.party})) = ${party}` : undefined
+			)
+		: undefined;
+	const sameDay = and(
+		eq(transactions.occurredOn, e.occurredOn),
+		eq(transactions.amount, e.amount),
+		party
+			? sql`LOWER(TRIM(${transactions.party})) = ${party}`
+			: eq(transactions.expenseCategoryId, e.expenseCategoryId)
+	);
+	return reader
+		.select({
+			id: transactions.id,
+			occurredOn: transactions.occurredOn,
+			amount: transactions.amount
+		})
+		.from(transactions)
+		.where(
+			and(
+				eq(transactions.orgId, orgId),
+				eq(transactions.purpose, 'expense'),
+				ne(transactions.status, 'void'),
+				isNull(transactions.deletedAt),
+				excludeId ? ne(transactions.id, excludeId) : undefined,
+				samePaper ? or(samePaper, sameDay) : sameDay
+			)
+		)
+		.limit(3);
+}
+
 /** The category is this business's and still in use. */
 async function checkCategory(reader: Reader, orgId: number, categoryId: number) {
 	const [row] = await reader
@@ -251,18 +324,46 @@ export async function expenseValues(
 		reference: string;
 		receiptNumber: string;
 		branchId: number;
+		/** A staff member who paid it from their own pocket; empty when the business paid. */
+		paidByUserId?: string;
+		/** Recorded although it looks like one already recorded. */
+		confirmDuplicate?: boolean;
 	},
 	excludeId?: number,
 	reader: Reader = db
 ) {
 	await checkCategory(reader, orgId, data.expenseCategoryId);
+	const paidBy = data.paidByUserId ? await staffMember(reader, orgId, data.paidByUserId) : null;
 	const checked = await checkTransaction(
-		{ ...data, direction: 'out', purpose: 'expense' },
+		{
+			...data,
+			direction: 'out',
+			purpose: 'expense',
+			// Out of someone's pocket: none of the business's methods moved.
+			paymentMethodId: paidBy ? 0 : data.paymentMethodId
+		},
 		orgId,
 		excludeId,
 		reader as typeof db
 	);
+	if (!data.confirmDuplicate) {
+		const twins = await likelyDuplicates(
+			reader,
+			orgId,
+			{ ...checked, expenseCategoryId: data.expenseCategoryId },
+			excludeId
+		);
+		if (twins.length) {
+			throw new WriteRefused(
+				'confirmDuplicate',
+				m.expenses_duplicate({
+					list: twins.map((t) => `#${t.id} (${ethiopianDay(t.occurredOn)})`).join(', ')
+				})
+			);
+		}
+	}
 	return {
+		paidByUserId: paidBy?.id ?? null,
 		direction: checked.direction,
 		amount: checked.amount,
 		occurredOn: checked.occurredOn,
@@ -285,6 +386,9 @@ export async function editableExpense(orgId: number, id: number, isOwner: boolea
 	const txn = await orgTransaction(orgId, id);
 	if (txn.purpose !== 'expense') throw new WriteRefused(null, m.expenses_not_an_expense());
 	if (txn.status === 'void') throw new WriteRefused(null, m.sales_already_void());
+	await assertOpen(orgId, txn.occurredOn);
+	const blocked = voidBlocker(txn);
+	if (blocked) throw new WriteRefused(null, blocked);
 	if (txn.status === 'verified' && !isOwner) {
 		throw new WriteRefused(null, m.sales_tx_verified_locked());
 	}

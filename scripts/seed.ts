@@ -23,7 +23,13 @@ import { eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/mysql2';
 import * as schema from '$lib/server/db/schema';
 import { seedPaymentMethods, seedPermissions } from '$lib/server/seedPermissions';
-import { businessExists, PASSWORD, removeBusiness, type Business } from './seed/helpers';
+import {
+	businessExists,
+	openingBalances,
+	PASSWORD,
+	removeBusiness,
+	type Business
+} from './seed/helpers';
 import { HARDWARE, seedHardware } from './seed/hardware';
 import { seedTech, TECH } from './seed/tech';
 import { seedYoni, YONI, YONI_OWNER, yoniAccounts } from './seed/yoni';
@@ -98,7 +104,10 @@ try {
 		const built = await db.transaction(async (tx) => {
 			if (fresh) await removeBusiness(tx, ownerEmail);
 			else if (await businessExists(tx, ownerEmail)) return null;
-			return build(tx);
+			const biz = await build(tx);
+			// Last: the balances follow every payment the business was given above.
+			await openingBalances(tx, biz);
+			return biz;
 		});
 
 		if (!built) {

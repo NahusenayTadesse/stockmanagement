@@ -23,6 +23,7 @@
  */
 import { orgFeatures } from '$lib/server/features';
 import { m } from '$lib/paraglide/messages.js';
+import { closedReason } from '$lib/server/closedBooks';
 import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { localToday } from '@nahu/admin-kit/time';
 import {
@@ -141,6 +142,10 @@ export async function postDocument(
 			m.stock_err_already_status({ status: DOCUMENT_STATUS_LABELS[doc.status] })
 		);
 	}
+
+	// A closed month stays as it was: change the document's date to an open day to post it.
+	const closed = await closedReason(orgId, doc.docDate, tx);
+	if (closed) throw new StockError(closed);
 
 	const lines = await tx
 		.select()

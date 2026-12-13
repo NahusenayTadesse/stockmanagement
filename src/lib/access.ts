@@ -19,6 +19,8 @@ export const access = createAccess({
 		{ prefix: '/dashboard/apps/', permission: null },
 		{ prefix: '/dashboard/files/', permission: null },
 		{ prefix: '/dashboard/change-password', permission: null },
+		// Everyone's own notifications: each person sees only theirs.
+		{ prefix: '/dashboard/notifications', permission: null },
 		// Open to everyone in the business: it is where a blocked business lands. Paying and the
 		// payment history need `subscription.manage`, checked on the page.
 		{ prefix: '/dashboard/subscription', permission: null },
@@ -58,6 +60,8 @@ export const access = createAccess({
 			permission: 'expenses.manage',
 			feature: 'expenses'
 		},
+		// Closing a month is the owner's call: whoever holds it may also reopen one.
+		{ prefix: '/dashboard/admin-panel/books', permission: 'books.close' },
 		{ prefix: '/dashboard/admin-panel', permission: 'settings.manage' },
 		{ prefix: '/dashboard/items/labels', permission: 'items.view', feature: 'barcodes' },
 		{ prefix: '/dashboard/items', permission: 'items.view' },
@@ -97,6 +101,10 @@ export const access = createAccess({
 			feature: 'money'
 		},
 		{ prefix: '/dashboard/transactions', permission: 'transactions.view', feature: 'money' },
+		// What each method holds: read off the money book, so it is the money book's to see.
+		{ prefix: '/dashboard/balances', permission: 'transactions.view', feature: 'money' },
+		// What the tax office is owed, read off the money book and the posted registers.
+		{ prefix: '/dashboard/tax', permission: 'transactions.view', feature: 'money' },
 		{ prefix: '/dashboard/expenses', permission: 'expenses.view', feature: 'expenses' }
 	]
 });

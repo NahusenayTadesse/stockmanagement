@@ -318,6 +318,57 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   expense category and day or Ethiopian month; it flags goods sold with no cost on the books and
   goods sold below cost. A branch's figures leave out expenses with no branch, and say how much.
   Granted in 0023 to roles with `transactions.verify` (managers) — it shows what the goods cost.
+- **Notifications** (`src/lib/server/notify.ts`, the bell in the top bar, `/dashboard/notifications`):
+  an approval waiting for you, your request or requisition decided, a transfer on its way to your
+  branch, stock added at a sale to look over, a payment you recorded rejected at Check receipts,
+  money you are owed or were paid back. Written with the change they tell of, in the same database
+  transaction, to everyone holding the permission that acts on it (`holdersOf`: role or special
+  permissions, active, at the branch when one is named) — never to whoever caused it. Only the kind
+  and its facts are stored (`params`); the words are written when read, in the reader's language
+  (`NOTICES`). Opening one (`/dashboard/notifications/[id]`) marks it read; read ones go after 90
+  days with the daily cron call.
+- **Balances** (`/dashboard/balances`, `src/lib/server/balances.ts`, `transactions.view`): what each
+  payment method holds — its opening balance (Settings → Payment methods, `opening_balance` and
+  `opening_date`) plus money in less money out from that day, never stored. Voided rows and
+  expenses paid from a staff member's pocket move nothing. Each method has its book with a running
+  balance (`/dashboard/balances/[id]`). **Move money** (banking the takings, topping up petty cash)
+  is a `transfer`: two transactions, out of one method and into the other, each pointing at the
+  other (`transfer_id`); voiding one voids both. Transfers stay out of the money book's totals
+  (unless one method is filtered), the money report and the profit. A method below zero is a task
+  on the Money app. Petty cash is simply a cash method of its own. The demo seed gives each method
+  the opening balance that keeps it above zero (`openingBalances`).
+- **Closing the books** (Settings → Close the books, `/dashboard/admin-panel/books`, `books.close`,
+  owners by default; `src/lib/server/books.ts`, `closedBooks.ts`): `organization.books_closed_until`.
+  Nothing dated on or before it is recorded, changed or voided — `checkTransaction` refuses the
+  date, `postDocument` refuses a document dated there, and editing or voiding a transaction or an
+  expense, or rejecting a payment, is refused. Only months that have ended can be closed (never
+  today); before closing, the page lists what is still unfinished in it (unchecked payments,
+  drafts, approvals). Reopening moves the day back to the end of the month before. Audited.
+  `closedBooks.ts` holds the check alone because `post.ts` runs under plain Node in the seed, which
+  cannot load the kit's `childCrud`.
+- **Tax to pay** (`/dashboard/tax`, `src/lib/server/taxOwed.ts`): withholding we kept back from
+  suppliers and not yet paid on — tick rows and record one tax payment (`purpose` tax, `tax_kind`
+  withholding); each row then points at it (`remittance_id`). VAT (on sales less on deliveries,
+  never below zero) and TOT per Ethiopian month from the posted registers, with what was paid for
+  that month (`tax_month`) and what is left; the month we are in is not due. Voiding a tax payment
+  puts its withholding back on the list; a supplier payment whose withholding was paid on cannot be
+  changed or voided until that payment is voided (`voidRules.ts`). Tax payments are not expenses.
+- **Owed to staff** (`/dashboard/expenses/owed`, `src/lib/server/reimbursements.ts`): an expense can
+  be paid by a staff member from their own pocket ("Who paid?" on the expense form,
+  `paid_by_user_id`, no method). It costs the business at once (profit) but moves no cash; paying
+  them back is one `reimbursement` payment covering their expenses (`reimbursement_id`), and they
+  are told both times. Voiding the payment puts the expenses back on the list.
+- **Likely duplicate expenses** (`likelyDuplicates` in `expenses.ts`): the same receipt number from
+  the same payee, or the same amount to the same payee (or in the same category) on the same day,
+  is refused until "Record it anyway" is ticked.
+- **History** (`src/lib/server/history.ts`, `src/lib/components/History.svelte`): the audit log of a
+  transaction, item, customer and supplier as a timeline at the foot of its page — who, when, and
+  each field from what to what, with names for ids and birr for amounts. Only the business's own
+  people's entries are read (the log has no business column).
+- What else voiding changes is in one place, `src/lib/server/voids.ts` (`afterVoid`): a transfer's
+  other half, a tax payment's withholding, a reimbursement's expenses. Transfers, tax payments and
+  reimbursements are made only by their own screens (`CHOSEN_PURPOSES` is what a form may pick)
+  and are changed only by voiding them.
 - **Business profile** (Settings → Business profile, `business.manage`, owners by default):
   name, TIN, phone, address and logo. The logo shows in the sidebar and on printed vouchers, is
   served only to its own business, and a replaced logo's file is deleted. The sidebar's

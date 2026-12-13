@@ -2,7 +2,15 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { localToday } from '@nahu/admin-kit/time';
 import { db } from '$lib/server/db';
 import { qualified } from '$lib/server/db/sql';
-import { barcode, category, item, itemUnit, stockBalance, uom } from '$lib/server/db/schema';
+import {
+	barcode,
+	category,
+	item,
+	itemUnit,
+	serialUnit,
+	stockBalance,
+	uom
+} from '$lib/server/db/schema';
 import { availabilityAt } from '$lib/server/stock/availability';
 import { kitsAvailable } from '$lib/server/items';
 
@@ -32,6 +40,8 @@ export async function sellingCatalogue(orgId: number, locationId: number) {
 			taxCode: item.taxCode,
 			totRate: item.totRate,
 			trackSerials: item.trackSerials,
+			/** Found goods need the date on them to be added at a sale. */
+			trackExpiry: item.trackExpiry,
 			onHand
 		})
 		.from(item)
@@ -96,3 +106,23 @@ export async function sellingCatalogue(orgId: number, locationId: number) {
 }
 
 export type SellingItem = Awaited<ReturnType<typeof sellingCatalogue>>[number];
+
+/** The serial (IMEI) numbers in stock here, by item: to pick from, and to tell a new one. */
+export async function serialsAt(orgId: number, locationId: number, itemIds: number[]) {
+	const serials: Record<number, string[]> = {};
+	if (!itemIds.length) return serials;
+	const rows = await db
+		.select({ itemId: serialUnit.itemId, number: serialUnit.serialNumber })
+		.from(serialUnit)
+		.where(
+			and(
+				eq(serialUnit.orgId, orgId),
+				inArray(serialUnit.itemId, itemIds),
+				eq(serialUnit.locationId, locationId),
+				eq(serialUnit.status, 'in_stock')
+			)
+		)
+		.orderBy(asc(serialUnit.serialNumber));
+	for (const r of rows) (serials[r.itemId] ??= []).push(r.number);
+	return serials;
+}

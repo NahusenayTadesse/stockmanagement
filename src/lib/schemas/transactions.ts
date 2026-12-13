@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { TRANSACTION_DIRECTIONS, TRANSACTION_PURPOSES } from '$lib/constants';
+import { CHOSEN_PURPOSES, TRANSACTION_DIRECTIONS } from '$lib/constants';
 import { choices, labels } from '$lib/format';
 import { m } from '$lib/paraglide/messages.js';
 import { day } from '$lib/schemas/common';
@@ -30,7 +30,7 @@ const fields = {
 	occurredOn: day,
 	/** 0 = not said. */
 	paymentMethodId: z.coerce.number().int().min(0).default(0),
-	purpose: z.enum(TRANSACTION_PURPOSES).default('other'),
+	purpose: z.enum(CHOSEN_PURPOSES).default('other'),
 	receiptNumber: z.string().trim().max(60).default(''),
 	reference: z.string().trim().max(100).default(''),
 	party: z.string().trim().max(160).default(''),
@@ -94,8 +94,26 @@ export const PURPOSE_LABELS: Record<string, string> = labels({
 	sale: m.sales_purpose_sale,
 	expense: m.sales_purpose_expense,
 	other_income: m.sales_purpose_other_income,
-	other: m.sales_purpose_other
+	other: m.sales_purpose_other,
+	transfer: m.money_purpose_transfer,
+	tax: m.money_purpose_tax,
+	reimbursement: m.money_purpose_reimbursement
 });
+
+/**
+ * Every purpose, for filtering lists: the ones chosen on forms and the ones their own screens
+ * make — money moved between methods, tax paid, staff paid back.
+ */
+export const PURPOSE_FILTER_CHOICES = choices([
+	['purchase', m.sales_purpose_purchase_long],
+	['sale', m.sales_purpose_sale],
+	['expense', m.sales_purpose_expense_long],
+	['other_income', m.sales_purpose_other_income],
+	['other', m.sales_purpose_other],
+	['transfer', m.money_purpose_transfer],
+	['tax', m.money_purpose_tax],
+	['reimbursement', m.money_purpose_reimbursement]
+]);
 
 export const PAYMENT_KIND_CHOICES = choices([
 	['cash', m.sales_kind_cash],

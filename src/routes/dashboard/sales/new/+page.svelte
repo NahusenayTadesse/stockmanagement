@@ -22,6 +22,7 @@
 	import NewCustomer from '$lib/components/quick/NewCustomer.svelte';
 	import { lineAmounts, saleTotRate, saleVatRate, type TaxCode } from '$lib/taxRules';
 	import ReceiptInput from '$lib/components/receipts/ReceiptInput.svelte';
+	import MissingStock from '$lib/components/sales/MissingStock.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -41,23 +42,36 @@
 
 	const amharic = getLocale() === 'am';
 	const byId = $derived(new Map(data.items.map((i) => [i.id, i])));
-	/** Cards for the item picker: the photo, the code, and what it sells for and how many are here. */
+	const nameOf = (i: { name: string; nameAm: string | null }) =>
+		amharic && i.nameAm ? i.nameAm : i.name;
+	/** None here, as far as the system knows. */
+	const outOfStock = (i: (typeof data.items)[number]) => i.onHand != null && i.onHand <= 0;
+	/**
+	 * Cards for the item picker: the photo, the code, and what it sells for and how many are here.
+	 * What the system shows none of is greyed out and last, but can still be picked: the shelf may
+	 * know better.
+	 */
 	const itemChoices = $derived(
-		data.items.map((i) => {
-			const price = listPrice(i.id, i.baseUomId);
-			return {
-				value: i.id,
-				name: amharic && i.nameAm ? i.nameAm : i.name,
-				description: i.sku,
-				image: i.image,
-				meta: [
-					price != null && formatETB(price),
-					i.onHand != null && m.sales_record_in_stock({ quantity: `${i.onHand} ${i.unit}` })
-				]
-					.filter(Boolean)
-					.join(' · ')
-			};
-		})
+		[...data.items]
+			.sort((a, b) => Number(outOfStock(a)) - Number(outOfStock(b)))
+			.map((i) => {
+				const price = listPrice(i.id, i.baseUomId);
+				return {
+					value: i.id,
+					name: nameOf(i),
+					description: i.sku,
+					image: i.image,
+					muted: outOfStock(i),
+					meta: [
+						price != null && formatETB(price),
+						outOfStock(i)
+							? m.sales_out_of_stock()
+							: i.onHand != null && m.sales_record_in_stock({ quantity: `${i.onHand} ${i.unit}` })
+					]
+						.filter(Boolean)
+						.join(' · ')
+				};
+			})
 	);
 
 	let nextKey = 1;
@@ -72,6 +86,8 @@
 	});
 
 	let lines = $state<Line[]>([blank()]);
+	/** By item: the seller has the goods though the system shows too few, and the date on them. */
+	let found = $state<Record<number, { add: boolean; expiryDate: string }>>({});
 	let customerId = $state<number | undefined>(undefined);
 	let addedCustomers = $state<{ value: number; name: string; priceListId: null }[]>([]);
 	let methodId = $state<number | undefined>(undefined);
@@ -123,6 +139,46 @@
 	}
 
 	const serialList = (l: Line) => l.serials;
+
+	/**
+	 * By item: what this sale needs beyond what the system shows here, so the seller can say they
+	 * have it. Counted over every line of the item, in its base unit. Kits and services are left
+	 * out: they have no shelf of their own.
+	 */
+	const shortages = $derived.by(() => {
+		const out: [number, { short: number; needed: number; unknown: string[] }][] = [];
+		for (const id of new Set(lines.map((l) => l.itemId))) {
+			const it = id ? byId.get(id) : undefined;
+			if (!it || it.kind !== 'stock' || it.onHand == null) continue;
+			const mine = lines.filter((l) => l.itemId === id);
+			if (it.trackSerials) {
+				const here = new Set(data.serials?.[it.id] ?? []);
+				const unknown = mine.flatMap((l) => l.serials).filter((n) => !here.has(n));
+				if (unknown.length) out.push([it.id, { short: unknown.length, needed: 0, unknown }]);
+				continue;
+			}
+			const needed = mine.reduce(
+				(sum, l) => sum + l.quantity * (it.units.find((u) => u.uomId === l.uomId)?.factor ?? 1),
+				0
+			);
+			const short = Math.round((needed - it.onHand) * 10000) / 10000;
+			if (short > 0) out.push([it.id, { short, needed, unknown: [] }]);
+		}
+		return new Map(out);
+	});
+	/** The first line of each short item: the one that asks. */
+	const asksOn = $derived(
+		new Set(
+			[...shortages.keys()].map((id) => lines.find((l) => l.itemId === id)?.key).filter(Boolean)
+		)
+	);
+	/** Short and not yet said to be on the shelf, or found without the date an expiring item needs. */
+	const unanswered = $derived(
+		[...shortages.keys()].filter((id) => {
+			const f = found[id];
+			return !f?.add || (byId.get(id)?.trackExpiry && !f.expiryDate);
+		})
+	);
 
 	/** The numbers of an item in stock here that no line has picked yet. */
 	function serialChoices(l: Line) {
@@ -184,7 +240,10 @@
 				uomId: r.line.uomId,
 				quantity: r.qty,
 				unitPrice: r.line.unitPrice,
-				serials: r.it!.trackSerials ? serialList(r.line) : []
+				serials: r.it!.trackSerials ? serialList(r.line) : [],
+				addMissing: Boolean(shortages.has(r.it!.id) && found[r.it!.id]?.add),
+				expiryDate:
+					shortages.has(r.it!.id) && r.it!.trackExpiry ? found[r.it!.id]?.expiryDate || null : null
 			})),
 			payments: method && paid > 0 ? [{ methodId: method.value, amount: paid, reference }] : []
 		})
@@ -201,6 +260,7 @@
 
 	function another() {
 		lines = [blank()];
+		found = {};
 		customerId = undefined;
 		paidText = '';
 		reference = '';
@@ -413,6 +473,13 @@
 										items={serialChoices(l)}
 										describedBy="line-serials-hint-{l.key}"
 										bind:value={() => undefined, (v) => v && l.serials.push(String(v))}
+										create={(typed) => {
+											// A number the system has not seen here: the seller says below they have it.
+											const serial = typed.trim();
+											if (!serial || l.serials.includes(serial)) return;
+											l.serials.push(serial);
+											return { value: serial, name: serial };
+										}}
 									/>
 									{#if l.serials.length}
 										<ul class="flex flex-wrap gap-2">
@@ -438,6 +505,26 @@
 											: m.sales_record_serial_none()}
 									</span>
 								</div>
+							{/if}
+							{#if it && asksOn.has(l.key)}
+								{@const gap = shortages.get(it.id)!}
+								<MissingStock
+									id="line-found-{l.key}"
+									name={nameOf(it)}
+									unit={it.unit}
+									onHand={it.onHand ?? 0}
+									{...gap}
+									trackExpiry={it.trackExpiry}
+									checked={data.stockChecked}
+									bind:add={
+										() => found[it.id]?.add ?? false,
+										(add) => (found[it.id] = { expiryDate: found[it.id]?.expiryDate ?? '', add })
+									}
+									bind:expiryDate={
+										() => found[it.id]?.expiryDate ?? '',
+										(expiryDate) => (found[it.id] = { add: found[it.id]?.add ?? false, expiryDate })
+									}
+								/>
 							{/if}
 							{#if it}
 								<p class="text-end text-sm text-muted-foreground">
@@ -533,6 +620,13 @@
 							<Plus />{m.sales_record_add_note()}
 						</Button>
 					{/if}
+					{#if unanswered.length}
+						<p class="text-sm text-destructive sm:col-span-2" role="alert">
+							{m.sales_missing_unanswered({
+								names: unanswered.map((id) => nameOf(byId.get(id)!)).join(', ')
+							})}
+						</p>
+					{/if}
 					{#if owedProblem}
 						<p class="text-sm text-destructive sm:col-span-2" role="alert">{owedProblem}</p>
 					{:else if owed > 0 && customer}
@@ -546,7 +640,11 @@
 					{/if}
 				</Card.Content>
 				<Card.Footer>
-					<Button type="submit" size="lg" disabled={busy || !filled.length || Boolean(owedProblem)}>
+					<Button
+						type="submit"
+						size="lg"
+						disabled={busy || !filled.length || Boolean(owedProblem) || unanswered.length > 0}
+					>
 						{#if busy}<LoadingBtn
 								name={m.sales_record_saving()}
 							/>{:else}{m.sales_record_save()}{/if}

@@ -93,7 +93,9 @@ export const DESCRIPTIONS: Record<string, string> = {
 	'expenses.view': 'See the expenses: rent, salaries, transport and the other running costs',
 	'expenses.manage': 'Record expenses, correct and void them, and keep the expense categories',
 	'profit.view':
-		'See the profit report: what sales earned after the cost of the goods and the expenses'
+		'See the profit report: what sales earned after the cost of the goods and the expenses',
+	'books.close':
+		'Close the books month by month, so nothing dated in a closed month changes, and reopen a month'
 };
 
 /** Every permission the system recognises, in a stable order. */

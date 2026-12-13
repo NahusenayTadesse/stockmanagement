@@ -6,6 +6,7 @@ import { hasPermission, requirePermission } from '@nahu/admin-kit/server/permiss
 import { recordAudit } from '@nahu/admin-kit/server/audit';
 import { db } from '$lib/server/db';
 import { customer, organization, transactions } from '$lib/server/db/schema';
+import { historyOf } from '$lib/server/history';
 import { orgIdOf } from '$lib/server/tenant';
 import {
 	customerDetail,
@@ -68,7 +69,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		canManage: hasPermission(locals, 'customers.manage'),
 		canReceive,
 		canText: await canText(locals),
-		texts: await smsLog(orgId, { customerId: c.id })
+		texts: await smsLog(orgId, { customerId: c.id }),
+		history: await historyOf(orgId, 'customer', c.id)
 	};
 };
 

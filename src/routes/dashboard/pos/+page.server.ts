@@ -8,7 +8,7 @@ import { customer, organization, paymentMethod, priceList } from '$lib/server/db
 import { orgIdOf } from '$lib/server/tenant';
 import { locationOptions } from '$lib/server/options';
 import { branchScope } from '$lib/server/scope';
-import { sellingCatalogue } from '$lib/server/catalogue';
+import { sellingCatalogue, serialsAt } from '$lib/server/catalogue';
 import { sellsToCustomers } from '$lib/server/customers';
 import { priceTable } from '$lib/server/pricing';
 import {
@@ -134,6 +134,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 		customers,
 		methods,
 		held,
+		// The serial (IMEI) numbers in stock here: one typed that is not among them was found.
+		serials: await serialsAt(
+			orgId,
+			shift.locationId,
+			items.filter((i) => i.trackSerials).map((i) => i.id)
+		),
 		tax: {
 			vatRegistered: org.vatRegistered,
 			vatRate: org.vatRate,
@@ -142,6 +148,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		maxDiscountPercent: org.maxDiscountPercent,
 		canDiscount: hasPermission(locals, 'sales.discount'),
 		canCredit: hasPermission(locals, 'customers.credit'),
+		// Stock the seller adds at a sale needs nobody else to check it.
+		stockChecked: hasPermission(locals, 'stock.post'),
 		// The business sends texts: the till offers to text the receipt.
 		smsReceipts: Boolean((await smsSettings(orgIdOf(locals)))?.enabled)
 	};
@@ -222,6 +230,7 @@ export const actions: Actions = {
 						today: localToday(),
 						allowOverLimit: hasPermission(event.locals, 'customers.credit'),
 						allowDiscount: hasPermission(event.locals, 'sales.discount'),
+						stockChecked: hasPermission(event.locals, 'stock.post'),
 						maxDiscountPercent: org.maxDiscountPercent
 					},
 					payload.requestKey,

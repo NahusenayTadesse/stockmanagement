@@ -32,6 +32,7 @@ import type { Tx } from '$lib/server/stock/post';
 import { cents, round4 } from '$lib/money';
 import { factorIn, packsOf } from '$lib/server/units';
 import { orgRowOr404 } from '$lib/server/org';
+import { assertOpen } from '$lib/server/books';
 import { dayNoon } from '$lib/format';
 
 type Writer = typeof db | Tx;
@@ -169,7 +170,17 @@ export async function transactionTotals(orgId: number, f: TransactionFilters, re
 			unverified: sql<number>`SUM(${transactions.status} = 'recorded')`
 		})
 		.from(transactions)
-		.where(and(where(orgId, f, { includeVoid: false }), ne(transactions.status, 'void')));
+		.where(
+			and(
+				where(orgId, f, { includeVoid: false }),
+				ne(transactions.status, 'void'),
+				// Cash only: what a staff member paid from their own pocket moved none of ours.
+				isNull(transactions.paidByUserId),
+				// Money moved between two of our methods neither came in nor went out — unless the
+				// list is of one method, where it did.
+				f.methodId || f.purpose === 'transfer' ? undefined : ne(transactions.purpose, 'transfer')
+			)
+		);
 
 	const moneyIn = Number(row.moneyIn);
 	const moneyOut = Number(row.moneyOut);
@@ -192,7 +203,13 @@ export async function totalsByMethod(orgId: number, f: TransactionFilters) {
 		})
 		.from(transactions)
 		.leftJoin(paymentMethod, eq(paymentMethod.id, transactions.paymentMethodId))
-		.where(and(where(orgId, f, { includeVoid: false }), ne(transactions.status, 'void')))
+		.where(
+			and(
+				where(orgId, f, { includeVoid: false }),
+				ne(transactions.status, 'void'),
+				isNull(transactions.paidByUserId)
+			)
+		)
 		.groupBy(paymentMethod.id, paymentMethod.name)
 		.orderBy(asc(paymentMethod.name));
 	return rows.map((r) => ({ ...r, moneyIn: Number(r.moneyIn), moneyOut: Number(r.moneyOut) }));
@@ -331,6 +348,8 @@ export async function checkTransaction(
 			.where(and(eq(paymentMethod.id, methodId), eq(paymentMethod.orgId, orgId)));
 		if (!method) throw new WriteRefused('paymentMethodId', m.sales_err_choose_method());
 	}
+	// A closed month stays as it was: nothing new is dated in it.
+	await assertOpen(orgId, String(values.occurredOn), reader, 'occurredOn');
 	if (branchId) {
 		const [b] = await reader
 			.select({ id: branch.id })

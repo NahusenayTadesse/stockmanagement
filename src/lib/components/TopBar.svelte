@@ -20,11 +20,14 @@
 	 */
 	let {
 		user,
-		menu = undefined
+		menu = undefined,
+		actions = undefined
 	}: {
 		user: { name: string; email: string };
 		/** More `DropdownMenu.Item`s for the viewer's menu, between "Change password" and "Sign out". */
 		menu?: Snippet;
+		/** Buttons before the viewer's menu: the dashboard's notification bell. */
+		actions?: Snippet;
 	} = $props();
 
 	let logoutForm = $state<HTMLFormElement>();
@@ -38,6 +41,7 @@
 		<span class="inline-flex" data-tour="search"><Search /></span>
 		<span class="inline-flex" data-tour="language"><LanguageSwitch /></span>
 		<DarkMode />
+		{@render actions?.()}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}

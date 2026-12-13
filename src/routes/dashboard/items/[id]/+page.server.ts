@@ -4,6 +4,7 @@ import { childActions, childCrud } from '@nahu/admin-kit/server/childCrud';
 import { hasPermission } from '@nahu/admin-kit/server/permissions';
 import { db } from '$lib/server/db';
 import { barcode, category, itemUnit, supplier, uom } from '$lib/server/db/schema';
+import { historyOf } from '$lib/server/history';
 import { orgIdOf } from '$lib/server/tenant';
 import { unitOptions } from '$lib/server/options';
 import { checkBarcode, checkUnit, requireOrgItem } from '$lib/server/items';
@@ -94,7 +95,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		...(await productSection(orgId, it, locals)),
 		// Minimum and maximum per location, and what is held for proformas and requisitions.
 		...(await planningSection(orgId, it, locals)),
-		canManage: hasPermission(locals, 'items.manage')
+		canManage: hasPermission(locals, 'items.manage'),
+		history: await historyOf(orgId, 'item', it.id)
 	};
 };
 

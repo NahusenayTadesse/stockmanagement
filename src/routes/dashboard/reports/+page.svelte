@@ -11,7 +11,7 @@
 	import * as Tabs from '@nahu/admin-kit/components/ui/tabs/index.js';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { formatETB } from '@nahu/admin-kit/global';
-	import { PURPOSE_CHOICES } from '$lib/schemas/transactions';
+	import { PURPOSE_FILTER_CHOICES } from '$lib/schemas/transactions';
 	import { cents } from '$lib/money';
 	import { m } from '$lib/paraglide/messages.js';
 	import ReportFilterBar from './ReportFilterBar.svelte';
@@ -85,7 +85,7 @@
 	};
 
 	const purposeName = (v: string) =>
-		PURPOSE_CHOICES.find((p) => p.value === v)?.name.split(' (')[0] ?? v;
+		PURPOSE_FILTER_CHOICES.find((p) => p.value === v)?.name.split(' (')[0] ?? v;
 
 	const wasteTotal = $derived(data.waste.total);
 	const received = $derived(data.movements.received.reduce((s, v) => s + v, 0));

@@ -474,6 +474,10 @@ export async function moneyOverTime(orgId: number, f: ReportFilters) {
 				eq(transactions.orgId, orgId),
 				isNull(transactions.deletedAt),
 				ne(transactions.status, 'void'),
+				// Money moved between the business's own methods neither came in nor went out, and
+				// what a staff member paid from their own pocket moved none of the business's cash.
+				ne(transactions.purpose, 'transfer'),
+				isNull(transactions.paidByUserId),
 				gte(transactions.occurredOn, f.from),
 				lte(transactions.occurredOn, f.to),
 				f.branchId ? eq(transactions.branchId, f.branchId) : undefined
