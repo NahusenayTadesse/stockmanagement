@@ -28,6 +28,10 @@ import { fail } from '@sveltejs/kit';
 import { setFlash } from 'sveltekit-flash-message/server';
 import { m } from '$lib/paraglide/messages.js';
 import { attemptForm, invalidForm } from '$lib/server/actions';
+import { referrerOf, settingsOf } from '$lib/server/commissions';
+import { makeReferrer } from '$lib/server/commissions/manage';
+import { referrerMake } from '$lib/schemas/commissions';
+import { suggestCode } from '$lib/commissions';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -70,11 +74,44 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		canReceive,
 		canText: await canText(locals),
 		texts: await smsLog(orgId, { customerId: c.id }),
-		history: await historyOf(orgId, 'customer', c.id)
+		history: await historyOf(orgId, 'customer', c.id),
+		// Customers who bring friends: their referral code and what it earned them.
+		referral: hasFeature(locals, 'commissions')
+			? {
+					referrer: await referrerOf(orgId, c.id),
+					form: await superValidate(
+						{ code: suggestCode(c.name), discountPercent: null, rate: null },
+						zod4(referrerMake),
+						{ errors: false }
+					),
+					canMake: hasPermission(locals, 'commissions.manage')
+				}
+			: null
 	};
 };
 
 export const actions: Actions = {
+	/** This customer brings friends: a referral code of their own, credited like a sales person. */
+	makeReferrer: async (event) => {
+		requirePermission(event.locals, 'commissions.manage');
+		const orgId = orgIdOf(event.locals);
+		const form = await superValidate(event.request, zod4(referrerMake));
+		if (!form.valid) return invalidForm(form);
+		return attemptForm(form, async () => {
+			const made = await db.transaction(async (tx) =>
+				makeReferrer(
+					tx,
+					event,
+					orgId,
+					{ customerId: Number(event.params.id), ...form.data },
+					await settingsOf(orgId, tx),
+					localToday()
+				)
+			);
+			return m.commission_referral_made({ name: made.name });
+		});
+	},
+
 	/** Details, and active/inactive: an inactive customer keeps its history but leaves the pickers. */
 	edit: async (event) => {
 		requirePermission(event.locals, 'customers.manage');

@@ -4,6 +4,7 @@
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
 	import DataTableLinks from '@nahu/admin-kit/components/Table/data-table-links.svelte';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
+	import ReferralCard from '$lib/components/commissions/ReferralCard.svelte';
 	import { renderComponent } from '@nahu/admin-kit/components/ui/data-table/index.js';
 	import { ethiopianDateTime } from '@nahu/admin-kit/tableCells';
 	import { dateCell, moneyCell, textColumn } from '$lib/table';
@@ -361,6 +362,8 @@
 	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 		{#each tiles as stat (stat.key)}<StatCard {stat} />{/each}
 	</div>
+
+	{#if data.referral}<ReferralCard referral={data.referral} />{/if}
 
 	<div class="grid gap-6 lg:grid-cols-2">
 		<Card.Root>

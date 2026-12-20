@@ -18,9 +18,13 @@
 			"./messages/{locale}/platform.json",
 			"./messages/{locale}/help.json",
 			"./messages/{locale}/features.json",
-			"./messages/{locale}/money.json"
+			"./messages/{locale}/money.json",
+			"./messages/{locale}/commissions.json"
 		]
 	},
 	"baseLocale": "en",
-	"locales": ["en", "am"]
+	"locales": [
+		"en",
+		"am"
+	]
 }

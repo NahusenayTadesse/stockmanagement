@@ -97,7 +97,8 @@ export const PURPOSE_LABELS: Record<string, string> = labels({
 	other: m.sales_purpose_other,
 	transfer: m.money_purpose_transfer,
 	tax: m.money_purpose_tax,
-	reimbursement: m.money_purpose_reimbursement
+	reimbursement: m.money_purpose_reimbursement,
+	commission: m.commission_purpose
 });
 
 /**
@@ -112,7 +113,8 @@ export const PURPOSE_FILTER_CHOICES = choices([
 	['other', m.sales_purpose_other],
 	['transfer', m.money_purpose_transfer],
 	['tax', m.money_purpose_tax],
-	['reimbursement', m.money_purpose_reimbursement]
+	['reimbursement', m.money_purpose_reimbursement],
+	['commission', m.commission_purpose]
 ]);
 
 export const PAYMENT_KIND_CHOICES = choices([

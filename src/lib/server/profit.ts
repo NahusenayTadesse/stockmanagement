@@ -5,6 +5,7 @@
  *   − what those goods cost (the cost the ledger took them out at: average or FIFO)
  *   = gross profit
  *   − stock lost (written off, short on a count, lost on the road; less stock found)
+ *   − commission earned by sales people (less what returns took back)
  *   − expenses (rent, salaries, transport…)
  *   + other income
  *   = profit
@@ -21,7 +22,9 @@ import { qualified } from '$lib/server/db/sql';
 import {
 	branch,
 	category,
+	commissionEntry,
 	expenseCategory,
+	salesPerson,
 	item,
 	location,
 	stockDocument,
@@ -76,8 +79,11 @@ async function saleRows(orgId: number, p: ProfitPlace, reader: Reader = db) {
 			docDate: stockDocument.docDate,
 			branchId: stockDocument.branchId,
 			branch: branch.name,
-			sellerId: stockDocument.createdBy,
-			seller: user.name,
+			// Who gets the credit: the sales person, else whoever recorded the sale.
+			sellerId: sql<
+				string | null
+			>`COALESCE(CONCAT('p', ${stockDocument.salesPersonId}), CONCAT('u', ${stockDocument.createdBy}))`,
+			seller: sql<string | null>`COALESCE(${salesPerson.name}, ${user.name})`,
 			itemId: item.id,
 			item: sql<string>`IF(${item.variantLabel} IS NULL, ${item.name}, CONCAT(${item.name}, ' — ', ${item.variantLabel}))`,
 			itemAm: item.nameAm,
@@ -102,6 +108,7 @@ async function saleRows(orgId: number, p: ProfitPlace, reader: Reader = db) {
 		.innerJoin(branch, eq(branch.id, stockDocument.branchId))
 		.leftJoin(category, eq(category.id, item.categoryId))
 		.leftJoin(user, eq(user.id, stockDocument.createdBy))
+		.leftJoin(salesPerson, eq(salesPerson.id, stockDocument.salesPersonId))
 		.leftJoin(lineCost, eq(lineCost.lineId, stockDocumentLine.id))
 		.where(
 			and(
@@ -123,6 +130,8 @@ async function saleRows(orgId: number, p: ProfitPlace, reader: Reader = db) {
 			branch.name,
 			stockDocument.createdBy,
 			user.name,
+			stockDocument.salesPersonId,
+			salesPerson.name,
 			item.id,
 			item.name,
 			item.variantLabel,
@@ -238,6 +247,32 @@ async function moneyRows(orgId: number, p: ProfitPlace, reader: Reader = db) {
 	return { rows: counted, wholeBusiness: cents(wholeBusiness) };
 }
 
+/**
+ * Commission earned per day: on sales, less what returns took back, plus bonuses and corrections.
+ * A bonus or a correction belongs to no sale, so it is in the business's profit but no branch's.
+ */
+async function commissionRows(orgId: number, p: ProfitPlace, reader: Reader = db) {
+	const rows = await reader
+		.select({
+			earnedOn: commissionEntry.earnedOn,
+			branchId: stockDocument.branchId,
+			amount: sql<number>`SUM(${commissionEntry.amount})`
+		})
+		.from(commissionEntry)
+		.leftJoin(stockDocument, eq(stockDocument.id, commissionEntry.documentId))
+		.where(
+			and(
+				eq(commissionEntry.orgId, orgId),
+				gte(commissionEntry.earnedOn, p.from),
+				lte(commissionEntry.earnedOn, p.to)
+			)
+		)
+		.groupBy(commissionEntry.earnedOn, stockDocument.branchId);
+	return rows
+		.filter((r) => !p.branchIds || (r.branchId !== null && p.branchIds.includes(r.branchId)))
+		.map((r) => ({ docDate: r.earnedOn, value: Number(r.amount) }));
+}
+
 // ── Adding up ─────────────────────────────────────────────────────────────────────────────────
 
 export type ProfitTotals = {
@@ -252,6 +287,8 @@ export type ProfitTotals = {
 	grossMargin: number | null;
 	/** Stock written off or lost, less stock found. */
 	losses: number;
+	/** Earned by sales people. */
+	commission: number;
 	expenses: number;
 	otherIncome: number;
 	net: number;
@@ -264,7 +301,8 @@ const percentOf = (part: number, whole: number) =>
 function totalsOf(
 	sales: SaleRow[],
 	losses: Awaited<ReturnType<typeof lossRows>>,
-	money: Awaited<ReturnType<typeof moneyRows>>['rows']
+	money: Awaited<ReturnType<typeof moneyRows>>['rows'],
+	commissions: Awaited<ReturnType<typeof commissionRows>> = []
 ): ProfitTotals {
 	const sum = <T>(rows: T[], value: (r: T) => number) =>
 		cents(rows.reduce((s, r) => s + value(r), 0));
@@ -280,7 +318,8 @@ function totalsOf(
 		money.filter((r) => r.purpose === 'other_income'),
 		(r) => r.amount
 	);
-	const net = cents(gross - lost - expenses + otherIncome);
+	const commission = sum(commissions, (r) => r.value);
+	const net = cents(gross - lost - commission - expenses + otherIncome);
 	return {
 		sales: salesTotal,
 		discounts: Math.max(0, cents(sum(sales, (r) => r.listed) - salesTotal)),
@@ -288,6 +327,7 @@ function totalsOf(
 		gross,
 		grossMargin: percentOf(gross, salesTotal),
 		losses: lost,
+		commission,
 		expenses,
 		otherIncome,
 		net,
@@ -342,17 +382,20 @@ export function previousPeriod(from: string, to: string) {
 /** The whole report: the figures, the previous period's, a chart, and every breakdown. */
 export async function profitReport(orgId: number, p: ProfitPlace, reader: Reader = db) {
 	const before = { ...p, ...previousPeriod(p.from, p.to) };
-	const [sales, losses, money, prevSales, prevLosses, prevMoney] = await Promise.all([
-		saleRows(orgId, p, reader),
-		lossRows(orgId, p, reader),
-		moneyRows(orgId, p, reader),
-		saleRows(orgId, before, reader),
-		lossRows(orgId, before, reader),
-		moneyRows(orgId, before, reader)
-	]);
+	const [sales, losses, money, commissions, prevSales, prevLosses, prevMoney, prevCommissions] =
+		await Promise.all([
+			saleRows(orgId, p, reader),
+			lossRows(orgId, p, reader),
+			moneyRows(orgId, p, reader),
+			commissionRows(orgId, p, reader),
+			saleRows(orgId, before, reader),
+			lossRows(orgId, before, reader),
+			moneyRows(orgId, before, reader),
+			commissionRows(orgId, before, reader)
+		]);
 
-	const totals = totalsOf(sales, losses, money.rows);
-	const previous = totalsOf(prevSales, prevLosses, prevMoney.rows);
+	const totals = totalsOf(sales, losses, money.rows, commissions);
+	const previous = totalsOf(prevSales, prevLosses, prevMoney.rows, prevCommissions);
 
 	// Over time: days for up to two months, Ethiopian months beyond.
 	const buckets = periodBuckets(p.from, p.to);
@@ -368,7 +411,7 @@ export async function profitReport(orgId: number, p: ProfitPlace, reader: Reader
 		daySales[i] += r.sales;
 		dayGross[i] += r.sales - r.cost;
 	}
-	for (const r of losses) {
+	for (const r of [...losses, ...commissions]) {
 		const i = indexOf(r.docDate);
 		if (i !== undefined) dayCosts[i] += r.value;
 	}

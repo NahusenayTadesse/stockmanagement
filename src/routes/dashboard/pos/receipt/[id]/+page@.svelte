@@ -34,6 +34,12 @@
 	<div class="row">
 		<span>{ethiopianDateTime(doc.postedAt ?? doc.createdAt)}</span><span>{data.seller ?? ''}</span>
 	</div>
+	{#if data.soldBy?.people}
+		<div>{m.commission_receipt_sold_by({ name: data.soldBy.people })}</div>
+	{/if}
+	{#if data.soldBy?.code}
+		<div>{m.commission_receipt_code({ code: data.soldBy.code })}</div>
+	{/if}
 	{#if data.buyer}
 		<div>
 			{m.sales_customer_colon({ name: data.buyer.name })}{data.buyer.tin

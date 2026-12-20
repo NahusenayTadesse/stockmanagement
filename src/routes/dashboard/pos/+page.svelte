@@ -28,6 +28,12 @@
 	import { lineAmounts, saleTotRate, saleVatRate, type TaxCode } from '$lib/taxRules';
 	import ReceiptInput from '$lib/components/receipts/ReceiptInput.svelte';
 	import MissingStock from '$lib/components/sales/MissingStock.svelte';
+	import SellerField, {
+		noSeller,
+		sellerPayload,
+		sellerProblem
+	} from '$lib/components/sales/SellerField.svelte';
+	import { promoPrice } from '$lib/commissions';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -58,6 +64,8 @@
 	// ── Cart ────────────────────────────────────────────────────────────────────────────────
 	let cart = $state<Line[]>([]);
 	let customerId = $state(0);
+	/** Who sold it and the promo code: when the business uses sales people. */
+	let seller = $state(noSeller());
 	let note = $state('');
 	/** A walk-in who wants the receipt by SMS gives a number. */
 	let smsTo = $state('');
@@ -100,7 +108,8 @@
 						customerId,
 						note,
 						smsTo,
-						payments
+						payments,
+						seller
 					})
 				);
 		} catch {
@@ -129,6 +138,7 @@
 		note = saved.note;
 		smsTo = saved.smsTo;
 		payments = saved.payments;
+		seller = saved.seller ?? noSeller();
 		recovery = null;
 		notice = pendingPayload ? m.sales_checkout_uncertain() : m.sales_restore_review();
 		payOpen = Boolean(pendingPayload);
@@ -150,12 +160,16 @@
 
 	function listPrice(itemId: number, uomId: number) {
 		const key = `${itemId}:${uomId}`;
-		return data.priceTables?.[priceKey]?.[key] ?? data.priceTables?.list?.[key] ?? null;
+		const list = data.priceTables?.[priceKey]?.[key] ?? data.priceTables?.list?.[key] ?? null;
+		// A promo code's discount comes off the price the line starts at.
+		return list === null ? null : promoPrice(list, seller.discountPercent);
 	}
 
-	// A new customer may mean a price list: reprice every line the seller did not price by hand.
+	// A new customer may mean a price list, and a promo code a discount: reprice every line the
+	// seller did not price by hand.
 	$effect(() => {
 		void priceKey;
+		void seller.discountPercent;
 		for (const l of cart) {
 			if (!l.manual) l.unitPrice = listPrice(l.itemId, l.uomId) ?? 0;
 		}
@@ -398,12 +412,15 @@
 			.slice(0, 5)
 	);
 
+	const sellerIssue = $derived(data.seller ? sellerProblem(seller) : null);
+
 	const payload = $derived(
 		JSON.stringify({
 			requestKey,
 			customerId: customerId || null,
 			note: note || null,
 			smsTo: smsTo.trim() || null,
+			...sellerPayload(data.seller ? seller : null),
 			lines: cart.map((l) => {
 				const it = byId.get(l.itemId)!;
 				const serials = it.trackSerials ? serialList(l) : [];
@@ -431,6 +448,7 @@
 		cart = [];
 		found = {};
 		customerId = 0;
+		seller = noSeller();
 		note = '';
 		smsTo = '';
 		result = null;
@@ -643,6 +661,9 @@
 					? 'flex'
 					: 'hidden lg:flex'}"
 			>
+				{#if data.seller}
+					<SellerField seller={data.seller} bind:value={seller} idPrefix="pos" compact />
+				{/if}
 				{#if data.customers}
 					<label class="flex flex-col gap-1 text-sm">
 						{m.sales_pos_customer_optional()}
@@ -1018,6 +1039,7 @@
 							{m.sales_pos_collect_rest()}
 						</p>
 					{/if}
+					{#if sellerIssue}<p role="alert" class="text-sm text-destructive">{sellerIssue}</p>{/if}
 					{#if form?.refused}<p role="alert" class="text-sm text-destructive">
 							{form.refused}
 						</p>{/if}
@@ -1026,7 +1048,8 @@
 						size="lg"
 						disabled={paying ||
 							!ready ||
-							(!pendingPayload && (!cashChangeValid || (remaining > 0 && !customerId)))}
+							(!pendingPayload &&
+								(!cashChangeValid || Boolean(sellerIssue) || (remaining > 0 && !customerId)))}
 						class="text-base">{paying ? m.sales_pos_completing() : m.sales_pos_complete()}</Button
 					>
 				</ActionForm>

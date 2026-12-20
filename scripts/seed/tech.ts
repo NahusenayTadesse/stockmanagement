@@ -16,6 +16,7 @@ import {
 	addSuppliers,
 	addUnits,
 	addUser,
+	salesTeam,
 	createBusiness,
 	day,
 	document,
@@ -327,7 +328,7 @@ export async function seedTech(tx: Tx): Promise<Business> {
 		// Not VAT-registered: pays 2% turnover tax on what it sells instead. No fiscal device and
 		// no e-invoicing set up — all of that is optional. Values stock first-in-first-out: phone
 		// prices move with the dollar, and FIFO follows what each batch really cost.
-		settings: { totRate: 2, costingMethod: 'fifo' }
+		settings: { totRate: 2, costingMethod: 'fifo', features: { commissions: true } }
 	});
 
 	await addBranch(tx, biz, {
@@ -1230,5 +1231,29 @@ export async function seedTech(tx: Tx): Promise<Business> {
 		]
 	);
 
+	// Who sells: Liya and Betty at the counter, and two brokers who bring buyers with their codes.
+	await salesTeam(tx, biz, TECH_TEAM);
+
 	return biz;
 }
+
+/** Arada Tech's sales people, codes, rates and monthly bonus (also used by a one-off). */
+export const TECH_TEAM: Parameters<typeof salesTeam>[2] = {
+	staff: [
+		{ user: 'manager', target: 300_000, code: 'LIYA' },
+		{ user: 'clerk', target: 150_000 }
+	],
+	brokers: [
+		{ name: 'Dawit Girma', phone: '+251 911 508 233', code: 'DAWIT', target: 200_000 },
+		{ name: 'Meron Tadesse', phone: '+251 922 610 447', code: 'MERON5', discount: 5 }
+	],
+	rules: [
+		{ basis: 'sale', rate: 2 },
+		{ category: 'Laptops', basis: 'profit', rate: 10 },
+		{ category: 'Phones', basis: 'fixed', rate: 250 },
+		{ category: 'Services', basis: 'none', rate: 0 },
+		{ person: 'Meron Tadesse', basis: 'sale', rate: 3 }
+	],
+	tiers: [{ threshold: 150_000, bonusAmount: 2_000 }],
+	brokerEvery: 3
+};

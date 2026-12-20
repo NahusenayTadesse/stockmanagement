@@ -17,3 +17,4 @@ export * from './audit';
 export * from './platform';
 export * from './warranty';
 export * from './notify';
+export * from './commissions';

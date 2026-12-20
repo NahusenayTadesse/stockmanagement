@@ -23,6 +23,12 @@
 	import { lineAmounts, saleTotRate, saleVatRate, type TaxCode } from '$lib/taxRules';
 	import ReceiptInput from '$lib/components/receipts/ReceiptInput.svelte';
 	import MissingStock from '$lib/components/sales/MissingStock.svelte';
+	import SellerField, {
+		noSeller,
+		sellerPayload,
+		sellerProblem
+	} from '$lib/components/sales/SellerField.svelte';
+	import { promoPrice } from '$lib/commissions';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 
@@ -101,6 +107,8 @@
 	let requestKey = $state(crypto.randomUUID());
 	let busy = $state(false);
 	let newCustomer = $state<NewCustomer>();
+	/** Who sold it and the promo code: when the business uses sales people. */
+	let seller = $state(noSeller());
 	let fromForm = $state<HTMLFormElement>();
 
 	const customers = $derived([...(data.customers ?? []), ...addedCustomers]);
@@ -114,11 +122,19 @@
 		return data.priceTables?.[priceKey]?.[key] ?? data.priceTables?.list?.[key] ?? null;
 	}
 
-	// A customer with a price list reprices every line the seller did not price by hand.
+	/** The price a line starts at: the list price, less the promo code's discount. */
+	function startPrice(itemId: number, uomId: number) {
+		const list = listPrice(itemId, uomId);
+		return list === null ? 0 : promoPrice(list, seller.discountPercent);
+	}
+
+	// A customer with a price list, or a promo code with a discount, reprices every line the seller
+	// did not price by hand.
 	$effect(() => {
 		void priceKey;
+		void seller.discountPercent;
 		for (const l of lines) {
-			if (!l.manual && l.itemId && l.uomId) l.unitPrice = listPrice(l.itemId, l.uomId) ?? 0;
+			if (!l.manual && l.itemId && l.uomId) l.unitPrice = startPrice(l.itemId, l.uomId);
 		}
 	});
 
@@ -128,14 +144,14 @@
 		l.uomId = it?.baseUomId;
 		l.manual = false;
 		l.serials = [];
-		l.unitPrice = it ? (listPrice(id, it.baseUomId) ?? 0) : 0;
+		l.unitPrice = it ? startPrice(id, it.baseUomId) : 0;
 		// The last line filled: a fresh one ready for the next item.
 		if (lines[lines.length - 1] === l) lines.push(blank());
 	}
 
 	function pickUnit(l: Line, uomId: number) {
 		l.uomId = uomId;
-		if (!l.manual && l.itemId) l.unitPrice = listPrice(l.itemId, uomId) ?? 0;
+		if (!l.manual && l.itemId) l.unitPrice = startPrice(l.itemId, uomId);
 	}
 
 	const serialList = (l: Line) => l.serials;
@@ -208,6 +224,7 @@
 		})
 	);
 	const filled = $derived(rows.filter((r) => r.it && r.qty > 0));
+	const sellerIssue = $derived(data.seller ? sellerProblem(seller) : null);
 	const sum = (k: 'net' | 'vat' | 'tot' | 'gross') =>
 		Math.round(filled.reduce((s, r) => s + r[k], 0) * 100) / 100;
 	const totals = $derived({
@@ -235,6 +252,7 @@
 			customerId: customerId ?? null,
 			note: note.trim() || null,
 			smsTo: null,
+			...sellerPayload(data.seller ? seller : null),
 			lines: filled.map((r) => ({
 				itemId: r.it!.id,
 				uomId: r.line.uomId,
@@ -262,6 +280,7 @@
 		lines = [blank()];
 		found = {};
 		customerId = undefined;
+		seller = noSeller();
 		paidText = '';
 		reference = '';
 		receipt = null;
@@ -348,6 +367,11 @@
 
 			<Card.Root>
 				<Card.Content class="grid gap-4 sm:grid-cols-2">
+					{#if data.seller}
+						<div class="sm:col-span-2 {data.customers ? 'order-last' : ''}">
+							<SellerField seller={data.seller} bind:value={seller} />
+						</div>
+					{/if}
 					{#if data.customers}
 						<div class="flex flex-col gap-2">
 							<Label for="sale-customer">{m.sales_record_customer()}</Label>
@@ -559,6 +583,12 @@
 							<dt class="text-muted-foreground">{m.sales_tot()}</dt>
 							<dd class="text-end tabular-nums">{formatETB(totals.tot)}</dd>
 						{/if}
+						{#if seller.discountPercent}
+							<dt class="text-muted-foreground">{m.commission_sale_promo_line()}</dt>
+							<dd class="text-end">
+								{m.commission_sale_code_off({ percent: seller.discountPercent })}
+							</dd>
+						{/if}
 						<dt class="text-lg font-semibold">{m.common_total()}</dt>
 						<dd class="text-end text-lg font-semibold tabular-nums">{formatETB(totals.gross)}</dd>
 					</dl>
@@ -627,6 +657,9 @@
 							})}
 						</p>
 					{/if}
+					{#if sellerIssue}
+						<p class="text-sm text-destructive sm:col-span-2" role="alert">{sellerIssue}</p>
+					{/if}
 					{#if owedProblem}
 						<p class="text-sm text-destructive sm:col-span-2" role="alert">{owedProblem}</p>
 					{:else if owed > 0 && customer}
@@ -643,7 +676,11 @@
 					<Button
 						type="submit"
 						size="lg"
-						disabled={busy || !filled.length || Boolean(owedProblem) || unanswered.length > 0}
+						disabled={busy ||
+							!filled.length ||
+							Boolean(owedProblem) ||
+							Boolean(sellerIssue) ||
+							unanswered.length > 0}
 					>
 						{#if busy}<LoadingBtn
 								name={m.sales_record_saving()}

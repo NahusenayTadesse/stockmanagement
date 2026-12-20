@@ -134,6 +134,11 @@ export const organization = mysqlTable('organization', {
 	 * whose VAT was filed or whose profit was reported stays as it was. Empty: nothing is closed.
 	 */
 	booksClosedUntil: date('books_closed_until', { mode: 'string' }),
+	/**
+	 * How sales people and commission work for this business (Sales → Commission → Settings). See
+	 * `CommissionSettings` in `$lib/commissions`; empty: the defaults.
+	 */
+	commissionSettings: jsonText('commission_settings').$type<Record<string, unknown>>(),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at')
 		.default(sql`CURRENT_TIMESTAMP(3) on update CURRENT_TIMESTAMP(3)`)

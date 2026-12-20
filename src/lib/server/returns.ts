@@ -210,6 +210,9 @@ export async function createReturn(
 			customerId: isSale ? orig.customerId : null,
 			supplierId: isSale ? null : orig.supplierId,
 			party: isSale ? orig.party : null,
+			// Who sold it: the return is theirs too, in the reports.
+			salesPersonId: isSale ? orig.salesPersonId : null,
+			promoCodeId: isSale ? orig.promoCodeId : null,
 			returnOfId: orig.id,
 			reference: orig.number,
 			createdBy: input.userId

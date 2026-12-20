@@ -13,6 +13,7 @@ import { deviceFor, printFiscal } from '$lib/server/fiscal';
 import { submitEinvoice } from '$lib/server/einvoice';
 import { smsSaleReceipt, type SmsResult } from '$lib/server/sms';
 import { m } from '$lib/paraglide/messages.js';
+import { tellCodeOwner } from '$lib/server/commissions';
 
 /** A line for the person who did it: "SMS sent to 2519…", or why not. Null when SMS is off. */
 export function smsNote(r: SmsResult, to: string) {
@@ -78,5 +79,9 @@ export async function afterSale(
 	});
 	const note = sms && smsNote(sms, options.smsTo || m.sales_the_customer());
 	if (note) notes.push(note);
+	// A promo code's owner hears their code was used.
+	if (doc.type === 'issue' && (await orgHas(orgId, 'commissions'))) {
+		await tellCodeOwner(orgId, documentId, options.userId);
+	}
 	return { notes, failed };
 }

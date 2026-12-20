@@ -20,7 +20,7 @@ import { keepHiddenFields, nextItemCode } from './items';
 beforeAll(() => configureKit({ db }));
 
 describe('features of a business', () => {
-	it('are all on for a business that never chose, and follow what they need', async () => {
+	it('are on (all but the opt-in ones) for a business that never chose, and follow what they need', async () => {
 		const r = await inRollback(async (tx) => {
 			const { orgId } = await createOrganization(tx, { name: 'Feature test' });
 			const before = await orgFeatures(orgId, tx);
@@ -30,7 +30,8 @@ describe('features of a business', () => {
 				.where(eq(organization.id, orgId));
 			return { before, after: await orgFeatures(orgId, tx) };
 		});
-		expect(r.before).toEqual(FEATURES.map((f) => f.id));
+		expect(r.before).toEqual(FEATURES.filter((f) => f.default !== false).map((f) => f.id));
+		expect(r.before).not.toContain('commissions');
 		// Everything built on selling goes with it.
 		for (const id of ['sales', 'customers', 'credit', 'pos', 'shifts', 'quotes', 'fiscal']) {
 			expect(r.after).not.toContain(id);

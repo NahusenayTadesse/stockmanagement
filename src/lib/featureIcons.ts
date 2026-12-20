@@ -30,6 +30,7 @@ import ThermometerSnowflake from '@lucide/svelte/icons/thermometer-snowflake';
 import Weight from '@lucide/svelte/icons/weight';
 import SprayCan from '@lucide/svelte/icons/spray-can';
 import Languages from '@lucide/svelte/icons/languages';
+import UserStar from '@lucide/svelte/icons/user-star';
 import type { Component } from 'svelte';
 import type { IconProps } from '@lucide/svelte';
 import type { Feature } from '@nahu/admin-kit/features';
@@ -37,6 +38,7 @@ import { FEATURES, type FeatureId } from '$lib/features';
 
 const ICONS: Record<FeatureId, Component<IconProps>> = {
 	sales: ShoppingBag,
+	commissions: UserStar,
 	customers: Contact,
 	credit: Clock,
 	priceLists: Tags,

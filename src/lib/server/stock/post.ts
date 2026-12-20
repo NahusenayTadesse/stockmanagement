@@ -46,6 +46,7 @@ import {
 	uom
 } from '$lib/server/db/schema';
 import { refreshOrderStatus } from '$lib/server/purchasing';
+import { earnCommission } from '$lib/server/commissions/earn';
 import { creditCheck } from '$lib/server/credit';
 import { checkReturn } from '$lib/server/returns';
 import { purchaseVatRate, saleTotRate, saleVatRate, taxSettings } from '$lib/server/tax';
@@ -484,6 +485,11 @@ export async function postDocument(
 			.update(requisition)
 			.set({ status: 'issued', issueId: doc.id })
 			.where(and(eq(requisition.id, doc.requisitionId), eq(requisition.orgId, orgId)));
+	}
+
+	// What the sales person earned on it, or what the return takes back.
+	if ((doc.type === 'issue' || doc.type === 'sales_return') && features.includes('commissions')) {
+		await earnCommission(tx, { orgId, documentId: doc.id, userId });
 	}
 
 	return { number, status, warnings: ctx.warnings };

@@ -38,7 +38,9 @@
 	const txn = $derived(data.txn);
 	const open = $derived(txn.status === 'recorded');
 	/** A transfer, tax payment or refund is changed only by voiding it and doing it again. */
-	const editable = $derived(open && !['transfer', 'tax', 'reimbursement'].includes(txn.purpose));
+	const editable = $derived(
+		open && !['transfer', 'tax', 'reimbursement', 'commission'].includes(txn.purpose)
+	);
 
 	let editOpen = $state(false);
 	let fileOpen = $state(false);

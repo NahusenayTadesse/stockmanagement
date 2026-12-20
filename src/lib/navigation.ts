@@ -44,6 +44,9 @@ import TrendingUp from '@lucide/svelte/icons/trending-up';
 import Landmark from '@lucide/svelte/icons/landmark';
 import Lock from '@lucide/svelte/icons/lock';
 import Percent from '@lucide/svelte/icons/percent';
+import UserStar from '@lucide/svelte/icons/user-star';
+import TicketPercent from '@lucide/svelte/icons/ticket-percent';
+import Trophy from '@lucide/svelte/icons/trophy';
 import type { Component } from 'svelte';
 import { m } from '$lib/paraglide/messages.js';
 import type { IconProps } from '@lucide/svelte';
@@ -344,6 +347,36 @@ export const APPS: KitApp[] = [
 				Contact,
 				() => m.nav_customers(),
 				() => m.nav_desc_customers()
+			),
+			screen(
+				'/dashboard/my-sales',
+				Trophy,
+				() => m.nav_my_sales(),
+				() => m.nav_desc_my_sales()
+			),
+			screen(
+				'/dashboard/commissions',
+				HandCoins,
+				() => m.nav_commission(),
+				() => m.nav_desc_commission()
+			),
+			screen(
+				'/dashboard/commissions/people',
+				UserStar,
+				() => m.nav_sales_people(),
+				() => m.nav_desc_sales_people()
+			),
+			screen(
+				'/dashboard/commissions/codes',
+				TicketPercent,
+				() => m.nav_promo_codes(),
+				() => m.nav_desc_promo_codes()
+			),
+			screen(
+				'/dashboard/commissions/rates',
+				Percent,
+				() => m.nav_commission_rates(),
+				() => m.nav_desc_commission_rates()
 			)
 		]
 	}),
@@ -520,6 +553,7 @@ export const APPS: KitApp[] = [
 		navigation: [
 			screen('/dashboard/overview', LayoutDashboard, () => m.nav_business_overview()),
 			screen('/dashboard/reports/profit', TrendingUp, () => m.nav_profit()),
+			screen('/dashboard/reports/sales-people', Trophy, () => m.nav_top_sellers()),
 			screen('/dashboard/reports', ChartColumn, () => m.nav_reports_overview()),
 			screen('/dashboard/reports/slow-moving', Snail, () => m.nav_slow_moving()),
 			screen('/dashboard/reports/abc', ChartPie, () => m.nav_abc()),
@@ -637,5 +671,6 @@ export const ENTITIES: Record<string, string> = {
 	shift: '/dashboard/pos/shifts',
 	purchaseOrder: '/dashboard/purchasing',
 	count: '/dashboard/stock/counts',
-	requisition: '/dashboard/requisitions'
+	requisition: '/dashboard/requisitions',
+	salesPerson: '/dashboard/commissions/people'
 };

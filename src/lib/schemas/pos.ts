@@ -8,6 +8,20 @@ export const checkoutPayload = z.object({
 	note: z.string().trim().max(255).nullable().default(null),
 	/** Text the receipt to this number (a walk-in who asked for it). Empty: none. */
 	smsTo: z.string().trim().max(30).nullable().default(null),
+	/** Who gets the credit for the sale. Optional. */
+	salesPersonId: z.number().int().positive().nullable().default(null),
+	/** A promo code typed at the sale. Optional. */
+	promoCode: z.string().trim().max(40).nullable().default(null),
+	/** A sale shared by several people: each one's share, in percent. */
+	shares: z
+		.array(
+			z.object({
+				salesPersonId: z.number().int().positive(),
+				share: z.number().positive().max(100)
+			})
+		)
+		.max(10)
+		.default([]),
 	lines: z
 		.array(
 			z.object({

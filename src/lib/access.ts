@@ -82,6 +82,14 @@ export const access = createAccess({
 		{ prefix: '/dashboard/pos', permission: 'pos.use', feature: 'pos' },
 		// Recording a sale is the core way to sell; the till is a feature on top of it.
 		{ prefix: '/dashboard/sales/new', permission: 'sales.record', feature: 'sales' },
+		// A sales person's own sales and commission: each sees only theirs.
+		{ prefix: '/dashboard/my-sales', permission: null, feature: 'commissions' },
+		// Sales people, promo codes, commission rates and what each person earned.
+		{
+			prefix: '/dashboard/commissions',
+			permission: 'commissions.view',
+			feature: 'commissions'
+		},
 		{ prefix: '/dashboard/sales/quotes', permission: 'sales.view', feature: 'quotes' },
 		{ prefix: '/dashboard/sales', permission: 'sales.view', feature: 'sales' },
 		{
@@ -93,6 +101,8 @@ export const access = createAccess({
 		{ prefix: '/dashboard/reports/serials', permission: 'reports.view', feature: 'serials' },
 		// Profit shows what the goods cost, which not everyone who reads reports should see.
 		{ prefix: '/dashboard/reports/profit', permission: 'profit.view', feature: 'sales' },
+		// Who sold the most: by the sales person credited, or whoever recorded the sale.
+		{ prefix: '/dashboard/reports/sales-people', permission: 'reports.view', feature: 'sales' },
 		{ prefix: '/dashboard/reports', permission: 'reports.view' },
 		// Before the general rule: whoever checks receipts opens it, even without the money book.
 		{

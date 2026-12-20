@@ -126,7 +126,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
  * Made by their own screens, in pairs or with rows that point at them: a transfer's two halves, a
  * tax payment, a staff member paid back. Changed only by voiding and doing it again there.
  */
-const MADE_ELSEWHERE = new Set(['transfer', 'tax', 'reimbursement']);
+const MADE_ELSEWHERE = new Set(['transfer', 'tax', 'reimbursement', 'commission']);
 
 /** The transaction, if it may still change: not voided, not verified. */
 async function editable(event: RequestEvent) {

@@ -23,6 +23,7 @@ try {
 		'/dashboard/pos',
 		'/dashboard/expenses',
 		'/dashboard/reports/profit',
+		'/dashboard/reports/sales-people',
 		'/dashboard/transactions/verify',
 		'/dashboard/stock/added-at-sale',
 		'/dashboard/sales/new',

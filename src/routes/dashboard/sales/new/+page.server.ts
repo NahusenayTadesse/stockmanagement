@@ -13,6 +13,7 @@ import { checkoutOnce, type CheckoutResult } from '$lib/server/pos';
 import { hasFeature } from '$lib/server/features';
 import { afterSale } from '$lib/server/afterSale';
 import { attempt, refusal } from '$lib/server/actions';
+import { saleScreenCredit } from '$lib/server/commissions';
 import { checkoutPayload } from '$lib/schemas/pos';
 import { saleHasWarranty } from '$lib/server/warranty';
 import { attachReceipts, postedReceipts } from '$lib/server/transactions';
@@ -113,7 +114,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		// Paid less than the total: the rest is owed, which only a named customer can owe.
 		credit: hasFeature(locals, 'credit'),
 		// Stock the seller adds at a sale needs nobody else to check it.
-		stockChecked: hasPermission(locals, 'stock.post')
+		stockChecked: hasPermission(locals, 'stock.post'),
+		// Who sold it and the promo code: when the business uses sales people.
+		seller: await saleScreenCredit(locals)
 	};
 };
 
@@ -157,7 +160,10 @@ export const actions: Actions = {
 						allowOverLimit: hasPermission(event.locals, 'customers.credit'),
 						allowDiscount: hasPermission(event.locals, 'sales.discount'),
 						stockChecked: hasPermission(event.locals, 'stock.post'),
-						maxDiscountPercent: org.maxDiscountPercent
+						maxDiscountPercent: org.maxDiscountPercent,
+						salesPersonId: payload.salesPersonId,
+						promoCode: payload.promoCode,
+						shares: payload.shares
 					},
 					payload.requestKey,
 					createHash('sha256')

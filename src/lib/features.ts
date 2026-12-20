@@ -18,6 +18,7 @@ import { m } from '$lib/paraglide/messages.js';
  */
 export const FEATURE = {
 	sales: 'sales',
+	commissions: 'commissions',
 	customers: 'customers',
 	credit: 'credit',
 	priceLists: 'priceLists',
@@ -60,11 +61,14 @@ function feature(
 	title: () => string,
 	description: () => string,
 	hides: () => string,
-	requires?: FeatureId[]
+	requires?: FeatureId[],
+	/** Off for a business that never chose it. Every feature is on by default otherwise. */
+	defaultOn = true
 ): Feature {
 	return {
 		id,
 		requires,
+		default: defaultOn,
 		get group() {
 			return group();
 		},
@@ -94,6 +98,17 @@ export const FEATURES: Feature[] = [
 		() => m.features_sales(),
 		() => m.features_sales_desc(),
 		() => m.features_sales_hides()
+	),
+	// Off until a business asks for it: a sale screen with a sales person field nobody uses is in
+	// the way, and businesses from before it existed never chose it.
+	feature(
+		'commissions',
+		selling,
+		() => m.features_commissions(),
+		() => m.features_commissions_desc(),
+		() => m.features_commissions_hides(),
+		['sales'],
+		false
 	),
 	feature(
 		'customers',
@@ -483,6 +498,12 @@ export const QUESTIONS: FeatureQuestion[] = [
 			option('till', () => m.features_q_sell_till(), ['pos', 'barcodes']),
 			option('shifts', () => m.features_q_sell_shifts(), ['pos', 'shifts']),
 			option('quotes', () => m.features_q_sell_quotes(), ['quotes']),
+			option(
+				'agents',
+				() => m.features_q_sell_agents(),
+				['commissions'],
+				() => m.features_q_sell_agents_hint()
+			),
 			option('none', () => m.features_q_sell_none())
 		]
 	},

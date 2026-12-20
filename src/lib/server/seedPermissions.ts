@@ -43,7 +43,9 @@ const CODE_ONLY_PERMISSIONS = [
 	'requisitions.approve',
 	'approvals.decide',
 	'sms.send',
-	'subscription.manage'
+	'subscription.manage',
+	'commissions.manage',
+	'commissions.pay'
 ] as const;
 
 /** Wording for the permission checklist on the role and user screens. */
@@ -94,6 +96,10 @@ export const DESCRIPTIONS: Record<string, string> = {
 	'expenses.manage': 'Record expenses, correct and void them, and keep the expense categories',
 	'profit.view':
 		'See the profit report: what sales earned after the cost of the goods and the expenses',
+	'commissions.view': 'See sales people, promo codes, commission rules and what each person earned',
+	'commissions.manage':
+		'Add sales people and promo codes, set commission rates, and change who gets the credit for a sale',
+	'commissions.pay': 'Pay sales people their commission, and correct what they earned',
 	'books.close':
 		'Close the books month by month, so nothing dated in a closed month changes, and reopen a month'
 };
@@ -156,7 +162,10 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
 				'sms.send',
 				'expenses.view',
 				'expenses.manage',
-				'profit.view'
+				'profit.view',
+				'commissions.view',
+				'commissions.manage',
+				'commissions.pay'
 			]
 		},
 		{

@@ -75,6 +75,14 @@ const NOTICES = {
 		title: m.notify_reimbursement_owed({ amount: formatETB(Number(p.amount)) }),
 		body: m.notify_reimbursement_owed_body({ what: str(p.what), by: str(p.by) })
 	}),
+	'commission.paid': (p: NoticeParams) => ({
+		title: m.notify_commission_paid({ amount: formatETB(Number(p.amount)) }),
+		body: m.notify_reimbursement_paid_body({ method: str(p.method), by: str(p.by) })
+	}),
+	'commission.code_used': (p: NoticeParams) => ({
+		title: m.notify_code_used({ code: str(p.code) }),
+		body: m.notify_code_used_body({ sale: str(p.sale), amount: formatETB(Number(p.amount)) })
+	}),
 	'reimbursement.paid': (p: NoticeParams) => ({
 		title: m.notify_reimbursement_paid({ amount: formatETB(Number(p.amount)) }),
 		body: m.notify_reimbursement_paid_body({ method: str(p.method), by: str(p.by) })

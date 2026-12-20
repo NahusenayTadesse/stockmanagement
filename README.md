@@ -358,6 +358,25 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   `paid_by_user_id`, no method). It costs the business at once (profit) but moves no cash; paying
   them back is one `reimbursement` payment covering their expenses (`reimbursement_id`), and they
   are told both times. Voiding the payment puts the expenses back on the list.
+- **Sales people and commission** (feature `commissions`, off until a business turns it on;
+  `src/lib/server/commissions/`, pure rules in `src/lib/commissions.ts`): a `sales_person` is staff
+  (`user_id`) or someone from outside — a broker, or a customer who refers friends (`customer_id`,
+  from the customer's page). A sale names one (`stock_document.sales_person_id`), or shares
+  (`sale_share`), and the `promo_code` typed, which credits its owner and takes its discount off
+  (the seller's discount limit applies only beyond it). Both are optional, on Record a sale and the
+  till (`SellerField.svelte`); nobody picked credits whoever recorded it when they sell. Rates
+  (`commission_rule`) are per person and/or per item, category or everything, as % of the sale,
+  % of the profit, a fixed amount per base unit or none, with dates; the most specific matching
+  rule wins (`ruleFor`). Posting a sale writes `commission_entry` rows at that day's rate
+  (`earn.ts`, from `postDocument`), and a return takes back its share of what each line earned,
+  so changing a rate never changes the past. Monthly bonus tiers (`commission_tier`) are worked out
+  per Ethiopian month and written down when paid. Paying (`purpose` commission) covers everything
+  payable up to a day, keeps back withholding from outsiders when the business says so (listed in
+  Tax to pay), and voiding it makes it owed again; a paid sale's seller cannot be changed. The
+  business's choices are `organization.commission_settings` (Rates & bonuses → Settings). Screens:
+  Commission (statement, pay, correct, calculator), Sales people (+ each person's page), Promo
+  codes, Rates & bonuses, My sales, Reports → Top sellers, a Commission card on items, Sold by on a
+  sale's page and receipt. Commission earned is a cost line in the profit report.
 - **Likely duplicate expenses** (`likelyDuplicates` in `expenses.ts`): the same receipt number from
   the same payee, or the same amount to the same payee (or in the same category) on the same day,
   is refused until "Record it anyway" is ticked.
@@ -366,7 +385,8 @@ in over `http://127.0.0.1:3020` silently fails. Test signed-in routes through th
   each field from what to what, with names for ids and birr for amounts. Only the business's own
   people's entries are read (the log has no business column).
 - What else voiding changes is in one place, `src/lib/server/voids.ts` (`afterVoid`): a transfer's
-  other half, a tax payment's withholding, a reimbursement's expenses. Transfers, tax payments and
+  other half, a tax payment's withholding, a reimbursement's expenses, a commission payment's
+  entries. Transfers, tax payments and
   reimbursements are made only by their own screens (`CHOSEN_PURPOSES` is what a form may pick)
   and are changed only by voiding them.
 - **Business profile** (Settings → Business profile, `business.manage`, owners by default):

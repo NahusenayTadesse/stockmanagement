@@ -56,10 +56,19 @@ export const TRANSACTION_PURPOSES = [
 	// methods, tax paid to the tax office, and a staff member paid back for what they paid.
 	'transfer',
 	'tax',
-	'reimbursement'
+	'reimbursement',
+	// Commission paid to a sales person (Sales → Commission).
+	'commission'
 ] as const;
 /** The purposes someone may choose when recording a transaction by hand. */
 export const CHOSEN_PURPOSES = ['purchase', 'sale', 'expense', 'other_income', 'other'] as const;
+/**
+ * How a commission rule works out a line's commission: percent of the sale (before VAT), percent
+ * of the profit on it, a fixed amount per unit sold, or no commission at all.
+ */
+export const COMMISSION_BASES = ['sale', 'profit', 'fixed', 'none'] as const;
+/** What a commission entry is: earned on a sale, taken back on a return, a month's bonus, a correction. */
+export const COMMISSION_ENTRY_KINDS = ['sale', 'return', 'bonus', 'adjustment'] as const;
 /** What a tax payment was for. */
 export const TAX_KINDS = ['withholding', 'vat', 'tot', 'other'] as const;
 export const PAYMENT_KINDS = ['cash', 'mobile_money', 'bank', 'cheque', 'other'] as const;

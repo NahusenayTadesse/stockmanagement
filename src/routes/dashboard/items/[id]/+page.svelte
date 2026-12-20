@@ -125,6 +125,7 @@
 		uomId: [{ value: 0, name: m.stock_base_unit() }, ...data.unitList]
 	});
 	import History from '$lib/components/History.svelte';
+	import ItemCommission from '$lib/components/commissions/ItemCommission.svelte';
 </script>
 
 <div class="flex flex-col gap-8">
@@ -252,6 +253,12 @@
 				unit={data.base?.symbol}
 				readonly={!data.canManage}
 			/>
+		</PageSection>
+	{/if}
+
+	{#if data.commission}
+		<PageSection title={m.commission_item_title()} hint={m.commission_item_hint()}>
+			<ItemCommission item={it} unit={data.base?.symbol ?? null} commission={data.commission} />
 		</PageSection>
 	{/if}
 

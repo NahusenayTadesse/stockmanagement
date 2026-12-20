@@ -27,6 +27,7 @@ import { hasFeature } from '$lib/server/features';
 import { saleHasWarranty } from '$lib/server/warranty';
 import { afterSale } from '$lib/server/afterSale';
 import { attempt, refusal } from '$lib/server/actions';
+import { saleScreenCredit } from '$lib/server/commissions';
 import { checkoutPayload } from '$lib/schemas/pos';
 import { attachReceipts, postedReceipts } from '$lib/server/transactions';
 import { smsSettings } from '$lib/server/sms';
@@ -146,6 +147,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			totRate: org.totRate
 		},
 		maxDiscountPercent: org.maxDiscountPercent,
+		// Who sold it and the promo code: when the business uses sales people.
+		seller: await saleScreenCredit(locals),
 		canDiscount: hasPermission(locals, 'sales.discount'),
 		canCredit: hasPermission(locals, 'customers.credit'),
 		// Stock the seller adds at a sale needs nobody else to check it.
@@ -231,7 +234,10 @@ export const actions: Actions = {
 						allowOverLimit: hasPermission(event.locals, 'customers.credit'),
 						allowDiscount: hasPermission(event.locals, 'sales.discount'),
 						stockChecked: hasPermission(event.locals, 'stock.post'),
-						maxDiscountPercent: org.maxDiscountPercent
+						maxDiscountPercent: org.maxDiscountPercent,
+						salesPersonId: payload.salesPersonId,
+						promoCode: payload.promoCode,
+						shares: payload.shares
 					},
 					payload.requestKey,
 					createHash('sha256').update(JSON.stringify(payload)).digest('hex')

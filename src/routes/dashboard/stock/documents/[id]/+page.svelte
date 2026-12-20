@@ -34,6 +34,7 @@
 	import ReceiveSheet from './ReceiveSheet.svelte';
 	import ReturnSheet from './ReturnSheet.svelte';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
+	import SaleSellerCard from '$lib/components/commissions/SaleSellerCard.svelte';
 	import PageSection from '@nahu/admin-kit/components/PageSection.svelte';
 	import Notice from '@nahu/admin-kit/components/Notice.svelte';
 	import ConfirmAction from '@nahu/admin-kit/components/ConfirmAction.svelte';
@@ -419,6 +420,8 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
+
+	{#if data.seller}<SaleSellerCard seller={data.seller} />{/if}
 
 	{#if isDraft && data.credit}
 		{@const c = data.credit}

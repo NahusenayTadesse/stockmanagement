@@ -24,6 +24,7 @@ import { purchaseOrder, purchaseOrderLine } from './purchasing';
 import { fiscalDevice } from './fiscal';
 import { posShift, quote } from './sales';
 import { requisition } from './control';
+import { promoCode, salesPerson } from './commissions';
 import { deletionFields, orgRef, secureFields } from './fields';
 import {
 	ADJUSTMENT_REASONS,
@@ -166,6 +167,17 @@ export const stockDocument = mysqlTable(
 		}),
 		reason: mysqlEnum('reason', ADJUSTMENT_REASONS),
 		/**
+		 * Sales and returns: who gets the credit — picked at the sale, or from the promo code typed.
+		 * Empty: nobody named (reports fall back to whoever recorded it). Optional.
+		 */
+		salesPersonId: int('sales_person_id').references((): AnyMySqlColumn => salesPerson.id, {
+			onDelete: 'restrict'
+		}),
+		/** Sales: the promo code typed, if any. A return carries its sale's. */
+		promoCodeId: int('promo_code_id').references((): AnyMySqlColumn => promoCode.id, {
+			onDelete: 'restrict'
+		}),
+		/**
 		 * Adjustments made while selling: the sale this added the missing stock for, when the seller
 		 * had more on the shelf than the system showed.
 		 */
@@ -221,7 +233,8 @@ export const stockDocument = mysqlTable(
 	(table) => [
 		uniqueIndex('stock_document_number_idx').on(table.orgId, table.number),
 		index('stock_document_org_status_idx').on(table.orgId, table.status, table.type),
-		index('stock_document_customer_idx').on(table.customerId)
+		index('stock_document_customer_idx').on(table.customerId),
+		index('stock_document_sales_person_idx').on(table.orgId, table.salesPersonId)
 	]
 );
 

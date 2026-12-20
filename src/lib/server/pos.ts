@@ -28,6 +28,10 @@ import { cents } from '$lib/money';
 import { factorIn, packsOf } from '$lib/server/units';
 import { addMissingStock } from '$lib/server/addedAtSale';
 import { nameOf, notifyHolders } from '$lib/server/notify';
+import { orgHas } from '$lib/server/features';
+import { settingsOf } from '$lib/server/commissions/earn';
+import { saleCredit, saveShares } from '$lib/server/commissions/sale';
+import { promoPrice, type Share } from '$lib/commissions';
 
 type Reader = Pick<typeof db, 'select'>;
 
@@ -214,6 +218,12 @@ export async function checkout(
 		 * The seller may post adjustments: stock they add at this sale needs nobody else to check it.
 		 */
 		stockChecked?: boolean;
+		/** Who gets the credit for the sale. Optional; a promo code can say instead. */
+		salesPersonId?: number | null;
+		/** The promo code typed. Optional: its discount applies, and its person is credited. */
+		promoCode?: string | null;
+		/** A sale shared by several people, when the business allows it. */
+		shares?: Share[] | null;
 	}
 ) {
 	let shift: { id: number | null; branchId: number; locationId: number };
@@ -262,6 +272,17 @@ export async function checkout(
 		buyerName = c.name;
 	}
 
+	// Who sold it, and the promo code used: only while the business uses sales people.
+	const credit = (await orgHas(input.orgId, 'commissions', tx))
+		? await saleCredit(tx, input.orgId, {
+				salesPersonId: input.salesPersonId,
+				promoCode: input.promoCode,
+				shares: input.shares,
+				today: input.today,
+				settings: await settingsOf(input.orgId, tx)
+			})
+		: { salesPersonId: null, promoCodeId: null, discountPercent: null, shares: [] as Share[] };
+
 	// Items, their units, and the prices they should sell at for this customer.
 	const itemIds = [...new Set(lines.map((l) => l.itemId))];
 	const [items, units] = await Promise.all([
@@ -289,7 +310,11 @@ export async function checkout(
 		}
 		if (!(l.unitPrice >= 0)) throw new StockError(m.sales_err_give_price({ name: it.name }));
 		const list = prices.get(`${it.id}:${l.uomId}`) ?? null;
-		const off = discountPercent(list, l.unitPrice);
+		// A promo code's discount is the business's own: only what goes beyond it is the seller's.
+		const off = discountPercent(
+			list === null ? null : promoPrice(list, credit.discountPercent),
+			l.unitPrice
+		);
 		if (list === null && !input.allowDiscount && l.unitPrice === 0) {
 			throw new StockError(m.sales_err_no_price_manager({ name: it.name }));
 		}
@@ -317,9 +342,12 @@ export async function checkout(
 			customerId: input.customerId,
 			shiftId: shift.id,
 			note: input.note || null,
+			salesPersonId: credit.salesPersonId,
+			promoCodeId: credit.promoCodeId,
 			createdBy: input.userId
 		})
 		.$returningId();
+	await saveShares(tx, input.orgId, doc.id, credit.shares);
 
 	for (const l of lines) {
 		const list = prices.get(`${l.itemId}:${l.uomId}`) ?? null;

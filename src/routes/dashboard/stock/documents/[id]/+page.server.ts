@@ -71,6 +71,13 @@ import { paymentActions, paymentSection } from '$lib/server/stock/payment';
 import { customerStatement } from '$lib/server/credit';
 import { documentHeader, lineAdd, lineEdit } from '$lib/schemas/stock';
 import { attempt, attemptForm, flashDone, invalidForm } from '$lib/server/actions';
+import {
+	recreditSale,
+	saleCreditOf,
+	salesPersonOptions,
+	settingsOf
+} from '$lib/server/commissions';
+import { parseShares, saleRecredit } from '$lib/schemas/commissions';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 const lines = childCrud({
@@ -464,12 +471,59 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			? await customerPicker(orgId, locals)
 			: { customers: null, customerForm: undefined }),
 		canDraft: hasPermission(locals, 'stock.draft'),
-		canPost: hasPermission(locals, 'stock.post')
+		canPost: hasPermission(locals, 'stock.post'),
+		seller: await sellerPanel(orgId, doc, locals)
 	};
 };
 
+/**
+ * A sale's (or a customer return's) sales person, shares, promo code and commission, while the
+ * business uses sales people; and whether the viewer may change who sold it.
+ */
+async function sellerPanel(
+	orgId: number,
+	doc: typeof stockDocument.$inferSelect,
+	locals: App.Locals
+) {
+	if (!hasFeature(locals, 'commissions') || doc.status === 'cancelled') return null;
+	const saleId =
+		doc.type === 'issue' ? doc.id : doc.type === 'sales_return' ? doc.returnOfId : null;
+	if (!saleId) return null;
+	const [credit, people, settings] = await Promise.all([
+		saleCreditOf(orgId, saleId),
+		salesPersonOptions(orgId),
+		settingsOf(orgId, db)
+	]);
+	if (!credit) return null;
+	return {
+		...credit,
+		saleId,
+		people,
+		split: settings.split,
+		canChange: doc.type === 'issue' && hasPermission(locals, 'commissions.manage')
+	};
+}
+
 export const actions: Actions = {
 	...childActions({ Line: lines, Cost: costs }, draftOwner),
+
+	/** Who gets the credit for this sale: changed by hand, commission worked out again. */
+	recredit: async (event) => {
+		requirePermission(event.locals, 'commissions.manage');
+		const orgId = orgIdOf(event.locals);
+		const parsed = saleRecredit.safeParse(Object.fromEntries(await event.request.formData()));
+		if (!parsed.success) return fail(400, { refused: m.commission_err_no_person() });
+		return attempt(event, async () => {
+			await db.transaction((tx) =>
+				recreditSale(tx, event, orgId, {
+					saleId: Number(event.params.id),
+					salesPersonId: parsed.data.salesPersonId || null,
+					shares: parseShares(parsed.data.shares)
+				})
+			);
+			return m.commission_recredited();
+		});
+	},
 	...paymentActions,
 
 	editHeader: async (event) => {

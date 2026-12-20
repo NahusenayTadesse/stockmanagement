@@ -7,7 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import { addLocalDays, localToday } from '@nahu/admin-kit/time';
 import {
@@ -49,6 +49,10 @@ import {
 	stockCount,
 	stockCountLine,
 	stockDocument,
+	commissionRule,
+	commissionTier,
+	promoCode,
+	salesPerson,
 	stockDocumentLine,
 	stockMovement,
 	stockReservation,
@@ -73,6 +77,7 @@ import {
 } from '$lib/server/requisitions';
 import { markOrdered, receiptFromOrder } from '$lib/server/purchasing';
 import { createReturn } from '$lib/server/returns';
+import { earnCommission } from '$lib/server/commissions/earn';
 import { submitEinvoice } from '$lib/server/einvoice';
 import { checkout, closeShift, openShift, shiftSummary } from '$lib/server/pos';
 import { priceTable } from '$lib/server/pricing';
@@ -1655,4 +1660,131 @@ export async function openingBalances(tx: Tx, biz: Business) {
 			.set({ openingBalance: opening, openingDate: own[0].occurredOn })
 			.where(eq(paymentMethod.id, method.id));
 	}
+}
+
+/**
+ * A sales team for a demo business: staff (by user key) and brokers from outside, their promo
+ * codes, commission rates and a monthly bonus — then the demo's sales credited to them. Staff
+ * get the sales they recorded themselves; every `brokerEvery`-th of the rest goes to a broker, by
+ * their code. Commission is written the way posting writes it, oldest sale first, then returns.
+ */
+export async function salesTeam(
+	tx: Tx,
+	biz: Business,
+	team: {
+		staff: { user: string; target?: number; code?: string }[];
+		brokers: { name: string; phone: string; code: string; discount?: number; target?: number }[];
+		rules: {
+			person?: string;
+			item?: string;
+			category?: string;
+			basis: 'sale' | 'profit' | 'fixed' | 'none';
+			rate: number;
+		}[];
+		tiers?: { threshold: number; bonusAmount?: number; bonusPercent?: number }[];
+		brokerEvery?: number;
+	}
+) {
+	const people = new Map<string, number>();
+	const byUser = new Map<string, number>();
+	const brokerCodes: { personId: number; codeId: number }[] = [];
+	for (const s of team.staff) {
+		const userId = biz.users.get(s.user)!;
+		const [u] = await tx.select({ name: user.name }).from(user).where(eq(user.id, userId));
+		const [row] = await tx
+			.insert(salesPerson)
+			.values({ orgId: biz.orgId, name: u.name, userId, monthlyTarget: s.target ?? null })
+			.$returningId();
+		people.set(s.user, row.id);
+		byUser.set(userId, row.id);
+		if (s.code) {
+			await tx.insert(promoCode).values({ orgId: biz.orgId, code: s.code, salesPersonId: row.id });
+		}
+	}
+	for (const b of team.brokers) {
+		const [row] = await tx
+			.insert(salesPerson)
+			.values({
+				orgId: biz.orgId,
+				name: b.name,
+				phone: b.phone,
+				monthlyTarget: b.target ?? null,
+				note: 'Broker (ደላላ)'
+			})
+			.$returningId();
+		people.set(b.name, row.id);
+		const [code] = await tx
+			.insert(promoCode)
+			.values({
+				orgId: biz.orgId,
+				code: b.code,
+				salesPersonId: row.id,
+				discountPercent: b.discount ?? null
+			})
+			.$returningId();
+		brokerCodes.push({ personId: row.id, codeId: code.id });
+	}
+	for (const r of team.rules) {
+		await tx.insert(commissionRule).values({
+			orgId: biz.orgId,
+			salesPersonId: r.person ? people.get(r.person)! : null,
+			itemId: r.item ? biz.items.get(r.item)! : null,
+			categoryId: r.category ? biz.categories.get(r.category)! : null,
+			basis: r.basis,
+			rate: r.rate
+		});
+	}
+	for (const t of team.tiers ?? []) {
+		await tx.insert(commissionTier).values({
+			orgId: biz.orgId,
+			threshold: t.threshold,
+			bonusAmount: t.bonusAmount ?? null,
+			bonusPercent: t.bonusPercent ?? null
+		});
+	}
+
+	// The demo's sales, oldest first: the recorder's if they sell, else now and then a broker's.
+	const sales = await tx
+		.select({ id: stockDocument.id, createdBy: stockDocument.createdBy })
+		.from(stockDocument)
+		.where(
+			and(
+				eq(stockDocument.orgId, biz.orgId),
+				eq(stockDocument.type, 'issue'),
+				eq(stockDocument.status, 'posted'),
+				sql`EXISTS (SELECT 1 FROM stock_document_line l WHERE l.document_id = ${stockDocument.id} AND l.unit_price IS NOT NULL)`
+			)
+		)
+		.orderBy(stockDocument.docDate, stockDocument.id);
+	const every = team.brokerEvery ?? 3;
+	let n = 0;
+	for (const s of sales) {
+		n += 1;
+		const broker =
+			brokerCodes.length && n % every === 0 ? brokerCodes[n % brokerCodes.length] : null;
+		const personId = broker?.personId ?? (s.createdBy ? byUser.get(s.createdBy) : undefined);
+		if (!personId) continue;
+		await tx
+			.update(stockDocument)
+			.set({ salesPersonId: personId, promoCodeId: broker?.codeId ?? null })
+			.where(eq(stockDocument.id, s.id));
+		await tx
+			.update(stockDocument)
+			.set({ salesPersonId: personId, promoCodeId: broker?.codeId ?? null })
+			.where(eq(stockDocument.returnOfId, s.id));
+		await earnCommission(tx, { orgId: biz.orgId, documentId: s.id });
+	}
+	const returns = await tx
+		.select({ id: stockDocument.id })
+		.from(stockDocument)
+		.where(
+			and(
+				eq(stockDocument.orgId, biz.orgId),
+				eq(stockDocument.type, 'sales_return'),
+				eq(stockDocument.status, 'posted'),
+				isNotNull(stockDocument.salesPersonId)
+			)
+		)
+		.orderBy(stockDocument.docDate, stockDocument.id);
+	for (const r of returns) await earnCommission(tx, { orgId: biz.orgId, documentId: r.id });
 }

@@ -190,6 +190,20 @@
       "when": 1797103388038,
       "tag": "0026_money_books",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1797758626628,
+      "tag": "0027_commissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1797761310746,
+      "tag": "0028_referrals",
+      "breakpoints": true
     }
   ]
 }

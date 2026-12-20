@@ -30,6 +30,7 @@ import {
 	reorderRules,
 	returnGoods,
 	stockTake,
+	salesTeam,
 	tillShift,
 	type Business,
 	type ItemSpec,
@@ -757,6 +758,8 @@ export async function seedYoni(tx: Tx): Promise<Business> {
 			reserveStock: true,
 			maxDiscountPercent: 5,
 			features: {
+				// Brokers (ደላላ) bring buyers in; they and the cashiers earn a commission.
+				commissions: true,
 				lots: false,
 				requisitions: false,
 				itemTax: false,
@@ -1889,6 +1892,30 @@ export async function seedYoni(tx: Tx): Promise<Business> {
 		{ by: 'cashier', location: BOLE, float: 3000, date: day(0), open: true },
 		[aSale(BOLE, ref), aSale(BOLE, ref), aSale(BOLE, ref)].filter((s): s is TillSale => !!s)
 	);
+
+	// Who sells: the two cashiers, and two brokers who bring buyers in with their codes. Phones pay
+	// a fixed amount each, accessories a percent; a broker's own deal on phones beats everyone's.
+	await salesTeam(tx, biz, {
+		staff: [
+			{ user: 'cashier', target: 400_000, code: 'MAHLET' },
+			{ user: 'megcashier', target: 300_000 }
+		],
+		brokers: [
+			{ name: 'Abel Tesfaye', phone: '+251 912 440 118', code: 'ABEL10', target: 250_000 },
+			{ name: 'Kidist Alemu', phone: '+251 913 772 905', code: 'KIDIST', discount: 2 }
+		],
+		rules: [
+			{ basis: 'sale', rate: 1 },
+			{ category: 'Phones', basis: 'fixed', rate: 300 },
+			{ person: 'Abel Tesfaye', category: 'Phones', basis: 'fixed', rate: 500 },
+			{ category: 'Screen protectors', basis: 'sale', rate: 5 }
+		],
+		tiers: [
+			{ threshold: 200_000, bonusAmount: 1_500 },
+			{ threshold: 400_000, bonusAmount: 4_000 }
+		],
+		brokerEvery: 3
+	});
 
 	return biz;
 }

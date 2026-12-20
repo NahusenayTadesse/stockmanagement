@@ -17,6 +17,7 @@ import { supplier } from './suppliers';
 import { customer } from './customers';
 import { stockDocument } from './stock';
 import { posShift } from './sales';
+import { salesPerson } from './commissions';
 import { deletionFields, lesserFields, orgRef, secureFields } from './fields';
 import {
 	PAYMENT_KINDS,
@@ -168,6 +169,10 @@ export const transactions = mysqlTable(
 		/** The payment (`purpose` reimbursement) that paid the staff member back. */
 		reimbursementId: int('reimbursement_id').references((): AnyMySqlColumn => transactions.id, {
 			onDelete: 'set null'
+		}),
+		/** A commission payout (`purpose` commission): the sales person paid. */
+		salesPersonId: int('sales_person_id').references((): AnyMySqlColumn => salesPerson.id, {
+			onDelete: 'restrict'
 		}),
 		...secureFields
 	},

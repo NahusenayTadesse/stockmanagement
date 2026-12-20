@@ -93,18 +93,28 @@
 		{
 			key: 'expenses',
 			label: m.profit_expenses_and_losses(),
-			value: t.expenses + t.losses,
+			value: t.expenses + t.losses + t.commission,
 			format: 'money',
 			group: 'profit',
 			tone: 'negative',
 			hint:
-				t.losses > 0
-					? m.profit_expenses_hint({
+				t.commission !== 0
+					? m.profit_expenses_commission_hint({
 							expenses: birr(t.expenses),
-							losses: birr(t.losses)
+							losses: birr(t.losses),
+							commission: birr(t.commission)
 						})
-					: undefined,
-			compare: { value: p.expenses + p.losses, label: before, lowerIsBetter: true }
+					: t.losses > 0
+						? m.profit_expenses_hint({
+								expenses: birr(t.expenses),
+								losses: birr(t.losses)
+							})
+						: undefined,
+			compare: {
+				value: p.expenses + p.losses + p.commission,
+				label: before,
+				lowerIsBetter: true
+			}
 		},
 		{
 			key: 'net',
@@ -143,6 +153,14 @@
 				line: m.profit_line_losses(),
 				amount: -t.losses,
 				ofSales: share(t.losses)
+			});
+		}
+		if (t.commission !== 0) {
+			rows.push({
+				key: 'commission',
+				line: m.profit_line_commission(),
+				amount: -t.commission,
+				ofSales: share(t.commission)
 			});
 		}
 		rows.push({

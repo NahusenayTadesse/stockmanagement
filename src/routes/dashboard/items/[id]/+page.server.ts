@@ -7,6 +7,9 @@ import { barcode, category, itemUnit, supplier, uom } from '$lib/server/db/schem
 import { historyOf } from '$lib/server/history';
 import { orgIdOf } from '$lib/server/tenant';
 import { unitOptions } from '$lib/server/options';
+import { hasFeature } from '$lib/server/features';
+import { commissionRules, salesPersonOptions } from '$lib/server/commissions';
+import { commissionActions, commissionForms } from '$lib/server/commissions/actions';
 import { checkBarcode, checkUnit, requireOrgItem } from '$lib/server/items';
 import { productActions, productSection } from './product';
 import { planningActions, planningSection } from './planning';
@@ -96,12 +99,36 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// Minimum and maximum per location, and what is held for proformas and requisitions.
 		...(await planningSection(orgId, it, locals)),
 		canManage: hasPermission(locals, 'items.manage'),
-		history: await historyOf(orgId, 'item', it.id)
+		history: await historyOf(orgId, 'item', it.id),
+		// The commission this item earns, for a business that pays its sales people.
+		commission:
+			hasFeature(locals, 'commissions') && hasPermission(locals, 'commissions.view')
+				? await itemCommission(orgId, it.id, locals)
+				: null
 	};
 };
 
+async function itemCommission(orgId: number, itemId: number, locals: App.Locals) {
+	const [rules, general, people, forms] = await Promise.all([
+		commissionRules(orgId, { itemId }),
+		commissionRules(orgId),
+		salesPersonOptions(orgId),
+		commissionForms()
+	]);
+	return {
+		rules,
+		/** What applies where this item has no rate of its own: everyone's, and its category's. */
+		general: general.filter((r) => r.itemId === null && r.isActive),
+		people,
+		form: forms.rule,
+		canManage: hasPermission(locals, 'commissions.manage')
+	};
+}
+
 export const actions = {
 	...childActions({ Unit: units, Barcode: barcodes }, owner),
+	saveCommissionRule: commissionActions.saveCommissionRule,
+	removeCommissionRule: commissionActions.removeCommissionRule,
 	...productActions,
 	...planningActions
 };

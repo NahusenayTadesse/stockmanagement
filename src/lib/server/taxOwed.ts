@@ -18,7 +18,13 @@ import { recordAudit, type AuditRequest } from '@nahu/admin-kit/server/audit';
 import { WriteRefused } from '@nahu/admin-kit/server/childCrud';
 import { ethiopianRange, formatEthiopianDate, getEthiopianYearMonth } from '@nahu/admin-kit/global';
 import { db } from '$lib/server/db';
-import { customer, paymentMethod, supplier, transactions } from '$lib/server/db/schema';
+import {
+	customer,
+	paymentMethod,
+	salesPerson,
+	supplier,
+	transactions
+} from '$lib/server/db/schema';
 import type { Tx } from '$lib/server/stock/ledger';
 import { checkTransaction } from '$lib/server/transactions';
 import { vatRegisters } from '$lib/server/reports';
@@ -28,32 +34,39 @@ import { m } from '$lib/paraglide/messages.js';
 
 type Reader = Pick<typeof db, 'select'>;
 
-/** Withholding kept back from suppliers and not yet paid on to the tax office, oldest first. */
+/**
+ * Withholding kept back from suppliers (and from commission paid to outsiders) and not yet paid on
+ * to the tax office, oldest first.
+ */
 export async function withholdingOwed(orgId: number, reader: Reader = db) {
-	return reader
-		.select({
-			id: transactions.id,
-			occurredOn: transactions.occurredOn,
-			party: sql<string>`COALESCE(${supplier.name}, ${customer.name}, ${transactions.party}, '—')`,
-			tin: sql<string | null>`COALESCE(${supplier.tin}, ${customer.tin})`,
-			amount: transactions.amount,
-			withheld: transactions.withheld,
-			receipt: transactions.withholdingReceipt
-		})
-		.from(transactions)
-		.leftJoin(supplier, eq(supplier.id, transactions.supplierId))
-		.leftJoin(customer, eq(customer.id, transactions.customerId))
-		.where(
-			and(
-				eq(transactions.orgId, orgId),
-				eq(transactions.direction, 'out'),
-				gt(transactions.withheld, 0),
-				ne(transactions.status, 'void'),
-				isNull(transactions.deletedAt),
-				isNull(transactions.remittanceId)
+	return (
+		reader
+			.select({
+				id: transactions.id,
+				occurredOn: transactions.occurredOn,
+				party: sql<string>`COALESCE(${supplier.name}, ${customer.name}, ${transactions.party}, '—')`,
+				tin: sql<string | null>`COALESCE(${supplier.tin}, ${customer.tin}, ${salesPerson.tin})`,
+				amount: transactions.amount,
+				withheld: transactions.withheld,
+				receipt: transactions.withholdingReceipt
+			})
+			.from(transactions)
+			.leftJoin(supplier, eq(supplier.id, transactions.supplierId))
+			.leftJoin(customer, eq(customer.id, transactions.customerId))
+			// Commission paid to an outsider, with tax kept back from it.
+			.leftJoin(salesPerson, eq(salesPerson.id, transactions.salesPersonId))
+			.where(
+				and(
+					eq(transactions.orgId, orgId),
+					eq(transactions.direction, 'out'),
+					gt(transactions.withheld, 0),
+					ne(transactions.status, 'void'),
+					isNull(transactions.deletedAt),
+					isNull(transactions.remittanceId)
+				)
 			)
-		)
-		.orderBy(asc(transactions.occurredOn), asc(transactions.id));
+			.orderBy(asc(transactions.occurredOn), asc(transactions.id))
+	);
 }
 
 /** An Ethiopian month's key, `2019-04`, for the day it contains. */
