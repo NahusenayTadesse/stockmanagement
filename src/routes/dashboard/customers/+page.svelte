@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rowActionsColumn } from '$lib/rowActions';
 	import { useRowLink } from '$lib/rowLink';
 	import { resolve } from '$app/paths';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -27,9 +28,16 @@
 	type Row = (typeof data.customers)[number];
 	/** Ticked customers, to switch on or off together — for someone who may change them. */
 	let selected = $state<Row[]>([]);
-	const columns = $derived(
-		data.canManage ? [selectColumn<Row>((row) => row.name), ...customerColumns] : customerColumns
-	);
+	const actionsColumn = rowActionsColumn<Row>((row) => ({
+		href: rowLink('customer', row.id) ?? null,
+		editable: data.canManage,
+		name: row.name
+	}));
+	const columns = $derived([
+		...(data.canManage ? [selectColumn<Row>((row) => row.name)] : []),
+		...customerColumns,
+		actionsColumn
+	]);
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally

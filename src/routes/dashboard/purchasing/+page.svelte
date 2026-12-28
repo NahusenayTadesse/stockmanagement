@@ -14,6 +14,7 @@
 	import { createForm } from '@nahu/admin-kit/forms/createForm';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
 	import { orderHeader, PO_BADGE, PO_STATUS_LABELS } from '$lib/schemas/purchasing';
+	import { rowActionsColumn } from '$lib/rowActions';
 	import { dateCell, moneyCell, statusCell } from '$lib/table';
 	import OrderHeaderFields from './OrderHeaderFields.svelte';
 	import { m } from '$lib/paraglide/messages.js';
@@ -67,7 +68,19 @@
 			header: m.common_status(),
 			cell: ({ row }) =>
 				statusCell(PO_BADGE[row.original.status], PO_STATUS_LABELS[row.original.status])
-		}
+		},
+		rowActionsColumn<Row>((row) => {
+			const open = row.status === 'draft' || row.status === 'ordered';
+			return {
+				href: rowLink('purchaseOrder', row.id) ?? null,
+				editable: open && data.canManage,
+				name: row.number ?? m.purchasing_draft_number({ id: row.id }),
+				cancelAction:
+					open && data.canManage && !row.receipts
+						? `/dashboard/purchasing/${row.id}?/cancel`
+						: undefined
+			};
+		})
 	];
 </script>
 

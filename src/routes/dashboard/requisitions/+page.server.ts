@@ -30,6 +30,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		departments,
 		form,
 		canRequest: hasPermission(locals, 'requisitions.request'),
+		canApprove: hasPermission(locals, 'requisitions.approve'),
 		waiting: requisitions.filter((r) => r.status === 'submitted').length,
 		toIssue: requisitions.filter((r) => r.status === 'approved').length
 	};

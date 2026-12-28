@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rowActionsColumn } from '$lib/rowActions';
 	import { useRowLink } from '$lib/rowLink';
 	import { dateCell, longText, moneyCell, NAME_LENGTH, sortable, statusCell } from '$lib/table';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
@@ -66,7 +67,17 @@
 				const status = i.getValue() as string;
 				return statusCell(STATUS_COLOUR[status], QUOTE_STATUS_LABELS[status] ?? status);
 			}
-		}
+		},
+		rowActionsColumn<Row>((row) => {
+			const open = ['draft', 'sent', 'accepted'].includes(row.status);
+			return {
+				href: rowLink('quote', row.id) ?? null,
+				editable: open && data.canManage,
+				name: row.number ?? m.sales_draft_number({ id: row.id }),
+				cancelAction:
+					open && data.canManage ? `/dashboard/sales/quotes/${row.id}?/cancel` : undefined
+			};
+		})
 	];
 </script>
 

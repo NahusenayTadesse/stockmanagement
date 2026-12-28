@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rowActionsColumn } from '$lib/rowActions';
 	import { useRowLink } from '$lib/rowLink';
 	import { m } from '$lib/paraglide/messages.js';
 	import { labels } from '$lib/format';
@@ -80,7 +81,17 @@
 			cell: ({ row }) =>
 				statusCell(STATUS_WORD[row.original.status], STATUS_LABELS[row.original.status])
 		},
-		textColumn('openedBy', m.stock_opened_by)
+		textColumn('openedBy', m.stock_opened_by),
+		rowActionsColumn<Row>((row) => ({
+			href: rowLink('count', row.id) ?? null,
+			editable: row.status === 'open' && data.canCount,
+			name: m.stock_count_number({ id: row.id }),
+			cancelAction:
+				row.status === 'open' && data.canCount
+					? `/dashboard/stock/counts/${row.id}?/cancel`
+					: undefined,
+			cancelLabel: m.stock_cancel_count()
+		}))
 	];
 </script>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rowActionsColumn } from '$lib/rowActions';
 	import { useRowLink } from '$lib/rowLink';
 	import Plus from '@lucide/svelte/icons/plus';
 	import DataTable from '@nahu/admin-kit/components/Table/data-table.svelte';
@@ -27,11 +28,16 @@
 	/** Ticked suppliers, to switch on or off together — for someone who may change them. */
 	let selected = $state<Row[]>([]);
 	let open = $state(false);
-	const columns = $derived(
-		data.canManage
-			? [selectColumn<Row>((row) => row.name), ...supplierColumns()]
-			: supplierColumns()
-	);
+	const actionsColumn = rowActionsColumn<Row>((row) => ({
+		href: rowLink('supplier', row.id) ?? null,
+		editable: data.canManage,
+		name: row.name
+	}));
+	const columns = $derived([
+		...(data.canManage ? [selectColumn<Row>((row) => row.name)] : []),
+		...supplierColumns(),
+		actionsColumn
+	]);
 
 	// svelte-ignore state_referenced_locally
 	const { form, errors, enhance, delayed, allErrors } = createForm(data.form, supplierSchema, {

@@ -309,5 +309,12 @@
 	"history_f_category": "ምድብ",
 	"history_f_sale_price": "የመሸጫ ዋጋ",
 	"history_f_credit_limit": "የዱቤ ጣሪያ",
-	"history_f_credit_days": "የመክፈያ ቀናት"
+	"history_f_credit_days": "የመክፈያ ቀናት",
+	"row_edit": "አርም",
+	"row_open": "ክፈት",
+	"row_cancel": "ሰርዝ",
+	"row_cancel_title": "{name} ይሰረዝ?",
+	"row_cancel_desc": "ቁጥሮች ክፍተት እንዳይኖራቸው እንደ ተሰረዘ ይቀመጣል። ክምችት እና ገንዘብ አይለወጡም።",
+	"row_cancel_confirm": "አዎ፣ ይሰረዝ",
+	"row_keep": "ይቆይ"
 }

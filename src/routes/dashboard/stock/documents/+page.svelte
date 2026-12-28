@@ -17,6 +17,7 @@
 	import BulkActions from '$lib/components/BulkActions.svelte';
 	import type { BulkAction } from '$lib/bulk';
 	import Ban from '@lucide/svelte/icons/ban';
+	import { rowActionsColumn } from '$lib/rowActions';
 
 	let { data } = $props();
 	const rowLink = useRowLink();
@@ -25,11 +26,21 @@
 	type Row = (typeof data.documents)[number];
 	/** Ticked documents: drafts among them can be cancelled together, by someone who may post. */
 	let selected = $state<Row[]>([]);
-	const columns = $derived(
-		data.canCancel
-			? [selectColumn<Row>((row) => row.number ?? `#${row.id}`), ...documentColumns]
-			: documentColumns
-	);
+	const actionsColumn = rowActionsColumn<Row>((row) => {
+		const draft = row.status === 'draft';
+		return {
+			href: rowLink('document', row.id) ?? null,
+			editable: draft && data.canDraft,
+			name: row.number ?? `#${row.id}`,
+			cancelAction:
+				draft && data.canCancel ? `/dashboard/stock/documents/${row.id}?/cancel` : undefined
+		};
+	});
+	const columns = $derived([
+		...(data.canCancel ? [selectColumn<Row>((row) => row.number ?? `#${row.id}`)] : []),
+		...documentColumns,
+		actionsColumn
+	]);
 	const bulkActions = $derived<BulkAction<Row>[]>([
 		{
 			action: '?/bulkCancel',

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rowActionsColumn } from '$lib/rowActions';
 	import { useRowLink } from '$lib/rowLink';
 	import { ethiopianDay } from '$lib/format';
 	import DatePresets from '$lib/components/filters/DatePresets.svelte';
@@ -29,6 +30,13 @@
 
 	let { data } = $props();
 	const rowLink = useRowLink();
+	type TxRow = (typeof data.rows)[number];
+	/** Edit, and where to take it back: the transaction's page asks why before voiding. */
+	const txActions = rowActionsColumn<TxRow>((row) => ({
+		href: rowLink('transaction', row.id) ?? null,
+		editable: data.canManage && row.status !== 'void',
+		name: `#${row.id}`
+	}));
 	let open = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -250,7 +258,7 @@
 
 	<DataTable
 		data={data.rows}
-		{columns}
+		columns={[...columns, txActions]}
 		variant="list"
 		fileName={m.sales_tx_file_range({ from: f.from, to: f.to })}
 		facetKeys={['status', 'method', 'purpose']}

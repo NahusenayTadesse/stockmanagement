@@ -309,5 +309,12 @@
 	"history_f_category": "Category",
 	"history_f_sale_price": "Sale price",
 	"history_f_credit_limit": "Credit limit",
-	"history_f_credit_days": "Days to pay"
+	"history_f_credit_days": "Days to pay",
+	"row_edit": "Edit",
+	"row_open": "Open",
+	"row_cancel": "Cancel",
+	"row_cancel_title": "Cancel {name}?",
+	"row_cancel_desc": "It stays on record as cancelled, so numbers have no gaps. Stock and money are not changed.",
+	"row_cancel_confirm": "Yes, cancel it",
+	"row_keep": "Keep it"
 }

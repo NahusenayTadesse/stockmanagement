@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useRowLink } from '$lib/rowLink';
+	import { rowActionsColumn } from '$lib/rowActions';
 	import { dateCell, longText, NAME_LENGTH, statusCell, textColumn } from '$lib/table';
 	import Plus from '@lucide/svelte/icons/plus';
 	import type { ColumnDef } from '@tanstack/table-core';
@@ -80,7 +81,20 @@
 					REQUISITION_BADGE[row.original.status],
 					REQUISITION_STATUS_LABELS[row.original.status]
 				)
-		}
+		},
+		rowActionsColumn<Row>((row) => {
+			const open =
+				row.status === 'draft' || row.status === 'submitted' || row.status === 'approved';
+			return {
+				href: rowLink('requisition', row.id) ?? null,
+				editable: open && (data.canRequest || data.canApprove),
+				name: row.number ?? m.purchasing_draft_number({ id: row.id }),
+				cancelAction:
+					open && (data.canRequest || data.canApprove)
+						? `/dashboard/requisitions/${row.id}?/cancel`
+						: undefined
+			};
+		})
 	];
 </script>
 
