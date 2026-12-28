@@ -4,10 +4,10 @@
  * better-auth's own hasher. So a seeded business is exactly what one typed in by hand would be —
  * balances, lots, serials, average costs and document numbers included.
  */
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import { addLocalDays, localToday } from '@nahu/admin-kit/time';
 import {
@@ -30,6 +30,7 @@ import {
 	organization,
 	paymentMethod,
 	posCart,
+	posCheckout,
 	posShift,
 	priceList,
 	priceListItem,
@@ -49,6 +50,7 @@ import {
 	stockCount,
 	stockCountLine,
 	stockDocument,
+	commissionEntry,
 	commissionRule,
 	commissionTier,
 	promoCode,
@@ -78,6 +80,7 @@ import {
 import { markOrdered, receiptFromOrder } from '$lib/server/purchasing';
 import { createReturn } from '$lib/server/returns';
 import { earnCommission } from '$lib/server/commissions/earn';
+import { promoPrice } from '$lib/commissions';
 import { submitEinvoice } from '$lib/server/einvoice';
 import { checkout, closeShift, openShift, shiftSummary } from '$lib/server/pos';
 import { priceTable } from '$lib/server/pricing';
@@ -89,6 +92,56 @@ import type { DocumentType, LANDED_COST_KINDS } from '$lib/constants';
 
 /** Every seeded account signs in with this. */
 export const PASSWORD = 'Secret123!';
+
+/** Readable but not guessable: Bole-Falcon-4821. */
+const WORDS = [
+	'Amber',
+	'Bole',
+	'Cedar',
+	'Coral',
+	'Delta',
+	'Ember',
+	'Falcon',
+	'Garnet',
+	'Harbor',
+	'Indigo',
+	'Jasper',
+	'Lotus',
+	'Maple',
+	'Nile',
+	'Onyx',
+	'Piassa',
+	'Quartz',
+	'Raven',
+	'Sable',
+	'Tana',
+	'Topaz',
+	'Violet',
+	'Willow',
+	'Zebra',
+	'Summit',
+	'Copper',
+	'Meadow',
+	'Silver'
+];
+export function makePassword() {
+	const a = WORDS[randomInt(WORDS.length)];
+	let b = WORDS[randomInt(WORDS.length)];
+	while (b === a) b = WORDS[randomInt(WORDS.length)];
+	return `${a}-${b}-${randomInt(1000, 10000)}`;
+}
+
+/** The same "random" sales on every run, so the demo reads the same each time it is rebuilt. */
+export function seeded(seed: number) {
+	let s = seed >>> 0;
+	return () => {
+		s = (s + 0x6d2b79f5) >>> 0;
+		let t = s;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
 
 /** A day relative to today, so expiry dates stay meaningful whenever the seed is run. */
 export const day = (offset: number) => addLocalDays(localToday(), offset);
@@ -186,6 +239,7 @@ export async function removeBusiness(tx: Tx, ownerEmail: string) {
 			quoteLine,
 			quote,
 			posCart,
+			posCheckout,
 			priceListItem,
 			serialUnit,
 			lot,
@@ -1303,7 +1357,14 @@ function itemId(biz: Business, sku: string) {
 type CartSpec = { sku: string; qty: number; unit?: string; price?: number; serials?: string[] };
 
 /** Lines priced as the till would price them for this customer, and what they come to. */
-async function priced(tx: Tx, biz: Business, lines: CartSpec[], customerId: number | null) {
+async function priced(
+	tx: Tx,
+	biz: Business,
+	lines: CartSpec[],
+	customerId: number | null,
+	/** A promo code's discount, in percent: taken off the price, as the sale screen does. */
+	discount: number | null = null
+) {
 	const [c] = customerId
 		? await tx
 				.select({ priceListId: customer.priceListId })
@@ -1318,7 +1379,7 @@ async function priced(tx: Tx, biz: Business, lines: CartSpec[], customerId: numb
 	const out = lines.map((l) => {
 		const it = items.find((i) => i.id === itemId(biz, l.sku))!;
 		const uomId = l.unit ? unitId(biz, l.unit) : it.baseUomId;
-		const unitPrice = l.price ?? table.get(`${it.id}:${uomId}`) ?? 0;
+		const unitPrice = l.price ?? promoPrice(table.get(`${it.id}:${uomId}`) ?? 0, discount);
 		gross += lineAmounts(
 			l.qty,
 			unitPrice,
@@ -1347,7 +1408,76 @@ export type TillSale = {
 	 * a customer hands over notes); leave the rest unpaid with a customer to put it on account.
 	 */
 	pay: { method: string; amount?: number; rest?: boolean; reference?: string }[];
+	/** Who sold it, by their sales person id (see `addSalesTeam`). */
+	salesPersonId?: number;
+	/** The promo code given: its discount comes off and its owner is credited. */
+	promoCode?: string;
+	note?: string;
 };
+
+/** One sale through the till's own checkout: in a shift, or from a location without the till. */
+async function ringUp(
+	tx: Tx,
+	biz: Business,
+	head: { userId: string; date: string; shiftId?: number; locationId?: number },
+	sale: TillSale
+) {
+	const buyerId = sale.customer ? customerId(biz, sale.customer) : null;
+	let discount: number | null = null;
+	if (sale.promoCode) {
+		const [code] = await tx
+			.select({ discount: promoCode.discountPercent })
+			.from(promoCode)
+			.where(and(eq(promoCode.orgId, biz.orgId), eq(promoCode.code, sale.promoCode)));
+		if (!code) throw new Error(`${biz.name}: no promo code ${sale.promoCode}`);
+		discount = code.discount;
+	}
+	const { lines, gross } = await priced(tx, biz, sale.lines, buyerId, discount);
+	let left = gross;
+	const payments = [];
+	for (const p of sale.pay) {
+		const id = await methodId(tx, biz, p.method);
+		let amount = p.amount ?? 0;
+		if (p.rest) amount = p.method === 'Cash' ? Math.ceil(left / 100) * 100 : left;
+		left = Math.max(0, Math.round((left - amount) * 100) / 100);
+		payments.push({ methodId: id, amount, reference: p.reference });
+	}
+	return checkout(tx, {
+		orgId: biz.orgId,
+		userId: head.userId,
+		shiftId: head.shiftId,
+		locationId: head.locationId,
+		customerId: buyerId,
+		lines,
+		payments,
+		note: sale.note,
+		today: head.date,
+		// The seed stands in for a manager.
+		allowOverLimit: true,
+		allowDiscount: true,
+		maxDiscountPercent: null,
+		salesPersonId: sale.salesPersonId,
+		promoCode: sale.promoCode
+	});
+}
+
+/** A sale recorded without the till (Sales → Record a sale), out of `location`. */
+export async function recordSale(
+	tx: Tx,
+	biz: Business,
+	head: { by: string; location: string; date: string },
+	sale: TillSale
+) {
+	const locationId = biz.locations.get(head.location);
+	if (!locationId) throw new Error(`${biz.name}: unknown location ${head.location}`);
+	const result = await ringUp(
+		tx,
+		biz,
+		{ userId: biz.users.get(head.by)!, date: head.date, locationId },
+		sale
+	);
+	return result.documentId;
+}
 
 /**
  * A till shift, rung up through the till's own checkout: opened with a float, its sales, and —
@@ -1380,32 +1510,7 @@ export async function tillShift(
 		.set({ openedAt: new Date(`${head.date}T08:30:00+03:00`) })
 		.where(eq(posShift.id, shiftId));
 
-	for (const sale of sales) {
-		const buyerId = sale.customer ? customerId(biz, sale.customer) : null;
-		const { lines, gross } = await priced(tx, biz, sale.lines, buyerId);
-		let left = gross;
-		const payments = [];
-		for (const p of sale.pay) {
-			const id = await methodId(tx, biz, p.method);
-			let amount = p.amount ?? 0;
-			if (p.rest) amount = p.method === 'Cash' ? Math.ceil(left / 100) * 100 : left;
-			left = Math.max(0, Math.round((left - amount) * 100) / 100);
-			payments.push({ methodId: id, amount, reference: p.reference });
-		}
-		await checkout(tx, {
-			orgId: biz.orgId,
-			userId,
-			shiftId,
-			customerId: buyerId,
-			lines,
-			payments,
-			today: head.date,
-			// The seed stands in for a manager.
-			allowOverLimit: true,
-			allowDiscount: true,
-			maxDiscountPercent: null
-		});
-	}
+	for (const sale of sales) await ringUp(tx, biz, { userId, date: head.date, shiftId }, sale);
 
 	if (!head.open) {
 		const [row] = await tx.select().from(posShift).where(eq(posShift.id, shiftId));
@@ -1662,29 +1767,49 @@ export async function openingBalances(tx: Tx, biz: Business) {
 	}
 }
 
+export type TeamSpec = {
+	staff: { user: string; target?: number; code?: string }[];
+	brokers: {
+		name: string;
+		phone: string;
+		code: string;
+		discount?: number;
+		target?: number;
+		note?: string;
+		tin?: string;
+	}[];
+	/** Customers who send friends: their code, and the discount it gives. */
+	referrers?: { customer: string; code: string; discount?: number }[];
+	/** Codes of their own: a discount only, or one tied to someone (`person`: a staff key or broker name). */
+	codes?: {
+		code: string;
+		discount?: number;
+		person?: string;
+		validFrom?: string;
+		validTo?: string;
+		maxUses?: number;
+		note?: string;
+	}[];
+	rules: {
+		person?: string;
+		item?: string;
+		category?: string;
+		basis: 'sale' | 'profit' | 'fixed' | 'none';
+		rate: number;
+		validFrom?: string;
+		validTo?: string;
+		note?: string;
+	}[];
+	tiers?: { threshold: number; bonusAmount?: number; bonusPercent?: number; person?: string }[];
+	brokerEvery?: number;
+};
+
 /**
- * A sales team for a demo business: staff (by user key) and brokers from outside, their promo
- * codes, commission rates and a monthly bonus — then the demo's sales credited to them. Staff
- * get the sales they recorded themselves; every `brokerEvery`-th of the rest goes to a broker, by
- * their code. Commission is written the way posting writes it, oldest sale first, then returns.
+ * Sales people (staff by user key, brokers and referring customers), their promo codes, commission
+ * rules and monthly bonuses. Returns each one's id by staff key, broker name or customer name, for
+ * sales rung up afterwards to name them; such sales earn as they post.
  */
-export async function salesTeam(
-	tx: Tx,
-	biz: Business,
-	team: {
-		staff: { user: string; target?: number; code?: string }[];
-		brokers: { name: string; phone: string; code: string; discount?: number; target?: number }[];
-		rules: {
-			person?: string;
-			item?: string;
-			category?: string;
-			basis: 'sale' | 'profit' | 'fixed' | 'none';
-			rate: number;
-		}[];
-		tiers?: { threshold: number; bonusAmount?: number; bonusPercent?: number }[];
-		brokerEvery?: number;
-	}
-) {
+export async function addSalesTeam(tx: Tx, biz: Business, team: Omit<TeamSpec, 'brokerEvery'>) {
 	const people = new Map<string, number>();
 	const byUser = new Map<string, number>();
 	const brokerCodes: { personId: number; codeId: number }[] = [];
@@ -1708,8 +1833,9 @@ export async function salesTeam(
 				orgId: biz.orgId,
 				name: b.name,
 				phone: b.phone,
+				tin: b.tin ?? null,
 				monthlyTarget: b.target ?? null,
-				note: 'Broker (ደላላ)'
+				note: b.note ?? 'Broker (ደላላ)'
 			})
 			.$returningId();
 		people.set(b.name, row.id);
@@ -1724,24 +1850,130 @@ export async function salesTeam(
 			.$returningId();
 		brokerCodes.push({ personId: row.id, codeId: code.id });
 	}
+	for (const r of team.referrers ?? []) {
+		const id = customerId(biz, r.customer);
+		const [c] = await tx
+			.select({ name: customer.name, phone: customer.phone })
+			.from(customer)
+			.where(eq(customer.id, id));
+		const [row] = await tx
+			.insert(salesPerson)
+			.values({ orgId: biz.orgId, name: c.name, phone: c.phone, customerId: id, note: 'Referral' })
+			.$returningId();
+		people.set(r.customer, row.id);
+		await tx.insert(promoCode).values({
+			orgId: biz.orgId,
+			code: r.code,
+			salesPersonId: row.id,
+			discountPercent: r.discount ?? null
+		});
+	}
+	for (const c of team.codes ?? []) {
+		await tx.insert(promoCode).values({
+			orgId: biz.orgId,
+			code: c.code,
+			salesPersonId: c.person ? people.get(c.person)! : null,
+			discountPercent: c.discount ?? null,
+			validFrom: c.validFrom ?? null,
+			validTo: c.validTo ?? null,
+			maxUses: c.maxUses ?? null,
+			note: c.note ?? null
+		});
+	}
 	for (const r of team.rules) {
 		await tx.insert(commissionRule).values({
 			orgId: biz.orgId,
 			salesPersonId: r.person ? people.get(r.person)! : null,
-			itemId: r.item ? biz.items.get(r.item)! : null,
+			itemId: r.item ? itemId(biz, r.item) : null,
 			categoryId: r.category ? biz.categories.get(r.category)! : null,
 			basis: r.basis,
-			rate: r.rate
+			rate: r.rate,
+			validFrom: r.validFrom ?? null,
+			validTo: r.validTo ?? null,
+			note: r.note ?? null
 		});
 	}
 	for (const t of team.tiers ?? []) {
 		await tx.insert(commissionTier).values({
 			orgId: biz.orgId,
+			salesPersonId: t.person ? people.get(t.person)! : null,
 			threshold: t.threshold,
 			bonusAmount: t.bonusAmount ?? null,
 			bonusPercent: t.bonusPercent ?? null
 		});
 	}
+	return { people, byUser, brokerCodes };
+}
+
+/**
+ * Pays a sales person what they earned up to `upTo`, as Commission → Pay does: one payment,
+ * marked on every entry it covers.
+ */
+export async function payCommissionSeed(
+	tx: Tx,
+	biz: Business,
+	p: {
+		personId: number;
+		upTo: string;
+		date: string;
+		method: string;
+		by: string;
+		reference?: string;
+	}
+) {
+	const open = await tx
+		.select({ id: commissionEntry.id, amount: commissionEntry.amount })
+		.from(commissionEntry)
+		.where(
+			and(
+				eq(commissionEntry.orgId, biz.orgId),
+				eq(commissionEntry.salesPersonId, p.personId),
+				isNull(commissionEntry.payoutId),
+				lte(commissionEntry.earnedOn, p.upTo)
+			)
+		);
+	const total = Math.round(open.reduce((s, e) => s + Number(e.amount), 0) * 100) / 100;
+	if (!(total > 0)) return null;
+	const [person] = await tx
+		.select({ name: salesPerson.name })
+		.from(salesPerson)
+		.where(eq(salesPerson.id, p.personId));
+	const [row] = await tx
+		.insert(transactions)
+		.values({
+			orgId: biz.orgId,
+			direction: 'out',
+			amount: total,
+			occurredOn: p.date,
+			paymentMethodId: await methodId(tx, biz, p.method),
+			purpose: 'commission',
+			party: person.name,
+			reference: p.reference ?? null,
+			description: `Commission on ${open.length} sale lines`,
+			salesPersonId: p.personId,
+			createdBy: biz.users.get(p.by)!
+		})
+		.$returningId();
+	await tx
+		.update(commissionEntry)
+		.set({ payoutId: row.id })
+		.where(
+			inArray(
+				commissionEntry.id,
+				open.map((e) => e.id)
+			)
+		);
+	return row.id;
+}
+
+/**
+ * A sales team for a demo business: staff (by user key) and brokers from outside, their promo
+ * codes, commission rates and a monthly bonus — then the demo's sales credited to them. Staff
+ * get the sales they recorded themselves; every `brokerEvery`-th of the rest goes to a broker, by
+ * their code. Commission is written the way posting writes it, oldest sale first, then returns.
+ */
+export async function salesTeam(tx: Tx, biz: Business, team: TeamSpec) {
+	const { byUser, brokerCodes } = await addSalesTeam(tx, biz, team);
 
 	// The demo's sales, oldest first: the recorder's if they sell, else now and then a broker's.
 	const sales = await tx

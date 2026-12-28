@@ -49,7 +49,9 @@ export const FEATURE = {
 	storage: 'storage',
 	weights: 'weights',
 	supplies: 'supplies',
-	secondName: 'secondName'
+	secondName: 'secondName',
+	quick: 'quick',
+	wholesale: 'wholesale'
 } as const;
 
 export type FeatureId = (typeof FEATURE)[keyof typeof FEATURE];
@@ -149,6 +151,26 @@ export const FEATURES: Feature[] = [
 		() => m.features_pos_desc(),
 		() => m.features_pos_hides(),
 		['sales']
+	),
+	// Off until a business asks for it: a small shop picks it, a business with a full till has no
+	// use for a second, simpler way of selling.
+	feature(
+		'quick',
+		selling,
+		() => m.features_quick(),
+		() => m.features_quick_desc(),
+		() => m.features_quick_hides(),
+		['sales'],
+		false
+	),
+	feature(
+		'wholesale',
+		selling,
+		() => m.features_wholesale(),
+		() => m.features_wholesale_desc(),
+		() => m.features_wholesale_hides(),
+		['quick'],
+		false
 	),
 	feature(
 		'shifts',
@@ -341,6 +363,17 @@ export const FEATURES: Feature[] = [
  * questions, so most owners only check them and go on. "Something else" fills in nothing.
  */
 const PRESETS = {
+	simple: {
+		sell: ['quick'],
+		customers: [],
+		goods: [],
+		details: [],
+		places: 'one',
+		buying: 'simple',
+		// Where the bank receipts kept at a sale, and what came in by each bank, are read.
+		money: ['book'],
+		team: []
+	},
 	phones: {
 		sell: ['counter'],
 		customers: ['named', 'credit'],
@@ -417,6 +450,7 @@ const PRESETS = {
 type PresetId = keyof typeof PRESETS;
 
 const PRESET_LABELS: Record<PresetId, () => string> = {
+	simple: () => m.features_preset_simple(),
 	phones: () => m.features_preset_phones(),
 	pharmacy: () => m.features_preset_pharmacy(),
 	hardware: () => m.features_preset_hardware(),
@@ -495,6 +529,13 @@ export const QUESTIONS: FeatureQuestion[] = [
 				['sales'],
 				() => m.features_q_sell_counter_hint()
 			),
+			option(
+				'quick',
+				() => m.features_q_sell_quick(),
+				['quick'],
+				() => m.features_q_sell_quick_hint()
+			),
+			option('wholesale', () => m.features_q_sell_wholesale(), ['wholesale']),
 			option('till', () => m.features_q_sell_till(), ['pos', 'barcodes']),
 			option('shifts', () => m.features_q_sell_shifts(), ['pos', 'shifts']),
 			option('quotes', () => m.features_q_sell_quotes(), ['quotes']),

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RemoveSale from '$lib/components/sales/RemoveSale.svelte';
 	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { page } from '$app/state';
@@ -400,6 +401,15 @@
 						{type === 'issue' ? m.common_doc_sales_return() : m.common_doc_purchase_return()}
 					</Button>
 				</ActionForm>
+			{/if}
+
+			{#if data.canRemove}
+				<RemoveSale saleId={doc.id} size="default" />
+			{/if}
+			{#if data.removed}
+				<span class="rounded-md border border-destructive px-2 py-1 text-sm text-destructive"
+					>{m.sale_removed_tag()}</span
+				>
 			{/if}
 
 			{#if doc.status === 'posted' || doc.status === 'in_transit'}

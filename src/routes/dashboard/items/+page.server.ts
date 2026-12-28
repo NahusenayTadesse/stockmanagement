@@ -7,8 +7,10 @@ import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { supplierSchema } from '$lib/schemas/suppliers';
 import { checkItem, keepHiddenFields, newItemDefaults } from '$lib/server/items';
+import { quickPlaces } from '$lib/server/quick';
+import { hasFeature } from '$lib/server/features';
 import { db } from '$lib/server/db';
-import { stockBalance, uom } from '$lib/server/db/schema';
+import { organization, stockBalance, uom } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
 import { itemAdd, itemEdit } from '$lib/schemas/items';
 import { setFlash } from 'sveltekit-flash-message/server';
@@ -33,8 +35,8 @@ const crud = orgCrud({
 
 export const load: PageServerLoad = async (event) => {
 	const orgId = orgIdOf(event.locals);
-	const [page, categoryList, unitList, totals, symbols, supplierList, defaults] = await Promise.all(
-		[
+	const [page, categoryList, unitList, totals, symbols, supplierList, defaults, [org]] =
+		await Promise.all([
 			crud.load(event),
 			categoryOptions(orgId),
 			unitOptions(orgId),
@@ -45,9 +47,12 @@ export const load: PageServerLoad = async (event) => {
 				.groupBy(stockBalance.itemId),
 			db.select({ id: uom.id, symbol: uom.symbol }).from(uom).where(eq(uom.orgId, orgId)),
 			supplierOptions(orgId),
-			newItemDefaults(orgId, event.locals.features)
-		]
-	);
+			newItemDefaults(orgId, event.locals.features),
+			db
+				.select({ vatRegistered: organization.vatRegistered })
+				.from(organization)
+				.where(eq(organization.id, orgId))
+		]);
 	// A new item starts in the usual unit, with the tracking the business chose already ticked.
 	Object.assign(page.addForm.data, defaults);
 	const suppliers = new Map(supplierList.map((s) => [s.value, s.name]));
@@ -91,6 +96,14 @@ export const load: PageServerLoad = async (event) => {
 			? await superValidate(zod4(supplierSchema))
 			: undefined,
 		canManage: hasPermission(event.locals, 'items.manage'),
+		// Prices are before VAT only for a business that charges it: otherwise it is just the price.
+		vatRegistered: Boolean(org?.vatRegistered),
+		// A business on the Quick store adds items the short way: name, prices and how many.
+		simpleAdd: hasFeature(event.locals, 'quick'),
+		places: (await quickPlaces(event.locals)).map((p) => ({
+			value: Number(p.value),
+			name: p.name
+		})),
 		withoutBarcode: await itemsWithoutBarcode(orgId)
 	};
 };

@@ -16,6 +16,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			// Registered by the Quick store page only, not by every visitor to the site.
+			serviceWorker: { register: false },
 			typescript: {
 				config: (config) => {
 					config.include.push('../drizzle.config.ts', '../scripts/**/*.ts');

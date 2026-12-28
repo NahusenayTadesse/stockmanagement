@@ -9,6 +9,8 @@ import { datePresets } from '$lib/server/transactions';
 import { lineNetSql, lineTotSql, lineVatSql } from '$lib/server/tax';
 import { hasFeature } from '$lib/server/features';
 import { warrantyLineCount } from '$lib/server/warranty';
+import { mayRemoveSale, removedSale } from '$lib/server/saleRemoval';
+import { hasPermission } from '@nahu/admin-kit/server/permissions';
 import { m } from '$lib/paraglide/messages.js';
 import type { PageServerLoad } from './$types';
 
@@ -60,6 +62,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			total,
 			paid,
 			priced,
+			removed: removedSale(stockDocument.id),
 			fsNumber: stockDocument.fiscalReceiptNumber,
 			einvoiceStatus: stockDocument.einvoiceStatus,
 			// Lines with a warranty: the sale can print a certificate.
@@ -95,6 +98,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					: r.quoteId
 						? m.sales_channel_proforma()
 						: m.sales_channel_office(),
+				removed: Boolean(Number(r.removed)),
+				mayRemove:
+					r.type === 'issue' &&
+					r.status === 'posted' &&
+					!Number(r.removed) &&
+					mayRemoveSale(locals),
 				total: sign * t,
 				paid: sign * p,
 				balance: r.status === 'posted' ? sign * Math.max(0, Math.round((t - p) * 100) / 100) : 0
@@ -102,6 +111,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		});
 	const posted = sales.filter((s) => s.status === 'posted');
 	return {
+		canDraft: hasPermission(locals, 'stock.draft'),
+		canCancel: hasPermission(locals, 'stock.post'),
 		sales,
 		filters: { from, to },
 		presets: datePresets(today),

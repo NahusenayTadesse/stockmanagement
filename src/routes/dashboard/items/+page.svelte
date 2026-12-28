@@ -19,6 +19,8 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import PageHeader from '@nahu/admin-kit/components/PageHeader.svelte';
+	import Plus from '@lucide/svelte/icons/plus';
+	import SimpleItemAdd from '$lib/components/items/SimpleItemAdd.svelte';
 
 	let { data } = $props();
 	const rowLink = useRowLink();
@@ -31,6 +33,7 @@
 	let newCategory = $state<NewCategory>();
 	let newUnit = $state<NewUnit>();
 	let newSupplier = $state<NewSupplier>();
+	let adding = $state(false);
 	const canAddCategory = $derived(kit.canOpen('/dashboard/admin-panel/categories'));
 	const canAddUnit = $derived(kit.canOpen('/dashboard/admin-panel/units'));
 	const canAddSupplier = $derived(Boolean(data.canManage && data.supplierForm));
@@ -55,7 +58,13 @@
 		(
 			[
 				{ name: 'name', label: m.common_name(), type: 'text' },
-				{ name: 'salePrice', label: m.stock_f_sale_price(), type: 'money', required: false },
+				{
+					name: 'salePrice',
+					// "Before VAT" only for a business that charges it; for the rest it is just the price.
+					label: data.vatRegistered ? m.stock_f_sale_price_vat() : m.stock_f_sale_price(),
+					type: 'money',
+					required: false
+				},
 				{
 					name: 'baseUomId',
 					label: m.stock_f_counted_in(),
@@ -221,6 +230,12 @@
 		description={m.stock_items_intro()}
 	>
 		{#snippet actions()}
+			{#if data.canManage && data.simpleAdd}
+				<Button size="lg" class="h-11 px-5 text-base" onclick={() => (adding = true)}>
+					<Plus class="size-5" />
+					{m.quick_add_item()}
+				</Button>
+			{/if}
 			{#if kit.canOpen('/dashboard/items/labels')}
 				<Button
 					variant="outline"
@@ -245,9 +260,24 @@
 	{#if canAddCategory}<NewCategory bind:this={newCategory} />{/if}
 	{#if canAddUnit}<NewUnit bind:this={newUnit} />{/if}
 	{#if canAddSupplier}<NewSupplier bind:this={newSupplier} />{/if}
-	<div data-tour="items-list">
+	{#if data.simpleAdd && data.canManage}
+		<SimpleItemAdd
+			bind:open={adding}
+			units={data.unitList}
+			places={data.places}
+			defaultUnit={Number(data.addForm.data.baseUomId) || undefined}
+		/>
+	{/if}
+	<div data-tour="items-list" class:simple-add={data.simpleAdd && data.canManage}>
 		<LookupSection
-			config={{ entity: m.stock_item(), plural: m.common_items(), fields, extraColumns }}
+			config={{
+				entity: m.stock_item(),
+				plural: m.common_items(),
+				fields,
+				extraColumns,
+				// The short add dialog above replaces the kit's, for a business on the Quick store.
+				fixedRows: data.simpleAdd && data.canManage
+			}}
 			{rows}
 			addForm={data.addForm}
 			editForm={data.editForm}
@@ -277,3 +307,10 @@
 		</LookupSection>
 	</div>
 </div>
+
+<style>
+	/* The kit's own "Add Item" button, replaced by the short dialog in the header. */
+	.simple-add > :global(div > [data-slot='dialog-trigger']:first-child) {
+		display: none;
+	}
+</style>

@@ -26,6 +26,8 @@
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { formatETB } from '@nahu/admin-kit/global';
 	import { DOCUMENT_STATUS_LABELS, EINVOICE_STATUS_LABELS } from '$lib/format';
+	import { rowActionsColumn } from '$lib/rowActions';
+	import RemoveSale from '$lib/components/sales/RemoveSale.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
@@ -46,7 +48,14 @@
 					entity: 'document'
 				})
 		},
-		textColumn<Row>('kind', m.sales_kind),
+		{
+			accessorKey: 'kind',
+			get header() {
+				return m.sales_kind();
+			},
+			cell: ({ row }) =>
+				row.original.removed ? `${row.original.kind} · ${m.sale_removed_tag()}` : row.original.kind
+		},
 		{ accessorKey: 'buyer', header: sortable(m.sales_customer), cell: longText(NAME_LENGTH) },
 		textColumn<Row>('channel', m.sales_where),
 		{
@@ -90,6 +99,22 @@
 				return m.common_status();
 			},
 			cell: ({ row }) => documentStatusCell(row.original.status)
+		},
+		rowActionsColumn<Row>((row) => {
+			const draft = row.status === 'draft';
+			return {
+				href: rowLink('document', row.id) ?? null,
+				editable: draft && data.canDraft,
+				name: row.number ?? m.sales_draft_number({ id: row.id }),
+				cancelAction:
+					draft && data.canCancel ? `/dashboard/stock/documents/${row.id}?/cancel` : undefined
+			};
+		}),
+		{
+			id: 'remove',
+			header: '',
+			cell: ({ row }) =>
+				row.original.mayRemove ? renderComponent(RemoveSale, { saleId: row.original.id }) : ''
 		},
 		{
 			id: 'invoice',

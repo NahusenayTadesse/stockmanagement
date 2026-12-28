@@ -520,7 +520,7 @@
 	"stock_f_variant_of": "የ… ዓይነት (አማራጭ)",
 	"stock_f_main_supplier": "ዋና አቅራቢ",
 	"stock_f_counted_in": "የሚቆጠረው በ",
-	"stock_f_sale_price": "የመሸጫ ዋጋ (ከተ.እ.ታ በፊት)",
+	"stock_f_sale_price": "የመሸጫ ዋጋ",
 	"stock_f_vat": "ተ.እ.ታ",
 	"stock_f_tot": "የTOT ተመን % (አማራጭ፣ ለTOT ከፋዮች ብቻ)",
 	"stock_f_reorder": "የማዘዣ ደረጃ (በመሠረታዊ መለኪያ)",
@@ -703,5 +703,6 @@
 	"stock_added_at_sale_checked_by": "ያረጋገጠው",
 	"stock_added_at_sale_check": "እንደተረጋገጠ ምልክት አድርግ ({count})",
 	"stock_added_at_sale_check_title": "{count} እንደተረጋገጠ ይመዝገብ?",
-	"stock_added_at_sale_check_desc": "እነዚህን እንደተመለከቱ ይግለጹ፦ ያልተመዘገበ ገቢ፣ የቆጠራ ስህተት፣ ወይም ሻጩን የጠየቁት ነገር። እርስዎ ራስዎ የጨመሩት ለሌላ ሰው ይቀራል።"
+	"stock_added_at_sale_check_desc": "እነዚህን እንደተመለከቱ ይግለጹ፦ ያልተመዘገበ ገቢ፣ የቆጠራ ስህተት፣ ወይም ሻጩን የጠየቁት ነገር። እርስዎ ራስዎ የጨመሩት ለሌላ ሰው ይቀራል።",
+	"stock_f_sale_price_vat": "የመሸጫ ዋጋ (ከተ.እ.ታ በፊት)"
 }

@@ -217,5 +217,15 @@
 	"features_expenses_hides": "የወጪዎች ገጽና የወጪ ምድቦች",
 	"features_off_expenses": "ቀድሞ የተመዘገቡ ወጪዎች ይቀመጣሉ፣ በገንዘብ መዝገቡ ውስጥ ይቆያሉ፣ አሁንም ከትርፍ ይቀነሳሉ።",
 	"features_q_money_expenses": "የሚከታተሏቸው ኪራይ፣ ደመወዝና ሌሎች የሥራ ማስኬጃ ወጪዎች",
-	"features_q_money_expenses_hint": "ዕቃዎቹ ያስገኙትን ብቻ ሳይሆን እውነተኛ ትርፍዎን እንዲያዩ።"
+	"features_q_money_expenses_hint": "ዕቃዎቹ ያስገኙትን ብቻ ሳይሆን እውነተኛ ትርፍዎን እንዲያዩ።",
+	"features_quick": "ፈጣን መሸጫ",
+	"features_quick_desc": "አንድ ቀላል፣ ለስልክ የተመቸ ስክሪን፦ ዕቃዎችዎ ከቀሪ ብዛታቸው እና ዋጋቸው ጋር፤ ነክተው ይሽጡ፣ ክምችት ይጨምሩ፣ ቆጠራ ያስገቡ ወይም ዋጋ ይቀይሩ። ኢንተርኔት ሳይኖር ይሠራል፤ መስመር ሲመለስ ሽያጮችን ይልካል።",
+	"features_quick_hides": "የፈጣን መሸጫ ስክሪን",
+	"features_wholesale": "የጅምላ ዋጋ",
+	"features_wholesale_desc": "ለእያንዳንዱ ዕቃ ሁለተኛ ዋጋ፤ ከተወሰነ ብዛት ጀምሮ የሚሠራ፣ በፈጣን መሸጫ ላይ የሚቀርብ።",
+	"features_wholesale_hides": "በዕቃዎች እና በፈጣን መሸጫ ውስጥ ያለው የጅምላ ዋጋ እና ዝቅተኛ ብዛት",
+	"features_q_sell_quick": "በስልክ ላይ ቀላል ስክሪን፦ ያለኝ ዕቃ፣ ዋጋው፣ ነክቼ መሸጥ",
+	"features_q_sell_quick_hint": "ለአነስተኛ ሱቅ ወይም በዝግጅት ላይ ለሚገኝ መሸጫ። ኢንተርኔት ሳይኖር ይሠራል።",
+	"features_q_sell_wholesale": "አንዳንድ ደንበኞች በብዛት በዝቅተኛ ዋጋ ይገዛሉ",
+	"features_preset_simple": "አነስተኛ ሱቅ፦ ክምችቴን፣ ዋጋዬን እና ሽያጬን ቀላል አድርግልኝ"
 }

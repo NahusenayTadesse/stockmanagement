@@ -19,7 +19,8 @@
 			"./messages/{locale}/help.json",
 			"./messages/{locale}/features.json",
 			"./messages/{locale}/money.json",
-			"./messages/{locale}/commissions.json"
+			"./messages/{locale}/commissions.json",
+			"./messages/{locale}/quick.json"
 		]
 	},
 	"baseLocale": "en",

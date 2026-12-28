@@ -9,7 +9,6 @@
  * Unlike the other demo stores, every account gets its own password. They are made up when the
  * business is built and handed back in `yoniAccounts`, for the seed to write to a local file.
  */
-import { randomInt } from 'node:crypto';
 import {
 	addBranch,
 	addCategories,
@@ -23,6 +22,8 @@ import {
 	createBusiness,
 	day,
 	document,
+	makePassword,
+	seeded,
 	money,
 	proforma,
 	purchaseOrderSeed,
@@ -682,56 +683,6 @@ const PACK_SIZE = new Map(
 const KITS = new Map(ITEMS.filter((i) => i.kit).map((i) => [i.sku, i.kit!]));
 /** Services: rung up, never counted. */
 const UNSTOCKED = new Set(ITEMS.filter((i) => i.flags?.stockTracked === false).map((i) => i.sku));
-
-/** Readable but not guessable: Bole-Falcon-4821. */
-const WORDS = [
-	'Amber',
-	'Bole',
-	'Cedar',
-	'Coral',
-	'Delta',
-	'Ember',
-	'Falcon',
-	'Garnet',
-	'Harbor',
-	'Indigo',
-	'Jasper',
-	'Lotus',
-	'Maple',
-	'Nile',
-	'Onyx',
-	'Piassa',
-	'Quartz',
-	'Raven',
-	'Sable',
-	'Tana',
-	'Topaz',
-	'Violet',
-	'Willow',
-	'Zebra',
-	'Summit',
-	'Copper',
-	'Meadow',
-	'Silver'
-];
-function makePassword() {
-	const a = WORDS[randomInt(WORDS.length)];
-	let b = WORDS[randomInt(WORDS.length)];
-	while (b === a) b = WORDS[randomInt(WORDS.length)];
-	return `${a}-${b}-${randomInt(1000, 10000)}`;
-}
-
-/** The same "random" sales on every run, so the demo reads the same each time it is rebuilt. */
-function seeded(seed: number) {
-	let s = seed >>> 0;
-	return () => {
-		s = (s + 0x6d2b79f5) >>> 0;
-		let t = s;
-		t = Math.imul(t ^ (t >>> 15), t | 1);
-		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-}
 
 export async function seedYoni(tx: Tx): Promise<Business> {
 	yoniAccounts.length = 0;

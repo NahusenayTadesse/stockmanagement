@@ -7,11 +7,12 @@
  *
  *   npm run db:seed -- --yes            adds whichever of them is missing
  *   npm run db:seed -- --yes --fresh    removes them and builds them again
- *   npm run db:seed -- --yes --only=yoni  just one of them (hardware, tech, lapsed, yoni)
+ *   npm run db:seed -- --yes --only=yoni  just one of them (hardware, tech, lapsed, yoni, coffee, enkutatash)
  *
- * Yoni Mobile's staff get passwords of their own, made up when it is built and written to
- * `docs/yoni-mobile/accounts.json` (git-ignored; `YONI_ACCOUNTS_FILE` to change). Rebuilding it
- * makes new ones.
+ * Yoni Mobile's, Jebena Hills Coffee's and Enkutatash's staff get passwords of their own, made up when the
+ * business is built and written to `docs/yoni-mobile/accounts.json` and
+ * `docs/jebena-hills/accounts.json` (git-ignored; `YONI_ACCOUNTS_FILE` / `COFFEE_ACCOUNTS_FILE`
+ * to change). Rebuilding one makes new ones.
  *
  * Touches only the businesses it creates, by their owner's email. Refuses to run against anything but a
  * local database unless ALLOW_REMOTE_SEED=yes.
@@ -33,6 +34,13 @@ import {
 import { HARDWARE, seedHardware } from './seed/hardware';
 import { seedTech, TECH } from './seed/tech';
 import { seedYoni, YONI, YONI_OWNER, yoniAccounts } from './seed/yoni';
+import { COFFEE, COFFEE_OWNER, coffeeAccounts, seedCoffee } from './seed/coffee';
+import {
+	ENKUTATASH,
+	ENKUTATASH_OWNER,
+	enkutatashAccounts,
+	seedEnkutatash
+} from './seed/enkutatash';
 import {
 	LAPSED,
 	LAPSED_OWNER,
@@ -74,8 +82,26 @@ const ALL: [string, string, (tx: Tx) => Promise<Business>, DemoBilling, string][
 	[HARDWARE, 'dawit@hardware.example.com', seedHardware, 'active', 'hardware'],
 	[TECH, 'samuel@tech.example.com', seedTech, 'due', 'tech'],
 	[LAPSED, LAPSED_OWNER, seedLapsed, 'lapsed', 'lapsed'],
-	[YONI, YONI_OWNER, seedYoni, 'active', 'yoni']
+	[YONI, YONI_OWNER, seedYoni, 'active', 'yoni'],
+	[COFFEE, COFFEE_OWNER, seedCoffee, 'active', 'coffee'],
+	[ENKUTATASH, ENKUTATASH_OWNER, seedEnkutatash, 'active', 'enkutatash']
 ];
+
+/** Businesses whose staff have passwords of their own: where those are written. */
+const ACCOUNTS: Record<string, { file: string; accounts: typeof yoniAccounts }> = {
+	[YONI]: {
+		file: process.env.YONI_ACCOUNTS_FILE ?? 'docs/yoni-mobile/accounts.json',
+		accounts: yoniAccounts
+	},
+	[COFFEE]: {
+		file: process.env.COFFEE_ACCOUNTS_FILE ?? 'docs/jebena-hills/accounts.json',
+		accounts: coffeeAccounts
+	},
+	[ENKUTATASH]: {
+		file: process.env.ENKUTATASH_ACCOUNTS_FILE ?? 'docs/enkutatash/accounts.json',
+		accounts: enkutatashAccounts
+	}
+};
 const BUSINESSES = only ? ALL.filter(([, , , , key]) => key === only) : ALL;
 if (!BUSINESSES.length) {
 	console.error(
@@ -118,18 +144,18 @@ try {
 
 		// Written once the business is committed, so the file never lists passwords that are not
 		// in the database.
-		if (name === YONI) {
-			const file = process.env.YONI_ACCOUNTS_FILE ?? 'docs/yoni-mobile/accounts.json';
-			fs.mkdirSync(path.dirname(file), { recursive: true });
+		const own = ACCOUNTS[name];
+		if (own) {
+			fs.mkdirSync(path.dirname(own.file), { recursive: true });
 			fs.writeFileSync(
-				file,
+				own.file,
 				JSON.stringify(
-					{ business: YONI, createdOn: new Date().toISOString(), accounts: yoniAccounts },
+					{ business: name, createdOn: new Date().toISOString(), accounts: own.accounts },
 					null,
 					'\t'
 				)
 			);
-			console.log(`  ${yoniAccounts.length} Yoni Mobile accounts and passwords written to ${file}`);
+			console.log(`  ${own.accounts.length} ${name} accounts and passwords written to ${own.file}`);
 		}
 	}
 
@@ -160,7 +186,9 @@ try {
 				owners.map((o) => o.orgId)
 			)
 		);
-	console.log(`\nSign in with password ${PASSWORD} (Yoni Mobile: see its accounts file):`);
+	console.log(
+		`\nSign in with password ${PASSWORD} (Yoni Mobile, Jebena Hills: see their accounts files):`
+	);
 	for (const p of people) console.log(`  ${p.email.padEnd(32)} ${p.role.padEnd(12)} ${p.org}`);
 } finally {
 	await pool.end();

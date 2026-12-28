@@ -130,6 +130,13 @@ export const item = mysqlTable(
 		/** In base units. Stock at or below this shows as "reorder". */
 		reorderLevel: decimal('reorder_level', { precision: 18, scale: 4, mode: 'number' }),
 		salePrice: decimal('sale_price', { precision: 14, scale: 2, mode: 'number' }),
+		/**
+		 * What one base unit sells for in bulk (the Quick store, when the business sells wholesale),
+		 * from `wholesaleMin` units up. Empty: the item is not sold wholesale.
+		 */
+		wholesalePrice: decimal('wholesale_price', { precision: 14, scale: 2, mode: 'number' }),
+		/** The fewest base units a wholesale sale may be. Empty: 1. */
+		wholesaleMin: int('wholesale_min'),
 		/** VAT treatment. Standard unless the law zero-rates or exempts it. */
 		taxCode: mysqlEnum('tax_code', TAX_CODES).notNull().default('standard'),
 		/** TOT on this item, overriding the business's rate (services are often 10%). Optional. */

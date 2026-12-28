@@ -1,3 +1,4 @@
+import Smartphone from '@lucide/svelte/icons/smartphone';
 import ReceiptText from '@lucide/svelte/icons/receipt-text';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import Package from '@lucide/svelte/icons/package';
@@ -317,6 +318,12 @@ export const APPS: KitApp[] = [
 				Plus,
 				() => m.sales_record_title(),
 				() => m.nav_desc_record_sale()
+			),
+			screen(
+				'/dashboard/quick',
+				Smartphone,
+				() => m.quick_title(),
+				() => m.quick_nav_desc()
 			),
 			screen(
 				'/dashboard/pos',

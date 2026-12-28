@@ -217,5 +217,15 @@
 	"features_expenses_hides": "the Expenses screen and expense categories",
 	"features_off_expenses": "The expenses already recorded are kept, stay in the money book, and still come off the profit.",
 	"features_q_money_expenses": "Rent, salaries and other running costs to keep track of",
-	"features_q_money_expenses_hint": "So you see your real profit, not only what the goods earned."
+	"features_q_money_expenses_hint": "So you see your real profit, not only what the goods earned.",
+	"features_quick": "Quick store",
+	"features_quick_desc": "One simple, phone-friendly screen: your items with what is left and the price, tap to sell, add stock, set a count or change a price. Works with no internet and sends the sales when the line is back.",
+	"features_quick_hides": "the Quick store screen",
+	"features_wholesale": "Wholesale prices",
+	"features_wholesale_desc": "A second price for each item, used from a number of pieces up, offered on the Quick store screen.",
+	"features_wholesale_hides": "the wholesale price and minimum on items and in the Quick store",
+	"features_q_sell_quick": "A simple screen on a phone: what I have, its price, tap to sell",
+	"features_q_sell_quick_hint": "For a small shop or a stall at an event. Works with no internet.",
+	"features_q_sell_wholesale": "Some customers buy in bulk at a lower price",
+	"features_preset_simple": "A small shop: keep my stock, prices and sales simple"
 }

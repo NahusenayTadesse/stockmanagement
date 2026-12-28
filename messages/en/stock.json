@@ -520,7 +520,7 @@
 	"stock_f_variant_of": "Variant of (optional)",
 	"stock_f_main_supplier": "Main supplier",
 	"stock_f_counted_in": "Counted in",
-	"stock_f_sale_price": "Sale price (before VAT)",
+	"stock_f_sale_price": "Selling price",
 	"stock_f_vat": "VAT",
 	"stock_f_tot": "TOT rate % (optional, TOT payers only)",
 	"stock_f_reorder": "Reorder at (base units)",
@@ -703,5 +703,6 @@
 	"stock_added_at_sale_checked_by": "Checked by",
 	"stock_added_at_sale_check": "Mark checked ({count})",
 	"stock_added_at_sale_check_title": "Mark {count} as checked?",
-	"stock_added_at_sale_check_desc": "Say you have looked these over: a delivery nobody entered, a miscount, or something you have asked the seller about. Any you added yourself are left for someone else."
+	"stock_added_at_sale_check_desc": "Say you have looked these over: a delivery nobody entered, a miscount, or something you have asked the seller about. Any you added yourself are left for someone else.",
+	"stock_f_sale_price_vat": "Selling price (before VAT)"
 }

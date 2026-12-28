@@ -31,6 +31,8 @@ import Weight from '@lucide/svelte/icons/weight';
 import SprayCan from '@lucide/svelte/icons/spray-can';
 import Languages from '@lucide/svelte/icons/languages';
 import UserStar from '@lucide/svelte/icons/user-star';
+import Smartphone from '@lucide/svelte/icons/smartphone';
+import Store from '@lucide/svelte/icons/store';
 import type { Component } from 'svelte';
 import type { IconProps } from '@lucide/svelte';
 import type { Feature } from '@nahu/admin-kit/features';
@@ -69,7 +71,9 @@ const ICONS: Record<FeatureId, Component<IconProps>> = {
 	storage: ThermometerSnowflake,
 	weights: Weight,
 	supplies: SprayCan,
-	secondName: Languages
+	secondName: Languages,
+	quick: Smartphone,
+	wholesale: Store
 };
 
 /**

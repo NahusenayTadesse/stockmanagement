@@ -77,6 +77,9 @@ export const access = createAccess({
 		{ prefix: '/dashboard/customers/credit', permission: 'customers.view', feature: 'credit' },
 		{ prefix: '/dashboard/customers', permission: 'customers.view', feature: 'customers' },
 		// A sale's receipt: printed from the till, or after recording a sale without it.
+		// The Quick store: a small shop's one-screen stock, prices and selling. Its own screen, so it
+		// is a feature of its own; selling is the same right as recording a sale.
+		{ prefix: '/dashboard/quick', permission: 'sales.record', feature: 'quick' },
 		{ prefix: '/dashboard/pos/receipt', permission: 'sales.view', feature: 'sales' },
 		{ prefix: '/dashboard/pos/shifts', permission: 'pos.use', feature: 'shifts' },
 		{ prefix: '/dashboard/pos', permission: 'pos.use', feature: 'pos' },

@@ -206,6 +206,11 @@ export async function checkout(
 		customerId: number | null;
 		lines: CartLine[];
 		payments: CartPayment[];
+		/**
+		 * Paid in full by one method, whatever the total comes to once tax is added (the Quick
+		 * store, which does not work the total out): used instead of `payments`.
+		 */
+		payAllWith?: { methodId: number; reference?: string } | null;
 		note?: string | null;
 		today: string;
 		/** The seller may take a customer over their credit limit. */
@@ -372,7 +377,10 @@ export async function checkout(
 		.select()
 		.from(paymentMethod)
 		.where(and(eq(paymentMethod.orgId, input.orgId), isNull(paymentMethod.deletedAt)));
-	const payments = input.payments
+	const requested: CartPayment[] = input.payAllWith
+		? [{ methodId: input.payAllWith.methodId, amount: due, reference: input.payAllWith.reference }]
+		: input.payments;
+	const payments = requested
 		.map((p, index) => ({ ...p, index }))
 		.filter((p) => p.amount > 0)
 		.map((p) => {
@@ -399,7 +407,7 @@ export async function checkout(
 
 	const ids: number[] = [];
 	/** By payment line as it was posted: the transaction it became (a receipt is filed under it). */
-	const paymentIds: (number | null)[] = input.payments.map(() => null);
+	const paymentIds: (number | null)[] = requested.map(() => null);
 	for (const p of payments.filter((x) => x.amount > 0)) {
 		const reference = p.reference?.trim() || null;
 		if (reference) {

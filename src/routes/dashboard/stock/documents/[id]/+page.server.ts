@@ -55,6 +55,7 @@ import {
 	withdrawApproval
 } from '$lib/server/approvals';
 import { cancelDraft } from '$lib/server/stock/cancel';
+import { mayRemoveSale, removedSale } from '$lib/server/saleRemoval';
 import { branchScope, inScope, locationBranches, requireBranch } from '$lib/server/scope';
 import { createReturn, ReturnError, returnable } from '$lib/server/returns';
 import { documentTotals } from '$lib/server/tax';
@@ -420,6 +421,18 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			? await approvalState(orgId, { kind: 'adjustment', documentId: doc.id })
 			: null;
 
+	const removedNow =
+		doc.type === 'issue' &&
+		Boolean(
+			Number(
+				(
+					await db
+						.select({ r: removedSale(stockDocument.id) })
+						.from(stockDocument)
+						.where(eq(stockDocument.id, doc.id))
+				)[0]?.r
+			)
+		);
 	return {
 		doc,
 		names,
@@ -429,6 +442,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		returnsMade,
 		original: original ?? null,
 		canReturn,
+		// A sale made by mistake can be taken back whole, until it has been.
+		canRemove:
+			doc.type === 'issue' &&
+			doc.status === 'posted' &&
+			mayRemoveSale(locals) &&
+			!removedNow,
+		removed: removedNow,
 		// A posted sale of anything with a warranty prints a certificate.
 		hasWarranty:
 			doc.type === 'issue' &&
