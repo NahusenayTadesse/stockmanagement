@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -16,7 +17,6 @@
 	import { Textarea } from '@nahu/admin-kit/components/ui/textarea/index.js';
 	import ComboboxComp from '@nahu/admin-kit/formComponents/ComboboxComp.svelte';
 	import ImagePicker from '@nahu/admin-kit/formComponents/ImagePicker.svelte';
-	import SelectComp from '@nahu/admin-kit/formComponents/SelectComp.svelte';
 	import LoadingBtn from '@nahu/admin-kit/formComponents/LoadingBtn.svelte';
 	import { formatETB } from '@nahu/admin-kit/global';
 	import NewCustomer from '$lib/components/quick/NewCustomer.svelte';
@@ -110,6 +110,7 @@
 	/** Who sold it and the promo code: when the business uses sales people. */
 	let seller = $state(noSeller());
 	let fromForm = $state<HTMLFormElement>();
+	let pickedFrom = $state<number>();
 
 	const customers = $derived([...(data.customers ?? []), ...addedCustomers]);
 	const customer = $derived(customers.find((c) => c.value === customerId));
@@ -334,13 +335,20 @@
 			<!-- A GET form: another place sells from another shelf, so the stock figures reload. -->
 			<form method="GET" bind:this={fromForm} class="flex max-w-sm flex-col gap-2">
 				<Label for="sale-from">{m.sales_record_from()}</Label>
-				<SelectComp
+				<ImagePicker
 					id="sale-from"
 					name="from"
 					label={m.sales_record_from()}
+					required
 					items={data.locations}
-					value={data.from}
-					onValueChange={() => queueMicrotask(() => fromForm?.requestSubmit())}
+					bind:value={
+						() => pickedFrom ?? data.from,
+						(v) => {
+							pickedFrom = Number(v);
+							// Wait for the page to update so the hidden input holds the new place.
+							tick().then(() => fromForm?.requestSubmit());
+						}
+					}
 				/>
 			</form>
 		{/if}
@@ -375,7 +383,7 @@
 					{#if data.customers}
 						<div class="flex flex-col gap-2">
 							<Label for="sale-customer">{m.sales_record_customer()}</Label>
-							<ComboboxComp
+							<ImagePicker
 								id="sale-customer"
 								name="customer"
 								label={m.sales_record_customer()}
@@ -445,13 +453,13 @@
 								<div class="flex flex-col gap-1">
 									<Label for="line-unit-{l.key}">{m.sales_record_unit()}</Label>
 									{#if it && it.units.length > 1}
-										<SelectComp
+										<ImagePicker
 											id="line-unit-{l.key}"
 											name="unit-{l.key}"
 											label={m.sales_record_unit()}
+											required
 											items={it.units.map((u) => ({ value: u.uomId, name: u.unit }))}
-											value={l.uomId}
-											onValueChange={(v: string) => pickUnit(l, Number(v))}
+											bind:value={() => l.uomId, (v) => v && pickUnit(l, Number(v))}
 										/>
 									{:else}
 										<Input id="line-unit-{l.key}" value={it?.unit ?? ''} readonly tabindex={-1} />
@@ -596,13 +604,13 @@
 					{#if methods.length > 1}
 						<div class="flex flex-col gap-2">
 							<Label for="sale-method">{m.sales_record_method()}</Label>
-							<SelectComp
+							<ImagePicker
 								id="sale-method"
 								name="method"
 								label={m.sales_record_method()}
+								required
 								items={methods}
-								value={method?.value}
-								onValueChange={(v: string) => (methodId = Number(v))}
+								bind:value={() => method?.value, (v) => v && (methodId = Number(v))}
 							/>
 						</div>
 					{/if}

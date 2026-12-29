@@ -71,6 +71,7 @@
 					type: 'reference',
 					options: 'unitList',
 					display: 'unit',
+					picker: 'images',
 					create: canAddUnit ? async (typed) => newUnit?.open(typed) : undefined
 				},
 				{
@@ -79,6 +80,7 @@
 					type: 'reference',
 					options: 'categoryList',
 					display: 'category',
+					picker: 'images',
 					required: false,
 					create: canAddCategory ? async (typed) => newCategory?.open(typed) : undefined
 				},
@@ -115,6 +117,7 @@
 					type: 'reference',
 					options: 'supplierList',
 					display: 'supplier',
+					picker: 'images',
 					required: false,
 					more: true,
 					create: canAddSupplier ? async (typed) => newSupplier?.open(typed) : undefined
