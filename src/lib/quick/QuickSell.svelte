@@ -10,12 +10,10 @@
 	import { Input } from '@nahu/admin-kit/components/ui/input/index.js';
 	import * as Sheet from '@nahu/admin-kit/components/ui/sheet/index.js';
 	import * as Dialog from '@nahu/admin-kit/components/ui/dialog/index.js';
-	import ComboboxComp from '@nahu/admin-kit/formComponents/ComboboxComp.svelte';
 	import { formatETB } from '@nahu/admin-kit/global';
 	import QuickReceipt from './QuickReceipt.svelte';
 	import Scanner from './Scanner.svelte';
 	import { photoUrl } from './photo';
-	import { BANKS } from '$lib/banks';
 	import { lineAmounts, saleTotRate, saleVatRate } from '$lib/taxRules';
 	import {
 		byBarcode,
@@ -53,7 +51,8 @@
 	let busy = $state(false);
 
 	onMount(() => {
-		bank = store.remembered.bank() ?? '';
+		const last = store.remembered.bank() ?? '';
+		bank = shop.accounts.some((a) => a.value === last) ? last : '';
 		canScan = 'BarcodeDetector' in globalThis;
 	});
 
@@ -525,16 +524,31 @@
 				</div>
 				{#if pay === 'transfer'}
 					<div class="flex flex-col gap-2 rounded-lg border p-3">
-						<span class="text-sm">{shop.accounts.length ? m.quick_account() : m.quick_bank()}</span>
-						<ComboboxComp
-							name="bank"
-							label={shop.accounts.length ? m.quick_account_short() : m.quick_bank_short()}
-							items={shop.accounts.length
-								? shop.accounts
-								: BANKS.map((b) => ({ value: b.value, name: b.name }))}
-							bind:value={bank}
-							required={true}
-						/>
+						<span class="text-sm">{m.quick_account()}</span>
+						{#if !shop.accounts.length}
+							<p class="text-sm text-muted-foreground">{m.quick_no_accounts()}</p>
+						{/if}
+						<div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label={m.quick_account()}>
+							{#each shop.accounts as a (a.value)}
+								<button
+									type="button"
+									role="radio"
+									aria-checked={bank === a.value}
+									class="flex flex-col items-center gap-1 rounded-lg border p-2 text-center {bank ===
+									a.value
+										? 'border-primary bg-primary/10 ring-2 ring-primary'
+										: ''}"
+									onclick={() => (bank = a.value)}
+								>
+									{#if a.logo}
+										<img src={a.logo} alt="" class="h-16 w-full object-contain" />
+									{/if}
+									<span class="text-sm font-semibold">{a.name}</span>
+									{#if a.holder}<span class="text-xs text-muted-foreground">{a.holder}</span>{/if}
+									<span class="font-mono text-sm tracking-wide">{a.number}</span>
+								</button>
+							{/each}
+						</div>
 						<QuickReceipt bind:file={screenshot} />
 					</div>
 				{/if}

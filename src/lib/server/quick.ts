@@ -43,7 +43,7 @@ import { ITEM_IMAGE_TYPES, MAX_ITEM_IMAGE_BYTES } from '$lib/schemas/items';
 import { postDocument, StockError, type Tx } from '$lib/server/stock/post';
 import { mayRemoveSale, removedSale, removeSaleFor } from '$lib/server/saleRemoval';
 import { cents } from '$lib/money';
-import { bankOf } from '$lib/banks';
+import { bankOf, logoFor } from '$lib/banks';
 import type { FeatureId } from '$lib/features';
 import { m } from '$lib/paraglide/messages.js';
 import type { QuickItem } from '$lib/quick';
@@ -98,7 +98,8 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 		wholesale: hasFeature(locals, 'wholesale'),
 		barcodes: hasFeature(locals, 'barcodes')
 	};
-	// The accounts a transfer can go into: the business's own, not cash.
+	// The accounts a transfer can go into: the business's own bank accounts and wallets that have a
+	// number, nothing else. The seller reads one out to the buyer.
 	const accounts = (
 		await db
 			.select({
@@ -111,7 +112,8 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 			.where(
 				and(
 					eq(paymentMethod.orgId, orgId),
-					ne(paymentMethod.kind, 'cash'),
+					inArray(paymentMethod.kind, ['bank', 'mobile_money']),
+					sql`COALESCE(${paymentMethod.accountNumber}, '') <> ''`,
 					eq(paymentMethod.status, true),
 					isNull(paymentMethod.deletedAt)
 				)
@@ -119,7 +121,10 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 			.orderBy(asc(paymentMethod.sortOrder), asc(paymentMethod.name))
 	).map((a) => ({
 		value: `acct:${a.id}`,
-		name: [a.name, a.holder, a.number].filter(Boolean).join(' · ')
+		name: a.name,
+		holder: a.holder ?? '',
+		number: a.number ?? '',
+		logo: logoFor(a.name)
 	}));
 	const [org] = await db
 		.select({

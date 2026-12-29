@@ -57,3 +57,31 @@ export const BANKS: Bank[] = [
 
 export const bankOf = (code: string | null | undefined) =>
 	BANKS.find((b) => b.value === code) ?? null;
+
+/** Logos kept in `static/banks`, by bank code (the Bank of Abyssinia's file is `boa`). */
+const LOGO_FILES: Record<string, string> = {
+	abay: 'abay',
+	awash: 'awash',
+	berhan: 'berhan',
+	abyssinia: 'boa',
+	bunna: 'bunna',
+	cbe: 'cbe',
+	coop: 'coop',
+	dashen: 'dashen',
+	enat: 'enat',
+	hibret: 'hibret',
+	mpesa: 'mpesa',
+	nib: 'nib',
+	oromia: 'oromia',
+	telebirr: 'telebirr',
+	tsehay: 'tsehay',
+	wegagen: 'wegagen',
+	zemen: 'zemen'
+};
+
+/** The picture for an account kept under a bank's usual name, or null when there is none. */
+export function logoFor(name: string) {
+	const bank = BANKS.find((b) => b.name.toLowerCase() === name.trim().toLowerCase());
+	const file = bank ? LOGO_FILES[bank.value] : undefined;
+	return file ? `/banks/${file}.png` : null;
+}
