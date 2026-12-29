@@ -1,0 +1,1 @@
+ALTER TABLE `organization` ADD `min_profit_percent` decimal(5,2);

@@ -616,5 +616,7 @@
 	"admin_ba_number": "Account or phone number",
 	"admin_ba_shown": "Shown when selling",
 	"admin_ba_holder": "Account holder",
-	"admin_ba_order": "Order in the list"
+	"admin_ba_order": "Order in the list",
+	"admin_biz_min_profit": "Least profit a discounted sale must make (%, optional)",
+	"admin_biz_min_profit_desc": "On the Quick store, when a seller sells below the list price, the price must stay at least this many percent above what the item cost to buy (5 means cost + 5%). A price below the cost is always refused. Empty: only the cost."
 }

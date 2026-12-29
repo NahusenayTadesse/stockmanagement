@@ -54,6 +54,11 @@ export const organization = mysqlTable('organization', {
 	 */
 	maxDiscountPercent: decimal('max_discount_percent', { precision: 5, scale: 2, mode: 'number' }),
 	/**
+	 * The least profit a discounted sale must still make, in percent over what the goods cost.
+	 * Empty: only that the price is not below the cost.
+	 */
+	minProfitPercent: decimal('min_profit_percent', { precision: 5, scale: 2, mode: 'number' }),
+	/**
 	 * Electronic invoicing with the Ministry of Revenues. Empty: off. `sandbox` issues local
 	 * reference numbers without calling anyone, for trying it out; `live` sends to the endpoint.
 	 */

@@ -46,7 +46,8 @@ import { cents } from '$lib/money';
 import { bankOf, logoFor } from '$lib/banks';
 import type { FeatureId } from '$lib/features';
 import { m } from '$lib/paraglide/messages.js';
-import type { QuickItem } from '$lib/quick';
+import { checkDiscount, type DiscountCheck, type QuickItem } from '$lib/quick';
+import { formatETB } from '@nahu/admin-kit/global';
 import type { QuickManageInput, QuickSaleInput } from '$lib/schemas/quick';
 
 /** Where the shop sells from: never quarantine, sales floors first. */
@@ -130,7 +131,8 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 		.select({
 			vatRegistered: organization.vatRegistered,
 			vatRate: organization.vatRate,
-			totRate: organization.totRate
+			totRate: organization.totRate,
+			minProfitPercent: organization.minProfitPercent
 		})
 		.from(organization)
 		.where(eq(organization.id, orgId));
@@ -145,7 +147,8 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 		can,
 		features,
 		accounts,
-		tax: org,
+		tax: { vatRegistered: org.vatRegistered, vatRate: org.vatRate, totRate: org.totRate },
+		minProfitPercent: org.minProfitPercent,
 		units
 	};
 	if (!place) return { ...base, locationId: null, items: [], hidden: 0, sales: [] };
@@ -452,6 +455,31 @@ export async function recordQuickSale(
 	return db.transaction((tx) => sellQuick(tx, actor, input, receipts));
 }
 
+/** Why a discounted price was refused, with the buying price only for who may see profit. */
+function discountRefusal(
+	check: Extract<DiscountCheck, { ok: false }>,
+	item: string,
+	unitPrice: number,
+	org: { minProfitPercent: number | null },
+	sees: boolean
+) {
+	const price = formatETB(unitPrice);
+	const percent = org.minProfitPercent ?? 0;
+	if (check.reason === 'below_cost') {
+		return sees
+			? m.quick_err_below_cost_at({
+					item,
+					price,
+					cost: formatETB(check.cost),
+					lowest: formatETB(check.lowest)
+				})
+			: m.quick_err_below_cost({ item, price });
+	}
+	return sees
+		? m.quick_err_thin_at({ item, price, percent, lowest: formatETB(check.lowest) })
+		: m.quick_err_thin({ item, price, percent });
+}
+
 export async function sellQuick(
 	tx: Tx,
 	actor: QuickActor,
@@ -466,11 +494,22 @@ export async function sellQuick(
 			name: item.name,
 			uomId: item.baseUomId,
 			wholesale: item.wholesalePrice,
-			wholesaleMin: item.wholesaleMin
+			wholesaleMin: item.wholesaleMin,
+			cost: item.avgCost,
+			stocked: item.stockTracked
 		})
 		.from(item)
 		.where(and(eq(item.orgId, orgId), inArray(item.id, ids), isNull(item.deletedAt)));
 	const prices = await priceTable(orgId, ids, null, tx);
+	const [org] = await tx
+		.select({
+			maxDiscountPercent: organization.maxDiscountPercent,
+			minProfitPercent: organization.minProfitPercent
+		})
+		.from(organization)
+		.where(eq(organization.id, orgId));
+	// Who may see profit may be told what the item cost; the rest are told only that it is too low.
+	const sees = actor.can('profit.view');
 	const wholesaleOn = actor.has('wholesale');
 
 	// A line priced as wholesale must meet the item's minimum and charge its wholesale price.
@@ -487,6 +526,15 @@ export async function sellQuick(
 			if (!ok) throw new StockError(m.quick_err_wholesale({ item: it.name }));
 			// The business's own wholesale price is no discount for the seller to be refused.
 			if (cents(l.unitPrice) < cents(prices.get(`${it.id}:${it.uomId}`) ?? 0)) allowDiscount = true;
+		} else {
+			// A haggled price may not lose the shop money, or make less than it asks for.
+			const check = checkDiscount(
+				l.unitPrice,
+				prices.get(`${it.id}:${it.uomId}`) ?? null,
+				it.stocked && Number(it.cost) > 0 ? Number(it.cost) : null,
+				org.minProfitPercent
+			);
+			if (!check.ok) throw new StockError(discountRefusal(check, it.name, l.unitPrice, org, sees));
 		}
 		return {
 			itemId: it.id,
@@ -498,10 +546,6 @@ export async function sellQuick(
 		};
 	});
 	// A retail line sold below list needs the right to discount: checkout enforces it.
-	const [org] = await tx
-		.select({ maxDiscountPercent: organization.maxDiscountPercent })
-		.from(organization)
-		.where(eq(organization.id, orgId));
 
 	const methodId = await methodFor(tx, orgId, input.pay, input.bank ?? null);
 	const done = await checkoutOnce(

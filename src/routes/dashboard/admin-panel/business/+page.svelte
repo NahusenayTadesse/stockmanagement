@@ -149,6 +149,15 @@
 							label={m.admin_biz_discount()}
 							description={m.admin_biz_discount_desc()}
 						/>
+						<InputComp
+							{form}
+							{errors}
+							name="minProfitPercent"
+							type="number"
+							step="0.1"
+							label={m.admin_biz_min_profit()}
+							description={m.admin_biz_min_profit_desc()}
+						/>
 					{/if}
 					{#if kit.has('fiscal')}
 						<InputComp

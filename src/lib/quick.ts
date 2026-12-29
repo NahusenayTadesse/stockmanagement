@@ -111,3 +111,35 @@ export function estimateProfit(
 	}
 	return cents(total);
 }
+
+/**
+ * The lowest a discounted sale may go: what one cost, plus the least profit the business asks of
+ * a haggled sale (percent over the cost; none asked, the cost itself). Null when the cost is not
+ * known, so there is nothing to keep it above.
+ */
+export function lowestPrice(cost: number | null, minProfitPercent: number | null) {
+	if (cost === null || !(cost > 0)) return null;
+	return cents(cost * (1 + Math.max(0, minProfitPercent ?? 0) / 100));
+}
+
+/**
+ * Whether a price below the list price may stand. A price at or above the list price is never a
+ * discount, so it is never refused here. `below_cost` is under what the goods cost; `thin` is
+ * above it but under the profit the business asks for.
+ */
+export type DiscountCheck =
+	{ ok: true } | { ok: false; reason: 'below_cost' | 'thin'; cost: number; lowest: number };
+
+export function checkDiscount(
+	unitPrice: number,
+	listPrice: number | null,
+	cost: number | null,
+	minProfitPercent: number | null
+): DiscountCheck {
+	if (listPrice === null || cents(unitPrice) >= cents(listPrice)) return { ok: true };
+	const lowest = lowestPrice(cost, minProfitPercent);
+	if (lowest === null || cost === null) return { ok: true };
+	if (cents(unitPrice) < cents(cost)) return { ok: false, reason: 'below_cost', cost, lowest };
+	if (cents(unitPrice) < lowest) return { ok: false, reason: 'thin', cost, lowest };
+	return { ok: true };
+}

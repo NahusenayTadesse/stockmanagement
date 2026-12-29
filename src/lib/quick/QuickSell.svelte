@@ -14,10 +14,13 @@
 	import QuickReceipt from './QuickReceipt.svelte';
 	import Scanner from './Scanner.svelte';
 	import { photoUrl } from './photo';
+	import { cents } from '$lib/money';
 	import { lineAmounts, saleTotRate, saleVatRate } from '$lib/taxRules';
 	import {
 		byBarcode,
+		checkDiscount,
 		findItems,
+		lowestPrice,
 		leftOf,
 		quote,
 		sellsWholesale,
@@ -49,6 +52,8 @@
 	let screenshot = $state<File | null>(null);
 	let saleState = $state<{ total: number; sent: boolean } | null>(null);
 	let busy = $state(false);
+	/** Why the server would not take the sale just made, shown above the sell button. */
+	let refused = $state('');
 
 	onMount(() => {
 		const last = store.remembered.bank() ?? '';
@@ -76,6 +81,13 @@
 			const tot = saleTotRate(shop.tax, it.totRate);
 			const amounts = lineAmounts(Number.isFinite(qty) ? qty : 0, unitPrice, vat, tot);
 			const left = leftOf(it, store.waiting);
+			// A price below the list price is a haggled one: it may not lose the shop money. The
+			// buying price is on the phone only for who may see profit; the server checks the rest.
+			const cut = tier === 'retail' && override !== null && Number.isFinite(override);
+			const floor = cut
+				? checkDiscount(unitPrice, it.price, it.cost, shop.minProfitPercent ?? null)
+				: null;
+			const lowest = lowestPrice(it.cost, shop.minProfitPercent ?? null);
 			return [
 				{
 					line: l,
@@ -85,10 +97,30 @@
 					q,
 					unitPrice,
 					amounts,
+					lowest,
+					off:
+						cut && it.price !== null && unitPrice > 0 && unitPrice < it.price
+							? {
+									amount: cents((it.price - unitPrice) * (Number.isFinite(qty) ? qty : 0)),
+									percent: Math.round(((it.price - unitPrice) / it.price) * 1000) / 10
+								}
+							: null,
 					problem: q.ok
 						? override !== null && !(override >= 0)
 							? m.quick_problem_no_price()
-							: null
+							: floor && !floor.ok
+								? floor.reason === 'below_cost'
+									? m.quick_discount_below_cost({
+											price: formatETB(unitPrice),
+											cost: formatETB(floor.cost),
+											lowest: formatETB(floor.lowest)
+										})
+									: m.quick_discount_thin({
+											percent: shop.minProfitPercent ?? 0,
+											price: formatETB(unitPrice),
+											lowest: formatETB(floor.lowest)
+										})
+								: null
 						: problemOf(q, it.wholesaleMin),
 					short: left !== null && Number.isFinite(qty) && qty > left ? left : null
 				}
@@ -104,6 +136,12 @@
 				? { problem: shop.accounts.length ? m.quick_problem_account() : m.quick_problem_bank() }
 				: null)
 	);
+
+	// Changing the cart (a lower price, say) answers a refusal: it is no longer the sale refused.
+	$effect(() => {
+		void lines.map((l) => [l.itemId, l.quantity, l.price, l.tier]);
+		untrack(() => (refused = ''));
+	});
 
 	function add(it: QuickItem, quantity = 1) {
 		const have = lineOf(it.id);
@@ -172,6 +210,14 @@
 				pay === 'transfer' ? screenshot : null,
 				screenshot?.name
 			);
+			// Refused at once (a price too low, say): not a sale, so the cart stays to be fixed.
+			const refusal = store.refused.find((s) => s.id === made.id);
+			if (refusal) {
+				refused = refusal.error ?? '';
+				await store.discard(made.id);
+				return;
+			}
+			refused = '';
 			saleState = { total, sent: !store.queue.some((s) => s.id === made.id) };
 			lines = [];
 			pay = 'cash';
@@ -185,6 +231,7 @@
 		// Every sale starts as cash: a transfer is something the seller chooses, never carries over.
 		pay = 'cash';
 		saleState = null;
+		refused = '';
 		reviewing = false;
 		search = '';
 	}
@@ -475,14 +522,15 @@
 							{/if}
 						</div>
 						<div class="flex items-center justify-between gap-2 text-sm">
-							{#if shop.can.discount && d.tier === 'retail'}
+							{#if d.tier === 'retail'}
 								<label class="flex items-center gap-2">
-									<span class="text-muted-foreground">{m.quick_price()}</span>
+									<span class="text-muted-foreground">{m.quick_discount_label()}</span>
 									<Input
 										type="text"
 										inputmode="decimal"
-										class="h-9 w-24"
+										class="h-10 w-28"
 										placeholder={shown(d.it.price ?? 0)}
+										aria-invalid={d.problem ? true : undefined}
 										bind:value={d.line.price}
 									/>
 								</label>
@@ -493,6 +541,17 @@
 						</div>
 						{#if d.problem}
 							<p class="text-sm text-destructive" role="alert">{d.problem}</p>
+						{:else if d.off}
+							<p class="text-sm text-amber-700">
+								{m.quick_discount_off({
+									amount: formatETB(d.off.amount),
+									percent: d.off.percent,
+									list: formatETB(d.it.price ?? 0)
+								})}
+								{#if d.lowest !== null}· {m.quick_discount_lowest({
+										price: formatETB(d.lowest)
+									})}{/if}
+							</p>
 						{:else if d.short !== null}
 							<p class="text-sm text-amber-700">{m.quick_over({ count: shown(d.short) })}</p>
 						{/if}
@@ -556,6 +615,14 @@
 
 			{#if stuck?.problem}
 				<p class="text-sm text-destructive" role="alert">{stuck.problem}</p>
+			{:else if refused}
+				<div
+					class="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm"
+					role="alert"
+				>
+					<p class="font-medium text-destructive">{m.quick_refused_title()}</p>
+					<p>{refused}</p>
+				</div>
 			{/if}
 			<Button class="h-14 text-base" disabled={Boolean(stuck) || busy} onclick={sell}>
 				{m.quick_sell({ total: formatETB(gross) })}

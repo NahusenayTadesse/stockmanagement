@@ -24,6 +24,8 @@ export const businessSchema = z.object({
 	totRate: z.number().min(0).max(100).nullable().default(null),
 	/** Empty: no limit. */
 	maxDiscountPercent: z.number().min(0).max(100).nullable().default(null),
+	/** Empty: a discounted sale only has to stay above its cost. */
+	minProfitPercent: z.number().min(0).max(1000).nullable().default(null),
 	/** Empty: e-invoicing off. */
 	einvoiceMode: z.enum(['', 'sandbox', 'live']).default(''),
 	einvoiceEndpoint: z

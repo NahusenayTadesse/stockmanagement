@@ -218,6 +218,13 @@
       "when": 1798531857480,
       "tag": "0030_bank_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "5",
+      "when": 1798540384789,
+      "tag": "0031_min_profit",
+      "breakpoints": true
     }
   ]
 }

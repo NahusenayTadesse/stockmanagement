@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	byBarcode,
+	checkDiscount,
 	estimateProfit,
 	findItems,
 	leftOf,
+	lowestPrice,
 	margin,
 	quote,
 	suggestedTier,
@@ -133,5 +135,24 @@ describe('profit', () => {
 		expect(estimateProfit(lines, [])).toBeNull();
 		// A service costs nothing in stock, so all of it is made.
 		expect(estimateProfit(lines, [{ ...rice, cost: null, onHand: null }])).toBe(300);
+	});
+});
+
+describe('the lowest a haggled price may go', () => {
+	it('is the cost plus the profit asked, or the cost alone, or unknown', () => {
+		expect(lowestPrice(40, null)).toBe(40);
+		expect(lowestPrice(40, 5)).toBe(42);
+		expect(lowestPrice(null, 5)).toBeNull();
+		expect(lowestPrice(0, 5)).toBeNull();
+	});
+
+	it('holds only a price under the list price, and only when the cost is known', () => {
+		expect(checkDiscount(39, 100, 40, null)).toMatchObject({ ok: false, reason: 'below_cost' });
+		expect(checkDiscount(41, 100, 40, 5)).toMatchObject({ ok: false, reason: 'thin', lowest: 42 });
+		expect(checkDiscount(42, 100, 40, 5)).toEqual({ ok: true });
+		expect(checkDiscount(100, 100, 40, 5)).toEqual({ ok: true });
+		// A list price set under the cost is not made worse by this.
+		expect(checkDiscount(30, 30, 40, 5)).toEqual({ ok: true });
+		expect(checkDiscount(10, 100, null, 5)).toEqual({ ok: true });
 	});
 });

@@ -33,6 +33,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 				withholdingThreshold: org.withholdingThreshold,
 				totRate: org.totRate,
 				maxDiscountPercent: org.maxDiscountPercent,
+				minProfitPercent: org.minProfitPercent,
 				einvoiceMode: org.einvoiceMode ?? '',
 				einvoiceEndpoint: org.einvoiceEndpoint ?? '',
 				einvoiceTokenUrl: org.einvoiceTokenUrl ?? '',
@@ -84,6 +85,7 @@ export const actions: Actions = {
 			withholdingThreshold: form.data.withholdingThreshold,
 			totRate: form.data.totRate,
 			maxDiscountPercent: form.data.maxDiscountPercent,
+			minProfitPercent: form.data.minProfitPercent,
 			einvoiceMode: form.data.einvoiceMode || null,
 			einvoiceEndpoint: form.data.einvoiceEndpoint || null,
 			einvoiceTokenUrl: form.data.einvoiceTokenUrl || null,
@@ -100,7 +102,10 @@ export const actions: Actions = {
 		};
 		// The settings of features turned off were not on the form: they stay as they were.
 		const has = (feature: string) => hasFeature(event.locals, feature);
-		if (!has('sales')) after.maxDiscountPercent = before.maxDiscountPercent;
+		if (!has('sales')) {
+			after.maxDiscountPercent = before.maxDiscountPercent;
+			after.minProfitPercent = before.minProfitPercent;
+		}
 		if (!has('fiscal')) {
 			after.einvoiceMode = before.einvoiceMode;
 			after.einvoiceEndpoint = before.einvoiceEndpoint;

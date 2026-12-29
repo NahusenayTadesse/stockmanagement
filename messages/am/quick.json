@@ -145,5 +145,15 @@
 	"quick_buy_price_edit_hint": "አንዱን ለመግዛት የሚያስወጣዎት። ሲቀይሩት በመደርደሪያ ላይ ያለው ዕቃና ከአሁን በኋላ የሚደረጉ ሽያጮች ወጪ ይቀየራል፤ ያለፉ ሽያጮች የራሳቸውን ወጪ ይይዛሉ።",
 	"sale_remove_own_only": "መመለስ የሚችሉት ዛሬ ራስዎ የሸጡትን ሽያጭ ብቻ ነው።",
 	"quick_undo_waiting": "ሰርዝ",
-	"quick_no_accounts": "እስካሁን አካውንት አልተጨመረም። ባለቤቱ በገንዘብ → የባንክ አካውንቶች ስር እንዲጨምር ይጠይቁ።"
+	"quick_no_accounts": "እስካሁን አካውንት አልተጨመረም። ባለቤቱ በገንዘብ → የባንክ አካውንቶች ስር እንዲጨምር ይጠይቁ።",
+	"quick_discount_label": "የተሸጠበት ዋጋ (አንዱ)",
+	"quick_discount_off": "{amount} ቅናሽ ({percent}%) — የዋጋ ዝርዝር {list}",
+	"quick_discount_lowest": "ዝቅተኛው የተፈቀደ፦ {price}",
+	"quick_discount_below_cost": "{price} ለዕቃው ከከፈሉት ({cost}) በታች ነው። ዝቅተኛው የሚሸጥበት ዋጋ {lowest} ነው።",
+	"quick_discount_thin": "{price} ሱቁ ከሚጠይቀው {percent}% ትርፍ ያነሰ ያስገኛል። ዝቅተኛው የሚሸጥበት ዋጋ {lowest} ነው።",
+	"quick_err_below_cost": "{item} በ{price} መሸጥ አይቻልም፤ ይህ ለግዢ ከወጣው ዋጋ በታች ነው። በከፍተኛ ዋጋ ወይም በዝርዝር ዋጋ ይሽጡ።",
+	"quick_err_below_cost_at": "{item} በ{price} መሸጥ አይቻልም፤ ለግዢ {cost} ወጥቶበታል። ዝቅተኛው የሚሸጥበት ዋጋ {lowest} ነው።",
+	"quick_err_thin": "{item} በ{price} ሱቁ ከሚጠይቀው {percent}% ትርፍ ያነሰ ያስገኛል። በከፍተኛ ዋጋ ወይም በዝርዝር ዋጋ ይሽጡ።",
+	"quick_err_thin_at": "{item} በ{price} ሱቁ ከሚጠይቀው {percent}% ትርፍ ያነሰ ያስገኛል። ዝቅተኛው የሚሸጥበት ዋጋ {lowest} ነው።",
+	"quick_refused_title": "ይህ ሽያጭ አልተመዘገበም"
 }

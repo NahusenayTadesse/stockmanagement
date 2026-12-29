@@ -145,5 +145,15 @@
 	"quick_buy_price_edit_hint": "What one costs you to buy. Changing it changes the cost of what is on the shelf and of every sale from now on; past sales keep theirs.",
 	"sale_remove_own_only": "You can take back only a sale you made yourself, today.",
 	"quick_undo_waiting": "Undo",
-	"quick_no_accounts": "No account has been added yet. Ask the owner to add one under Money → Bank accounts."
+	"quick_no_accounts": "No account has been added yet. Ask the owner to add one under Money → Bank accounts.",
+	"quick_discount_label": "Sold at (each)",
+	"quick_discount_off": "{amount} off ({percent}%) — list price {list}",
+	"quick_discount_lowest": "Lowest allowed: {price}",
+	"quick_discount_below_cost": "{price} is below what it cost you ({cost}). The lowest you can sell it for is {lowest}.",
+	"quick_discount_thin": "{price} makes less than the {percent}% profit the shop asks for. The lowest you can sell it for is {lowest}.",
+	"quick_err_below_cost": "{item} cannot be sold at {price}: that is below what it cost to buy. Sell it for more, or at the list price.",
+	"quick_err_below_cost_at": "{item} cannot be sold at {price}: it cost {cost} to buy. The lowest you can sell it for is {lowest}.",
+	"quick_err_thin": "{item} at {price} makes less than the {percent}% profit the shop asks for. Sell it for more, or at the list price.",
+	"quick_err_thin_at": "{item} at {price} makes less than the {percent}% profit the shop asks for. The lowest you can sell it for is {lowest}.",
+	"quick_refused_title": "This sale was not saved"
 }

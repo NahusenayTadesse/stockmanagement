@@ -6,6 +6,7 @@ import { db } from '$lib/server/db';
 import {
 	item,
 	location,
+	organization,
 	paymentMethod,
 	roles,
 	stockBalance,
@@ -227,6 +228,71 @@ describe('selling from the Quick store', () => {
 		expect(r.done.sale.total).toBe(6000);
 		expect(r.done.sale.addedStockId).not.toBeNull();
 		expect(r.left).toBe(0);
+	});
+});
+
+describe('a haggled price', () => {
+	// The teff cost 40 and lists at 100.
+	const at = (s: Awaited<ReturnType<typeof shop>>, unitPrice: number) =>
+		s.sale({ lines: [{ itemId: s.teff, quantity: 2, unitPrice, tier: 'retail' }] });
+
+	it('may go down to what it cost, and no lower: refused, saying why', async () => {
+		const r = await inRollback(async (tx) => {
+			const s = await shop(tx);
+			const low = await refused(sellQuick(tx, s.actor, at(s, 39)));
+			const same = await sellQuick(tx, s.actor, at(s, 40));
+			const half = await sellQuick(tx, s.actor, at(s, 60));
+			return { low, same, half, left: await onHand(tx, s.teff, s.store) };
+		});
+		expect(r.low).toMatch(/lowest you can sell it for is.*40/);
+		expect(r.same.sale.total).toBe(80);
+		expect(r.half.sale.total).toBe(120);
+		// The refused sale took nothing off the shelf.
+		expect(r.left).toBe(46);
+	});
+
+	it('must keep the least profit the business asks for', async () => {
+		const r = await inRollback(async (tx) => {
+			const s = await shop(tx);
+			await tx
+				.update(organization)
+				.set({ minProfitPercent: 5 })
+				.where(eq(organization.id, s.orgId));
+			const thin = await refused(sellQuick(tx, s.actor, at(s, 41)));
+			const below = await refused(sellQuick(tx, s.actor, at(s, 30)));
+			const ok = await sellQuick(tx, s.actor, at(s, 42));
+			// List price and above are no discount: never held to the minimum.
+			const list = await sellQuick(tx, s.actor, at(s, 100));
+			return { thin, below, ok, list };
+		});
+		expect(r.thin).toContain('5%');
+		expect(r.below).toContain('cost');
+		expect(r.ok.sale.total).toBe(84);
+		expect(r.list.sale.total).toBe(200);
+	});
+
+	it('tells who may see profit the cost and the lowest price, and no one else', async () => {
+		const r = await inRollback(async (tx) => {
+			const owner = await shop(tx);
+			await tx
+				.update(organization)
+				.set({ minProfitPercent: 10 })
+				.where(eq(organization.id, owner.orgId));
+			const seller = await shop(tx, { can: ['sales.record'] });
+			await tx
+				.update(organization)
+				.set({ minProfitPercent: 10 })
+				.where(eq(organization.id, seller.orgId));
+			return {
+				owner: await refused(sellQuick(tx, owner.actor, at(owner, 30))),
+				seller: await refused(sellQuick(tx, seller.actor, at(seller, 30))),
+				ownerThin: await refused(sellQuick(tx, owner.actor, at(owner, 43)))
+			};
+		});
+		expect(r.owner).toContain('40');
+		expect(r.owner).toContain('44');
+		expect(r.ownerThin).toContain('44');
+		expect(r.seller).not.toMatch(/40|44/);
 	});
 });
 
