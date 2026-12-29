@@ -63,6 +63,9 @@ export const access = createAccess({
 		// Closing a month is the owner's call: whoever holds it may also reopen one.
 		{ prefix: '/dashboard/admin-panel/books', permission: 'books.close' },
 		{ prefix: '/dashboard/admin-panel', permission: 'settings.manage' },
+		// An item's photo comes from the Quick store as well, by someone who adds and changes items but
+		// has no right to browse the catalogue (which shows what things cost).
+		{ prefix: '/dashboard/items/image', permission: 'items.manage' },
 		{ prefix: '/dashboard/items/labels', permission: 'items.view', feature: 'barcodes' },
 		{ prefix: '/dashboard/items', permission: 'items.view' },
 		{ prefix: '/dashboard/lots', permission: 'stock.view', feature: 'lots' },
