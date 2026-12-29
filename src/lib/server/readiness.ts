@@ -3,7 +3,11 @@ import { sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import journal from '../../../drizzle/meta/_journal.json';
 
-const migrations = import.meta.glob('/drizzle/*.sql', { query: '?raw', import: 'default', eager: true });
+const migrations = import.meta.glob('/drizzle/*.sql', {
+	query: '?raw',
+	import: 'default',
+	eager: true
+});
 export const requiredMigrations = journal.entries.map((entry) => {
 	const source = migrations[`/drizzle/${entry.tag}.sql`];
 	if (typeof source !== 'string') throw new Error(`Missing migration: ${entry.tag}`);

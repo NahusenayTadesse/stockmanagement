@@ -73,8 +73,12 @@ export async function viewScope(locals: App.Locals, url: URL): Promise<Scope> {
 	const value = url.searchParams.get('branch');
 	if (!value || value === '0') return scope;
 	const id = Number(value);
-	if (!Number.isSafeInteger(id) || id <= 0 || !inScope(scope, id)) error(404, m.admin_scope_not_found());
-	const [found] = await db.select({ id: branch.id }).from(branch).where(and(eq(branch.id, id), eq(branch.orgId, locals.orgId!)));
+	if (!Number.isSafeInteger(id) || id <= 0 || !inScope(scope, id))
+		error(404, m.admin_scope_not_found());
+	const [found] = await db
+		.select({ id: branch.id })
+		.from(branch)
+		.where(and(eq(branch.id, id), eq(branch.orgId, locals.orgId!)));
 	if (!found) error(404, m.admin_scope_not_found());
 	return [id];
 }

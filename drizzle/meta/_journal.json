@@ -211,6 +211,13 @@
       "when": 1798372388591,
       "tag": "0029_quick_store",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "5",
+      "when": 1798531857480,
+      "tag": "0030_bank_accounts",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-		import X from '@lucide/svelte/icons/x';
+	import X from '@lucide/svelte/icons/x';
 	import { Button } from '@nahu/admin-kit/components/ui/button/index.js';
 	import { say } from '$lib/help/content';
 	import { tourById, type TourStep } from '$lib/help/tours';

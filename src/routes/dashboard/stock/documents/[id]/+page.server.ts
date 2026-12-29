@@ -444,10 +444,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		canReturn,
 		// A sale made by mistake can be taken back whole, until it has been.
 		canRemove:
-			doc.type === 'issue' &&
-			doc.status === 'posted' &&
-			mayRemoveSale(locals) &&
-			!removedNow,
+			doc.type === 'issue' && doc.status === 'posted' && mayRemoveSale(locals) && !removedNow,
 		removed: removedNow,
 		// A posted sale of anything with a warranty prints a certificate.
 		hasWarranty:

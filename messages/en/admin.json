@@ -607,5 +607,14 @@
 	"admin_new_category": "New category",
 	"admin_new_unit": "New unit of measure",
 	"admin_task_receipts": "Receipts to check",
-	"admin_task_added_at_sale": "Stock added at a sale, to check"
+	"admin_task_added_at_sale": "Stock added at a sale, to check",
+	"admin_ba_entity": "Bank account",
+	"admin_ba_plural": "Bank accounts",
+	"admin_ba_help": "The accounts and wallets customers pay into. The Quick store lists these when a sale is paid by transfer, so the seller picks one instead of a bank.",
+	"admin_ba_name": "Bank or wallet",
+	"admin_ba_name_placeholder": "Commercial Bank of Ethiopia, Telebirr",
+	"admin_ba_number": "Account or phone number",
+	"admin_ba_shown": "Shown when selling",
+	"admin_ba_holder": "Account holder",
+	"admin_ba_order": "Order in the list"
 }

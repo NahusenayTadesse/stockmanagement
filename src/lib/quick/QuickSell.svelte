@@ -101,7 +101,9 @@
 	const count = $derived(detail.length);
 	const stuck = $derived(
 		detail.find((d) => d.problem) ??
-			(pay === 'transfer' && !bank ? { problem: m.quick_problem_bank() } : null)
+			(pay === 'transfer' && !bank
+				? { problem: shop.accounts.length ? m.quick_problem_account() : m.quick_problem_bank() }
+				: null)
 	);
 
 	function add(it: QuickItem, quantity = 1) {
@@ -523,11 +525,13 @@
 				</div>
 				{#if pay === 'transfer'}
 					<div class="flex flex-col gap-2 rounded-lg border p-3">
-						<span class="text-sm">{m.quick_bank()}</span>
+						<span class="text-sm">{shop.accounts.length ? m.quick_account() : m.quick_bank()}</span>
 						<ComboboxComp
 							name="bank"
-							label={m.quick_bank_short()}
-							items={BANKS.map((b) => ({ value: b.value, name: b.name }))}
+							label={shop.accounts.length ? m.quick_account_short() : m.quick_bank_short()}
+							items={shop.accounts.length
+								? shop.accounts
+								: BANKS.map((b) => ({ value: b.value, name: b.name }))}
 							bind:value={bank}
 							required={true}
 						/>

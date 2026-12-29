@@ -432,16 +432,18 @@
 						<span>{m.quick_how_many()}</span>
 						<Input class="h-12 text-lg" inputmode="decimal" bind:value={came} required />
 					</label>
-					<label class="flex flex-col gap-1 text-sm">
-						<span>{m.quick_cost()}</span>
-						<Input class="h-11" inputmode="decimal" bind:value={cost} />
-					</label>
+					{#if shop.can.profit}
+						<label class="flex flex-col gap-1 text-sm">
+							<span>{m.quick_cost()}</span>
+							<Input class="h-11" inputmode="decimal" bind:value={cost} />
+						</label>
+					{/if}
 				{:else}
 					<label class="flex flex-col gap-1 text-sm">
 						<span>{m.quick_sell_price()}</span>
 						<Input class="h-12 text-lg" inputmode="decimal" bind:value={price} required />
 					</label>
-					{#if real && real.onHand !== null}
+					{#if shop.can.profit && real && real.onHand !== null}
 						<label class="flex flex-col gap-1 text-sm">
 							<span>{m.quick_buy_price()}</span>
 							<Input class="h-11" inputmode="decimal" bind:value={cost} />

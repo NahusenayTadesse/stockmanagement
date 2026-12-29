@@ -210,7 +210,8 @@ export async function dashboardStats(
 				.select()
 				.from(expiryRows)
 				.orderBy(asc(expiryRows.expiryDate), asc(expiryRows.lotId))
-				.limit(preview.limit).offset(preview.offset),
+				.limit(preview.limit)
+				.offset(preview.offset),
 			reader
 				.select({ total: sql<number>`COUNT(*)` })
 				.from(item)
@@ -228,7 +229,8 @@ export async function dashboardStats(
 				.innerJoin(uom, eq(uom.id, item.baseUomId))
 				.where(lowStockWhere)
 				.orderBy(asc(item.name), asc(item.id))
-				.limit(preview.limit).offset(preview.offset),
+				.limit(preview.limit)
+				.offset(preview.offset),
 			reader
 				.select({
 					id: stockDocument.id,
@@ -266,7 +268,12 @@ export async function dashboardStats(
  * The bin card: every movement of one item, oldest first, with the balance after each. The
  * running balance is computed over *all* locations here; `locationId` narrows it to one.
  */
-export async function binCard(orgId: number, itemId: number, locationId?: number, scope: Scope = null) {
+export async function binCard(
+	orgId: number,
+	itemId: number,
+	locationId?: number,
+	scope: Scope = null
+) {
 	const rows = await db
 		.select({
 			id: stockMovement.id,

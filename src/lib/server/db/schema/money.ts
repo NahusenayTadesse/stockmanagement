@@ -37,6 +37,10 @@ export const paymentMethod = mysqlTable(
 		kind: mysqlEnum('kind', PAYMENT_KINDS).notNull().default('other'),
 		/** The business's own account or wallet number, for matching statements. */
 		accountNumber: varchar('account_number', { length: 60 }),
+		/** Whose account it is, shown beside the number when a seller picks where money went. */
+		accountHolder: varchar('account_holder', { length: 100 }),
+		/** Where it comes in the list a seller picks from: lowest first. */
+		sortOrder: int('sort_order').notNull().default(0),
 		/**
 		 * What it held on `openingDate`, before the first movement counted here: the cash in the
 		 * drawer, the bank balance on the day the business started using the app. The balance is

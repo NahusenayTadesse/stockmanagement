@@ -152,7 +152,8 @@ export async function draftFollowUp(
 	const chosen = balances.filter((b) =>
 		input.picks.some((p) => p.lotId === b.lotId && p.locationId === b.locationId)
 	);
-	if (chosen.some((b) => !inScope(input.scope ?? null, b.branchId))) throw new StockError(m.admin_scope_not_found());
+	if (chosen.some((b) => !inScope(input.scope ?? null, b.branchId)))
+		throw new StockError(m.admin_scope_not_found());
 	if (!chosen.length) throw new StockError(m.stock_err_no_stock_left());
 
 	const serial = chosen.find((b) => b.trackSerials);
@@ -305,9 +306,19 @@ export async function sendExpiryDigests(today: string, origin: string) {
 		for (const p of people) {
 			const grant = await loadGrant(p.id);
 			if (!grant.permList.includes('stock.post')) continue;
-			const branches = await db.select({ id: userBranch.branchId }).from(userBranch).where(and(eq(userBranch.orgId, org.id), eq(userBranch.userId, p.id)));
-			const scope = grant.permList.includes('branches.all') || !branches.length ? null : branches.map((b) => b.id);
-			const content = digestContent(org.name, rows.filter((r) => inScope(scope, r.branchId)), `${origin}/dashboard/stock/expiry`);
+			const branches = await db
+				.select({ id: userBranch.branchId })
+				.from(userBranch)
+				.where(and(eq(userBranch.orgId, org.id), eq(userBranch.userId, p.id)));
+			const scope =
+				grant.permList.includes('branches.all') || !branches.length
+					? null
+					: branches.map((b) => b.id);
+			const content = digestContent(
+				org.name,
+				rows.filter((r) => inScope(scope, r.branchId)),
+				`${origin}/dashboard/stock/expiry`
+			);
 			if (!content.urgent) continue;
 			if (await sendMail(p.email, content, org.name)) sent++;
 		}

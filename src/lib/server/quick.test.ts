@@ -484,6 +484,25 @@ describe('removing a sale', () => {
 		expect(r.listed).toEqual([]);
 	});
 
+	it('lets a seller undo only a sale of their own made today', async () => {
+		const r = await inRollback(async (tx) => {
+			const s = await shop(tx);
+			const mine = await sellQuick(tx, s.actor, s.sale());
+			const theirs = await sellQuick(tx, s.actor, s.sale());
+			await tx
+				.update(stockDocument)
+				.set({ createdBy: null })
+				.where(eq(stockDocument.id, theirs.sale.documentId));
+			const seller = { ...s.actor, onlyOwnToday: true };
+			return {
+				other: await refused(removeSale(tx, seller, theirs.sale.documentId, 'not mine')),
+				own: await refused(removeSale(tx, seller, mine.sale.documentId, 'rang up twice'))
+			};
+		});
+		expect(r.other).toBeTruthy();
+		expect(r.own).toBeFalsy();
+	});
+
 	it('refuses a payment someone already checked', async () => {
 		const r = await inRollback(async (tx) => {
 			const s = await shop(tx);

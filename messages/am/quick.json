@@ -91,6 +91,10 @@
 	"quick_note_added": "በፈጣን መሸጫ ውስጥ የተጨመረ ክምችት",
 	"quick_note_opening": "ከዕቃው ጋር በፈጣን መሸጫ ውስጥ የተጨመረ",
 	"quick_nav_desc": "ክምችትዎ፣ ዋጋዎ እና ሽያጭዎ በአንድ ለስልክ በተመቸ ስክሪን ላይ፤ ኢንተርኔት ሳይኖርም ይሠራል።",
+	"quick_account": "የትኛው አካውንት?",
+	"quick_account_short": "አካውንት",
+	"quick_problem_account": "አካውንቱን ይምረጡ።",
+	"quick_err_account": "ገንዘቡ የገባበትን አካውንት ይምረጡ።",
 	"quick_bank_short": "ባንክ",
 	"quick_receipt_title": "የባንክ ደረሰኝ (አማራጭ)",
 	"quick_receipt_photo": "ፎቶ አንሳ",
@@ -138,5 +142,7 @@
 	"sale_remove_fiscal": "ይህ ሽያጭ የፊስካል ደረሰኝ ወይም የታክስ ደረሰኝ አለው። በምትኩ ተመላሽ ያድርጉ።",
 	"sale_remove_checked": "በዚህ ሽያጭ ላይ ያለ ክፍያ ቀድሞ ተረጋግጧል ወይም ተከፍሏል። መጀመሪያ ያንን ክፍያ ይሰርዙ።",
 	"sale_remove_failed": "ሽያጩን ማስወገድ አልተቻለም።",
-	"quick_buy_price_edit_hint": "አንዱን ለመግዛት የሚያስወጣዎት። ሲቀይሩት በመደርደሪያ ላይ ያለው ዕቃና ከአሁን በኋላ የሚደረጉ ሽያጮች ወጪ ይቀየራል፤ ያለፉ ሽያጮች የራሳቸውን ወጪ ይይዛሉ።"
+	"quick_buy_price_edit_hint": "አንዱን ለመግዛት የሚያስወጣዎት። ሲቀይሩት በመደርደሪያ ላይ ያለው ዕቃና ከአሁን በኋላ የሚደረጉ ሽያጮች ወጪ ይቀየራል፤ ያለፉ ሽያጮች የራሳቸውን ወጪ ይይዛሉ።",
+	"sale_remove_own_only": "መመለስ የሚችሉት ዛሬ ራስዎ የሸጡትን ሽያጭ ብቻ ነው።",
+	"quick_undo_waiting": "ሰርዝ"
 }

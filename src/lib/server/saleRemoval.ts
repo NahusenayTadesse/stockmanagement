@@ -38,6 +38,8 @@ export type RemovalActor = {
 	orgId: number;
 	userId: string;
 	audit: (tx: Tx, entry: Parameters<typeof recordAudit>[2]) => Promise<unknown>;
+	/** Only a sale this person made, today: a seller's undo, not a manager's removal. */
+	onlyOwnToday?: boolean;
 };
 
 export async function removeSale(tx: Tx, actor: RemovalActor, saleId: number, reason: string) {
@@ -52,6 +54,9 @@ export async function removeSale(tx: Tx, actor: RemovalActor, saleId: number, re
 		.for('update');
 	if (!sale || sale.type !== 'issue' || sale.status !== 'posted') {
 		throw new StockError(m.sale_remove_not_sale());
+	}
+	if (actor.onlyOwnToday && (sale.createdBy !== userId || sale.docDate !== localToday())) {
+		throw new StockError(m.sale_remove_own_only());
 	}
 	// A receipt printed by the fiscal machine, or an invoice the tax office has: a return is the
 	// right way to undo those, with the paperwork it needs.
@@ -120,6 +125,10 @@ export async function removeSale(tx: Tx, actor: RemovalActor, saleId: number, re
 
 /** Whether this person may take a sale back: it moves stock and voids its payments. */
 export const mayRemoveSale = (locals: App.Locals) =>
+	mayRemoveAny(locals) || hasPermission(locals, 'sales.remove');
+
+/** Whether this person may take back anyone's sale, of any day: stock and money rights both. */
+export const mayRemoveAny = (locals: App.Locals) =>
 	hasPermission(locals, 'stock.post') && hasPermission(locals, 'transactions.manage');
 
 /** Removes a sale for the person making the request, in one transaction. */
@@ -128,7 +137,8 @@ export async function removeSaleFor(event: RequestEvent, saleId: number, reason:
 	const actor: RemovalActor = {
 		orgId: orgIdOf(event.locals),
 		userId: event.locals.user!.id,
-		audit: (tx, entry) => recordAudit(tx, event, entry)
+		audit: (tx, entry) => recordAudit(tx, event, entry),
+		onlyOwnToday: !mayRemoveAny(event.locals)
 	};
 	return db.transaction((tx) => removeSale(tx, actor, saleId, reason));
 }

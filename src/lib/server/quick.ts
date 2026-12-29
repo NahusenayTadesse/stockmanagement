@@ -98,6 +98,29 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 		wholesale: hasFeature(locals, 'wholesale'),
 		barcodes: hasFeature(locals, 'barcodes')
 	};
+	// The accounts a transfer can go into: the business's own, not cash.
+	const accounts = (
+		await db
+			.select({
+				id: paymentMethod.id,
+				name: paymentMethod.name,
+				number: paymentMethod.accountNumber,
+				holder: paymentMethod.accountHolder
+			})
+			.from(paymentMethod)
+			.where(
+				and(
+					eq(paymentMethod.orgId, orgId),
+					ne(paymentMethod.kind, 'cash'),
+					eq(paymentMethod.status, true),
+					isNull(paymentMethod.deletedAt)
+				)
+			)
+			.orderBy(asc(paymentMethod.sortOrder), asc(paymentMethod.name))
+	).map((a) => ({
+		value: `acct:${a.id}`,
+		name: [a.name, a.holder, a.number].filter(Boolean).join(' · ')
+	}));
 	const [org] = await db
 		.select({
 			vatRegistered: organization.vatRegistered,
@@ -116,6 +139,7 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 		places: places.map((p) => ({ value: Number(p.value), name: p.name })),
 		can,
 		features,
+		accounts,
 		tax: org,
 		units
 	};
@@ -160,7 +184,8 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 			price: prices.get(`${c.id}:${c.baseUomId}`) ?? null,
 			wholesale: features.wholesale ? (f.wholesale ?? null) : null,
 			wholesaleMin: f.wholesaleMin ?? 1,
-			cost: Number(f.cost) > 0 ? Number(f.cost) : null,
+			// A buying price goes only to whoever may see profit.
+			cost: can.profit && Number(f.cost) > 0 ? Number(f.cost) : null,
 			image: c.image ?? null,
 			// Kits have no count of their own on the shelf screen either: sold, never counted here.
 			onHand: c.kind === 'stock' ? c.physical : null,
@@ -337,6 +362,24 @@ async function methodFor(tx: Tx, orgId: number, pay: 'cash' | 'transfer', bank: 
 			.values({ orgId, name: 'Cash', kind: 'cash' })
 			.$returningId();
 		return made.id;
+	}
+	// One of the business's own accounts, picked from its list.
+	const acct = /^acct:(\d+)$/.exec(bank ?? '');
+	if (acct) {
+		const [own] = await tx
+			.select({ id: paymentMethod.id })
+			.from(paymentMethod)
+			.where(
+				and(
+					eq(paymentMethod.id, Number(acct[1])),
+					eq(paymentMethod.orgId, orgId),
+					ne(paymentMethod.kind, 'cash'),
+					eq(paymentMethod.status, true),
+					isNull(paymentMethod.deletedAt)
+				)
+			);
+		if (!own) throw new StockError(m.quick_err_account());
+		return own.id;
 	}
 	const known = bankOf(bank);
 	if (!known) throw new StockError(m.quick_err_bank());
@@ -579,7 +622,7 @@ export async function manageIn(
 			itemId: input.itemId,
 			delta: input.quantity,
 			reason: 'other',
-			cost: input.cost,
+			cost: actor.can('profit.view') ? input.cost : null,
 			note: m.quick_note_added()
 		});
 		return {};
@@ -610,7 +653,9 @@ export async function manageIn(
 		// The buying price is what the shop's stock is valued at: it is the cost the next sale is
 		// worked against. Changed only when it was typed and is not what it was.
 		const costChange =
-			input.cost !== null && was.stocked && input.cost !== was.cost ? { avgCost: input.cost } : {};
+			actor.can('profit.view') && input.cost !== null && was.stocked && input.cost !== was.cost
+				? { avgCost: input.cost }
+				: {};
 		await tx
 			.update(item)
 			.set({ ...after, ...costChange, updatedBy: actor.userId })

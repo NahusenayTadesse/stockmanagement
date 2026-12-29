@@ -316,5 +316,6 @@
 	"row_cancel_title": "Cancel {name}?",
 	"row_cancel_desc": "It stays on record as cancelled, so numbers have no gaps. Stock and money are not changed.",
 	"row_cancel_confirm": "Yes, cancel it",
-	"row_keep": "Keep it"
+	"row_keep": "Keep it",
+	"nav_bank_accounts": "Bank accounts"
 }

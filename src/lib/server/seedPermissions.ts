@@ -37,6 +37,7 @@ const CODE_ONLY_PERMISSIONS = [
 	'purchasing.manage',
 	'sales.manage',
 	'sales.discount',
+	'sales.remove',
 	'pos.manage',
 	'branches.all',
 	'requisitions.request',
@@ -61,6 +62,8 @@ export const DESCRIPTIONS: Record<string, string> = {
 	'pos.manage': "See every till shift, and close someone else's",
 	'sales.view': 'See sales, invoices and proformas',
 	'sales.manage': 'Write proformas, send them, and turn them into sales',
+	'sales.remove':
+		'Take back a sale you made yourself today, by mistake: the goods return to the shelf',
 	'sales.discount': 'Give discounts above the limit, and change prices freely',
 	'purchasing.view': 'See purchase orders and what needs reordering',
 	'purchasing.manage': 'Draft purchase orders, send them to suppliers, close and cancel them',

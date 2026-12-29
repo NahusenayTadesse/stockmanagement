@@ -607,5 +607,14 @@
 	"admin_new_category": "አዲስ ምድብ",
 	"admin_new_unit": "አዲስ መለኪያ",
 	"admin_task_receipts": "የሚረጋገጡ ደረሰኞች",
-	"admin_task_added_at_sale": "በሽያጭ ላይ የተጨመረ፣ የሚረጋገጥ ክምችት"
+	"admin_task_added_at_sale": "በሽያጭ ላይ የተጨመረ፣ የሚረጋገጥ ክምችት",
+	"admin_ba_entity": "የባንክ አካውንት",
+	"admin_ba_plural": "የባንክ አካውንቶች",
+	"admin_ba_help": "ደንበኞች የሚከፍሉባቸው አካውንቶችና ዋሌቶች። በባንክ ማስተላለፍ ሲከፈል ፈጣን መደብሩ እነዚህን ያሳያል፤ ሻጩ ከባንክ ይልቅ ከእነዚህ ይመርጣል።",
+	"admin_ba_name": "ባንክ ወይም ዋሌት፣ እና የማን",
+	"admin_ba_name_placeholder": "ንግድ ባንክ – አበበ ከበደ፣ ቴሌብር – ሱቅ",
+	"admin_ba_number": "የአካውንት ወይም የስልክ ቁጥር",
+	"admin_ba_shown": "ሲሸጡ ይታያል",
+	"admin_ba_holder": "የአካውንት ባለቤት",
+	"admin_ba_order": "በዝርዝሩ ውስጥ ቅደም ተከተል"
 }

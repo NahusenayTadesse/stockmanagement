@@ -13,9 +13,7 @@ import type { PageServerLoad } from './$types';
  */
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const permissions = effectivePermissions(access, locals.permList, locals.isSuperAdmin);
-	const shown = visibleApps(APPS, (url) =>
-		access.canVisit(url, permissions, locals.features)
-	).find(
+	const shown = visibleApps(APPS, (url) => access.canVisit(url, permissions, locals.features)).find(
 		(app) => app.id === params.app && app.url === `/dashboard/apps/${app.id}`
 	);
 	if (!shown) error(404);

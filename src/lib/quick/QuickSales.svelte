@@ -92,6 +92,14 @@
 							class="self-start"
 							onclick={() => store.discard(s.id)}>{m.quick_discard()}</Button
 						>
+					{:else if !store.syncing}
+						<!-- Not sent yet: nothing is on the books, so it can simply be dropped. -->
+						<Button
+							variant="outline"
+							size="sm"
+							class="self-start"
+							onclick={() => store.discard(s.id)}><Undo2 />{m.quick_undo_waiting()}</Button
+						>
 					{/if}
 				</li>
 			{/each}

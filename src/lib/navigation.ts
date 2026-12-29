@@ -174,6 +174,13 @@ export const SETTINGS_SECTIONS: {
 			},
 			{
 				get title() {
+					return m.nav_bank_accounts();
+				},
+				url: '/dashboard/admin-panel/bank-accounts',
+				icon: Banknote
+			},
+			{
+				get title() {
 					return m.nav_expense_categories();
 				},
 				url: '/dashboard/admin-panel/expense-categories',
@@ -305,6 +312,23 @@ function app(
  * Apps are also the unit a business will later switch off when it has no use for one.
  */
 export const APPS: KitApp[] = [
+	// The Quick store is an app of its own: a small shop's seller opens the app and sells.
+	app({
+		id: 'quick',
+		title: () => m.quick_title(),
+		description: () => m.quick_nav_desc(),
+		icon: Smartphone,
+		color: '#0ea5e9',
+		url: '/dashboard/apps/quick',
+		navigation: [
+			screen(
+				'/dashboard/quick',
+				Smartphone,
+				() => m.quick_title(),
+				() => m.quick_nav_desc()
+			)
+		]
+	}),
 	app({
 		id: 'sales',
 		title: () => m.nav_sales(),
@@ -318,12 +342,6 @@ export const APPS: KitApp[] = [
 				Plus,
 				() => m.sales_record_title(),
 				() => m.nav_desc_record_sale()
-			),
-			screen(
-				'/dashboard/quick',
-				Smartphone,
-				() => m.quick_title(),
-				() => m.quick_nav_desc()
 			),
 			screen(
 				'/dashboard/pos',

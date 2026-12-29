@@ -27,10 +27,10 @@ export const quickSaleSchema = z
 			.min(1)
 			.max(100),
 		pay: z.enum(['cash', 'transfer']),
-		/** Which bank or wallet the transfer went into. */
+		/** Which bank or wallet the transfer went into: a bank code, or `acct:<id>` of one of the business's accounts. */
 		bank: z
 			.string()
-			.refine((b) => BANK_CODES.includes(b))
+			.refine((b) => BANK_CODES.includes(b) || /^acct:\d+$/.test(b))
 			.nullish(),
 		/** When it was sold, by the phone's clock. */
 		soldAt: z.iso.datetime()

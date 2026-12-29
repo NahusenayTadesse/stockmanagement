@@ -135,8 +135,7 @@
 			<p class="text-sm font-medium text-brand-green-ink">{m.site_local_short()}</p>
 			<div class="flex flex-wrap gap-3">
 				<Button href={resolve('/register')} size="lg">{m.site_cta_trial()}</Button>
-				<Button href="/demo" size="lg" variant="outline">{m.site_demo()}</Button
-				>
+				<Button href="/demo" size="lg" variant="outline">{m.site_demo()}</Button>
 			</div>
 			{#if trialDays}
 				<p class="text-sm text-muted-foreground">{m.site_hero_note({ days: trialDays })}</p>
@@ -166,23 +165,28 @@
 		<p class="site-lede mt-4">{m.site_feat_intro()}</p>
 	</div>
 
-	<ul class="mt-8 grid gap-5 sm:grid-cols-3"><li class="site-square">{m.site_outcome_stock()}</li><li class="site-square">{m.site_outcome_sales()}</li><li class="site-square">{m.site_outcome_control()}</li></ul>
-	<details class="mt-8"><summary class="cursor-pointer py-3 font-semibold">{m.site_feature_details()}</summary>
-	<div class="mt-6">
-		{#each features as group (group.id)}
-			<article class="feature">
-				<div>
-					<h3 class="display-3">{group.title}</h3>
-					<p class="mt-2 text-muted-foreground">{group.lede}</p>
-				</div>
-				<ul class="feature-points">
-					{#each group.points as point (point)}
-						<li class="site-square">{point}</li>
-					{/each}
-				</ul>
-			</article>
-		{/each}
-	</div>
+	<ul class="mt-8 grid gap-5 sm:grid-cols-3">
+		<li class="site-square">{m.site_outcome_stock()}</li>
+		<li class="site-square">{m.site_outcome_sales()}</li>
+		<li class="site-square">{m.site_outcome_control()}</li>
+	</ul>
+	<details class="mt-8">
+		<summary class="cursor-pointer py-3 font-semibold">{m.site_feature_details()}</summary>
+		<div class="mt-6">
+			{#each features as group (group.id)}
+				<article class="feature">
+					<div>
+						<h3 class="display-3">{group.title}</h3>
+						<p class="mt-2 text-muted-foreground">{group.lede}</p>
+					</div>
+					<ul class="feature-points">
+						{#each group.points as point (point)}
+							<li class="site-square">{point}</li>
+						{/each}
+					</ul>
+				</article>
+			{/each}
+		</div>
 	</details>
 </section>
 

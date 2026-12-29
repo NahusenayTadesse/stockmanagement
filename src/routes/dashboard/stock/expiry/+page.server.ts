@@ -17,7 +17,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const today = localToday();
 	return {
 		today,
-		rows: (await expiryWatch(orgIdOf(locals), today, db, await viewScope(locals, url))).filter((r) => url.searchParams.get('status') === 'expired' ? r.band === 'expired' : url.searchParams.get('status') === 'soon' ? r.band !== 'expired' : true),
+		rows: (await expiryWatch(orgIdOf(locals), today, db, await viewScope(locals, url))).filter(
+			(r) =>
+				url.searchParams.get('status') === 'expired'
+					? r.band === 'expired'
+					: url.searchParams.get('status') === 'soon'
+						? r.band !== 'expired'
+						: true
+		),
 		canDraft: hasPermission(locals, 'stock.draft')
 	};
 };

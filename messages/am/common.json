@@ -316,5 +316,6 @@
 	"row_cancel_title": "{name} ይሰረዝ?",
 	"row_cancel_desc": "ቁጥሮች ክፍተት እንዳይኖራቸው እንደ ተሰረዘ ይቀመጣል። ክምችት እና ገንዘብ አይለወጡም።",
 	"row_cancel_confirm": "አዎ፣ ይሰረዝ",
-	"row_keep": "ይቆይ"
+	"row_keep": "ይቆይ",
+	"nav_bank_accounts": "የባንክ አካውንቶች"
 }
