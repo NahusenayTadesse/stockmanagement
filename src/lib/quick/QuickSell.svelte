@@ -510,7 +510,7 @@
 				<span>{formatETB(gross)}</span>
 			</div>
 
-			<fieldset class="flex flex-col gap-2">
+			<fieldset class="flex min-w-0 flex-col gap-2">
 				<legend class="mb-1 text-sm font-medium">{m.quick_pay()}</legend>
 				<div class="grid grid-cols-2 gap-2">
 					{#each ['cash', 'transfer'] as const as p (p)}
@@ -523,7 +523,7 @@
 					{/each}
 				</div>
 				{#if pay === 'transfer'}
-					<div class="flex flex-col gap-2 rounded-lg border p-3">
+					<div class="flex min-w-0 flex-col gap-2 rounded-lg border p-3">
 						<span class="text-sm">{m.quick_account()}</span>
 						{#if !shop.accounts.length}
 							<p class="text-sm text-muted-foreground">{m.quick_no_accounts()}</p>

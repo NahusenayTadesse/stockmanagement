@@ -57,10 +57,10 @@
 	}
 </script>
 
-<div class="flex flex-col gap-2">
+<div class="flex min-w-0 flex-col gap-2">
 	<span class="text-sm">{m.quick_receipt_title()}</span>
 	{#if file}
-		<div class="flex items-center gap-2 rounded-md border bg-muted/30 p-2 text-sm">
+		<div class="flex min-w-0 items-center gap-2 rounded-md border bg-muted/30 p-2 text-sm">
 			{#if preview}
 				<img src={preview} alt="" class="size-12 shrink-0 rounded object-cover" />
 			{:else}
@@ -70,7 +70,7 @@
 			<Button
 				variant="ghost"
 				size="icon"
-				class="size-10"
+				class="size-10 shrink-0"
 				aria-label={m.sales_receipt_remove()}
 				onclick={() => (file = null)}><X /></Button
 			>

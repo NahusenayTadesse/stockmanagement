@@ -319,7 +319,6 @@ export const APPS: KitApp[] = [
 		description: () => m.quick_nav_desc(),
 		icon: Smartphone,
 		color: '#0ea5e9',
-		url: '/dashboard/apps/quick',
 		navigation: [
 			screen(
 				'/dashboard/quick',

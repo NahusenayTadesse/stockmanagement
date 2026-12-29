@@ -55,9 +55,9 @@
 	}
 </script>
 
-<div class="flex flex-col gap-2">
+<div class="flex min-w-0 flex-col gap-2">
 	{#if !compact}<span class="text-sm">{m.quick_photo_title()}</span>{/if}
-	<div class="flex items-center gap-3">
+	<div class="flex min-w-0 items-center gap-3">
 		<div
 			class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted text-muted-foreground"
 		>
@@ -67,11 +67,11 @@
 				<ImageIcon class="size-6" aria-hidden="true" />
 			{/if}
 		</div>
-		<div class="grid flex-1 grid-cols-1 gap-2">
+		<div class="grid min-w-0 flex-1 grid-cols-1 gap-2">
 			<Button
 				type="button"
 				variant="outline"
-				class="h-10 justify-start"
+				class="h-auto min-h-10 min-w-0 justify-start py-2 text-left whitespace-normal"
 				disabled={busy}
 				onclick={() => camera?.click()}
 			>
@@ -81,7 +81,7 @@
 			<Button
 				type="button"
 				variant="outline"
-				class="h-10 justify-start"
+				class="h-auto min-h-10 min-w-0 justify-start py-2 text-left whitespace-normal"
 				disabled={busy}
 				onclick={() => upload?.click()}
 			>
@@ -94,7 +94,7 @@
 				type="button"
 				variant="ghost"
 				size="icon"
-				class="size-10"
+				class="size-10 shrink-0"
 				aria-label={m.quick_photo_remove()}
 				onclick={() => (file = null)}><X /></Button
 			>
