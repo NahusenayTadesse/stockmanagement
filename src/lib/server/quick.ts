@@ -93,7 +93,9 @@ export async function quickState(locals: App.Locals, placeId?: number | null) {
 		discount: hasPermission(locals, 'sales.discount'),
 		profit: hasPermission(locals, 'profit.view'),
 		// Taking a sale back moves stock and voids its payments: who may do both.
-		remove: mayRemoveSale(locals)
+		remove: mayRemoveSale(locals),
+		// Correcting a sale: its items, prices, payment and date.
+		edit: hasPermission(locals, 'sales.edit')
 	};
 	const features = {
 		wholesale: hasFeature(locals, 'wholesale'),
@@ -456,7 +458,7 @@ export async function recordQuickSale(
 }
 
 /** Why a discounted price was refused, with the buying price only for who may see profit. */
-function discountRefusal(
+export function discountRefusal(
 	check: Extract<DiscountCheck, { ok: false }>,
 	item: string,
 	unitPrice: number,

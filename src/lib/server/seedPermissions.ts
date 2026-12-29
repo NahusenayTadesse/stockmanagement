@@ -38,6 +38,7 @@ const CODE_ONLY_PERMISSIONS = [
 	'sales.manage',
 	'sales.discount',
 	'sales.remove',
+	'sales.edit',
 	'pos.manage',
 	'branches.all',
 	'requisitions.request',
@@ -64,6 +65,8 @@ export const DESCRIPTIONS: Record<string, string> = {
 	'sales.manage': 'Write proformas, send them, and turn them into sales',
 	'sales.remove':
 		'Take back a sale you made yourself today, by mistake: the goods return to the shelf',
+	'sales.edit':
+		'Correct a sale already made: its items, quantities, prices, customer, payment and date',
 	'sales.discount': 'Give discounts above the limit, and change prices freely',
 	'purchasing.view': 'See purchase orders and what needs reordering',
 	'purchasing.manage': 'Draft purchase orders, send them to suppliers, close and cancel them',
@@ -152,6 +155,7 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
 				'sales.view',
 				'sales.manage',
 				'sales.discount',
+				'sales.edit',
 				'purchasing.view',
 				'purchasing.manage',
 				'reports.view',

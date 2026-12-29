@@ -28,6 +28,7 @@
 	import { DOCUMENT_STATUS_LABELS, EINVOICE_STATUS_LABELS } from '$lib/format';
 	import { rowActionsColumn } from '$lib/rowActions';
 	import RemoveSale from '$lib/components/sales/RemoveSale.svelte';
+	import EditSale from '$lib/components/sales/EditSale.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
@@ -110,6 +111,12 @@
 					draft && data.canCancel ? `/dashboard/stock/documents/${row.id}?/cancel` : undefined
 			};
 		}),
+		{
+			id: 'edit',
+			header: '',
+			cell: ({ row }) =>
+				row.original.mayEdit ? renderComponent(EditSale, { saleId: row.original.id }) : ''
+		},
 		{
 			id: 'remove',
 			header: '',

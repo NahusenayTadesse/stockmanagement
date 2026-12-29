@@ -1,5 +1,6 @@
 <script lang="ts">
 	import RemoveSale from '$lib/components/sales/RemoveSale.svelte';
+	import EditSale from '$lib/components/sales/EditSale.svelte';
 	import ActionForm from '@nahu/admin-kit/formComponents/ActionForm.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { page } from '$app/state';
@@ -403,6 +404,9 @@
 				</ActionForm>
 			{/if}
 
+			{#if data.canEdit}
+				<EditSale saleId={doc.id} size="default" />
+			{/if}
 			{#if data.canRemove}
 				<RemoveSale saleId={doc.id} size="default" />
 			{/if}

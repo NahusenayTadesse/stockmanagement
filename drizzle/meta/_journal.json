@@ -225,6 +225,13 @@
       "when": 1798540384789,
       "tag": "0031_min_profit",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "5",
+      "when": 1798547606431,
+      "tag": "0032_sales_edit",
+      "breakpoints": true
     }
   ]
 }

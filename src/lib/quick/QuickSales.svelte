@@ -10,6 +10,7 @@
 	import { estimateProfit } from '$lib/quick';
 	import { errorText, shown } from './ui';
 	import type { QuickStore } from './store.svelte';
+	import EditSale from '$lib/components/sales/EditSale.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { store }: { store: QuickStore } = $props();
@@ -112,8 +113,8 @@
 
 	<ul class="flex flex-col gap-2">
 		{#each shop.sales as s (s.id)}
-			<li class="flex items-center gap-3 rounded-lg border bg-card p-3">
-				<div class="flex min-w-0 flex-1 flex-col">
+			<li class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card p-3">
+				<div class="flex min-w-0 flex-1 basis-40 flex-col">
 					<span class="text-sm text-muted-foreground"
 						>{day(s.at) === today ? '' : `${day(s.at)} · `}{time(s.at)} · {s.number ?? ''}</span
 					>
@@ -128,33 +129,43 @@
 						>
 					{/if}
 				</span>
-				{#if s.receipt}
+				<div class="flex basis-full justify-end sm:basis-auto">
+					{#if s.receipt}
+						<Button
+							variant="ghost"
+							size="icon"
+							class="size-10"
+							aria-label={m.quick_bank_receipt()}
+							href={fileUrl(s.receipt)}
+							target="_blank"><Paperclip /></Button
+						>
+					{/if}
 					<Button
 						variant="ghost"
 						size="icon"
 						class="size-10"
-						aria-label={m.quick_bank_receipt()}
-						href={fileUrl(s.receipt)}
-						target="_blank"><Paperclip /></Button
+						aria-label={m.quick_receipt()}
+						href={resolve('/dashboard/pos/receipt/[id]', { id: String(s.id) })}
+						target="_blank"><Printer /></Button
 					>
-				{/if}
-				<Button
-					variant="ghost"
-					size="icon"
-					class="size-10"
-					aria-label={m.quick_receipt()}
-					href={resolve('/dashboard/pos/receipt/[id]', { id: String(s.id) })}
-					target="_blank"><Printer /></Button
-				>
-				{#if shop.can.remove}
-					<Button
-						variant="ghost"
-						size="icon"
-						class="size-10 text-destructive"
-						aria-label={m.sale_remove()}
-						onclick={() => ((removing = s.id), (reason = ''), (problem = ''))}><Undo2 /></Button
-					>
-				{/if}
+					{#if shop.can.edit}
+						<EditSale
+							saleId={s.id}
+							endpoint="/dashboard/quick/api/edit"
+							icon
+							onsaved={() => store.refresh()}
+						/>
+					{/if}
+					{#if shop.can.remove}
+						<Button
+							variant="ghost"
+							size="icon"
+							class="size-10 text-destructive"
+							aria-label={m.sale_remove()}
+							onclick={() => ((removing = s.id), (reason = ''), (problem = ''))}><Undo2 /></Button
+						>
+					{/if}
+				</div>
 			</li>
 			{#if removing === s.id}
 				<li class="flex flex-col gap-2 rounded-lg border border-destructive bg-card p-3">

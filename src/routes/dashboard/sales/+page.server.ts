@@ -10,6 +10,7 @@ import { lineNetSql, lineTotSql, lineVatSql } from '$lib/server/tax';
 import { hasFeature } from '$lib/server/features';
 import { warrantyLineCount } from '$lib/server/warranty';
 import { mayRemoveSale, removedSale } from '$lib/server/saleRemoval';
+import { mayEditSale } from '$lib/server/saleEdit';
 import { hasPermission } from '@nahu/admin-kit/server/permissions';
 import { m } from '$lib/paraglide/messages.js';
 import type { PageServerLoad } from './$types';
@@ -104,6 +105,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					r.status === 'posted' &&
 					!Number(r.removed) &&
 					mayRemoveSale(locals),
+				mayEdit:
+					r.type === 'issue' &&
+					r.status === 'posted' &&
+					!r.shiftId &&
+					!Number(r.removed) &&
+					mayEditSale(locals),
 				total: sign * t,
 				paid: sign * p,
 				balance: r.status === 'posted' ? sign * Math.max(0, Math.round((t - p) * 100) / 100) : 0

@@ -56,6 +56,7 @@ import {
 } from '$lib/server/approvals';
 import { cancelDraft } from '$lib/server/stock/cancel';
 import { mayRemoveSale, removedSale } from '$lib/server/saleRemoval';
+import { mayEditSale } from '$lib/server/saleEdit';
 import { branchScope, inScope, locationBranches, requireBranch } from '$lib/server/scope';
 import { createReturn, ReturnError, returnable } from '$lib/server/returns';
 import { documentTotals } from '$lib/server/tax';
@@ -445,6 +446,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// A sale made by mistake can be taken back whole, until it has been.
 		canRemove:
 			doc.type === 'issue' && doc.status === 'posted' && mayRemoveSale(locals) && !removedNow,
+		// A sale made at the counter (no till shift) can be corrected by whoever may.
+		canEdit:
+			doc.type === 'issue' &&
+			doc.status === 'posted' &&
+			!doc.shiftId &&
+			mayEditSale(locals) &&
+			!removedNow,
 		removed: removedNow,
 		// A posted sale of anything with a warranty prints a certificate.
 		hasWarranty:
